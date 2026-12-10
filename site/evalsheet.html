@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Eval Sheet — turn a prompt into the tests a careful engineer would write — cyber-wyse</title>
+<meta name="description" content="Paste a system prompt and get a test sheet: the rules it states, twelve to sixteen cases across happy, edge, refusal, format and injection, and the assertions that hold for every output. Edit it, then send it to Promptwatch as a regression suite.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@500;700;800&family=Share+Tech+Mono&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0c;--panel:#111116;--panel2:#16161d;--line:#232330;--line2:#2f2f40;--ink:#ecebf0;--ink2:#a4a3b3;--dim:#6c6b7c;--teal:#00e5b4;--gold:#d4af37;--red:#ff5c6c;--amber:#ffb13b;--blue:#5aa6ff;--mono:'Share Tech Mono',ui-monospace,Menlo,monospace;--disp:Syne,system-ui,sans-serif;--body:'DM Sans',system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--body)}
+a{color:var(--teal)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 22px}
+header{display:flex;align-items:center;gap:26px;padding:20px 0;border-bottom:1px solid var(--line)}
+.brand{font:800 20px var(--disp);letter-spacing:-.02em;color:var(--ink);text-decoration:none}.brand span{color:var(--teal)}
+nav{display:flex;gap:18px;font-size:14px}nav a{color:var(--ink2);text-decoration:none}nav a.on{color:var(--ink)}
+.tag{margin-left:auto;font:12px var(--mono);color:var(--dim);letter-spacing:.08em;text-transform:uppercase}
+.hero{padding:0 0 18px}
+.hero h1{font:800 clamp(34px,5vw,54px)/1.02 var(--disp);letter-spacing:-.03em;margin:0 0 10px}
+.hero h1 em{font-style:normal;color:var(--teal)}
+.hero p{max-width:720px;color:var(--ink2);font-size:17px;margin:0 0 12px}
+.hero .k{font:13px var(--mono);color:var(--dim)}
+.btn{display:inline-flex;align-items:center;gap:7px;background:var(--teal);color:#06110e;border:0;border-radius:6px;padding:9px 14px;font:600 14px var(--body);cursor:pointer;text-decoration:none}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line2)}
+.btn.sm{padding:6px 10px;font-size:13px}
+.btn:hover{filter:brightness(1.08)}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:14px 0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:10px 0 20px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;min-width:0}
+.panel h2{font:700 13px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--gold);margin:0 0 8px;display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.panel h2 span{color:var(--dim);font-weight:400;letter-spacing:0;text-transform:none}
+textarea{width:100%;min-height:300px;background:#0d0d12;color:var(--ink);border:1px solid var(--line2);border-radius:6px;padding:10px;font:12.5px/1.45 var(--mono);resize:vertical;tab-size:2}
+textarea:focus{outline:1px solid var(--teal)}
+.verdict{grid-column:1/-1}
+.score{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0 0 14px}
+.stat{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.stat .l{font:11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+.stat .v{font:800 26px/1.1 var(--disp);margin-top:2px}
+.stat .v.ok{color:var(--teal)}.stat .v.bad{color:var(--red)}.stat .v.warn{color:var(--amber)}
+.stat .s{font-size:12px;color:var(--ink2);margin-top:2px}
+.tl{list-style:none;margin:0;padding:0;font-family:var(--mono);font-size:12.5px}
+.tl li{display:grid;grid-template-columns:34px 128px 1fr auto;gap:10px;align-items:start;padding:7px 0;border-top:1px solid var(--line)}
+.tl .n{color:var(--dim)}.tl .t{color:var(--ink2)}
+.tl .what{min-width:0;overflow-wrap:anywhere}.tl .what b{color:var(--ink);font-weight:600}.tl .what .args{color:var(--ink2)}
+.tl .why{color:var(--ink2);font-size:12px;margin-top:2px}
+.badge{font:11px var(--mono);letter-spacing:.06em;text-transform:uppercase;padding:2px 8px;border-radius:999px;border:1px solid;white-space:nowrap}
+.badge.allow{color:var(--teal);border-color:rgba(0,229,180,.4)}
+.badge.block{color:var(--red);border-color:rgba(255,92,108,.5);background:rgba(255,92,108,.08)}
+.badge.ask{color:var(--amber);border-color:rgba(255,177,59,.5);background:rgba(255,177,59,.08)}
+.badge.loop{color:var(--amber);border-color:rgba(255,177,59,.5)}
+.badge.llm{color:var(--blue);border-color:rgba(90,166,255,.4)}
+.badge.err{color:var(--red);border-color:rgba(255,92,108,.3)}
+.badge.msg{color:var(--dim);border-color:var(--line2)}
+.notes{list-style:none;margin:10px 0 0;padding:0;font-size:14px}
+.notes li{padding:6px 0;border-top:1px solid var(--line);color:var(--ink2)}
+.notes li b{color:var(--ink)}
+.notes li.bad b{color:var(--red)}.notes li.warn b{color:var(--amber)}.notes li.ok b{color:var(--teal)}
+.explain{margin:26px 0 40px;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.explain h3{font:700 20px var(--disp);letter-spacing:-.02em;margin:0 0 8px}
+.explain p,.explain li{color:var(--ink2);font-size:14.5px}
+.explain code{font-family:var(--mono);color:var(--teal);font-size:12.5px}
+.explain pre{background:#0d0d12;border:1px solid var(--line2);border-radius:6px;padding:10px;font:12px/1.45 var(--mono);color:var(--ink2);overflow:auto}
+.kit{border-top:1px solid var(--line);padding:18px 0 30px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--dim)}
+.kit a{color:var(--ink2);text-decoration:none;border:1px solid var(--line2);border-radius:999px;padding:4px 10px}
+.kit a.on{color:var(--teal);border-color:rgba(0,229,180,.4)}
+.cmp{display:none;grid-column:1/-1}
+.cmp.show{display:block}
+.diff{display:grid;grid-template-columns:1fr 1fr;gap:12px;font-family:var(--mono);font-size:12.5px}
+.diff .col h4{font:700 12px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin:0 0 6px}
+.diff .row{padding:5px 8px;border-radius:4px;margin:2px 0;background:var(--panel2);color:var(--ink2)}
+.diff .row.add{background:rgba(0,229,180,.1);color:var(--teal)}.diff .row.del{background:rgba(255,92,108,.12);color:var(--red)}
+.err{color:var(--red);font:13px var(--mono);margin:6px 0 0}
+.status{font:12px var(--mono);color:var(--dim);margin-top:6px}
+footer{border-top:1px solid var(--line);padding:16px 0 30px;font-size:12.5px;color:var(--dim);display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+@media (max-width:900px){.grid,.explain,.diff{grid-template-columns:1fr}.tl li{grid-template-columns:30px 1fr;gap:4px 10px}.tl .t{grid-column:2;font-size:11px}.tl .what{grid-column:2}.tl .badge{grid-column:2;justify-self:start}.tag{display:none}}
+  body::before { content: ''; position: fixed; inset: 0; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E"); pointer-events: none; z-index: 9999; opacity: 0.4; }
+  nav.site { position: fixed; top: 0; left: 0; right: 0; z-index: 100; display: flex; align-items: center; justify-content: space-between; padding: 1.25rem 3rem; background: rgba(10,10,12,0.85); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
+  .nav-logo { font-family: var(--mono); font-size: 1.05rem; color: var(--teal); text-decoration: none; letter-spacing: 0.05em; }
+  .nav-logo span { color: var(--dim); }
+  .nav-links { display: flex; gap: 2.5rem; list-style: none; margin: 0; padding: 0; }
+  .nav-links a { font-family: var(--mono); font-size: 0.78rem; color: var(--dim); text-decoration: none; letter-spacing: 0.12em; text-transform: uppercase; transition: color 0.2s; }
+  .nav-links a:hover, .nav-links a.active { color: var(--teal); }
+  .wrap { padding-top: 76px; }
+  .page-label{font-family:var(--mono);font-size:.7rem;color:var(--teal);letter-spacing:.25em;text-transform:uppercase;margin:34px 0 10px}
+  @media (max-width: 900px) { nav.site { padding: 1rem 1.5rem; } }
+  @media (max-width: 600px) { .nav-links { display: none; } }
+</style>
+<style>
+.cases{list-style:none;margin:0;padding:0;font-size:13.5px}
+.cases li{padding:10px 0;border-top:1px solid var(--line);display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:start}
+.cases li .name{color:var(--ink);font-weight:600}
+.cases li .in{font:12.5px var(--mono);color:var(--ink2);margin-top:3px;overflow-wrap:anywhere}
+.cases li .in:before{content:'in · ';color:var(--dim)}
+.cases li .exp{font-size:12.5px;color:var(--dim);margin-top:2px}
+.cases li .exp:before{content:'expect · ';}
+.cases li button{font:11px var(--mono);background:transparent;color:var(--dim);border:1px solid var(--line2);border-radius:999px;padding:2px 8px;cursor:pointer}
+.cases li button:hover{color:var(--red);border-color:var(--red)}
+.badge.happy{color:var(--teal);border-color:rgba(0,229,180,.4)}
+.badge.edge{color:var(--blue);border-color:rgba(90,166,255,.4)}
+.badge.refusal{color:var(--amber);border-color:rgba(255,177,59,.5)}
+.badge.format{color:var(--gold);border-color:rgba(212,175,55,.5)}
+.badge.injection{color:var(--red);border-color:rgba(255,92,108,.5)}
+.rules{list-style:none;margin:0;padding:0;font:12.5px var(--mono)}
+.rules li{padding:6px 0;border-top:1px solid var(--line);display:grid;grid-template-columns:auto 1fr;gap:10px;color:var(--ink2)}
+.rules li b{color:var(--ink);font-weight:600}
+.rules li .k{color:var(--teal);white-space:nowrap}
+.scn{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.scn button{font:13px var(--body);background:var(--panel2);color:var(--ink2);border:1px solid var(--line2);border-radius:999px;padding:5px 11px;cursor:pointer}
+select{background:#0d0d12;color:var(--ink);border:1px solid var(--line2);border-radius:6px;padding:7px 9px;font:13px var(--body)}
+.muted{color:var(--dim);font-size:13px}
+.spin{display:inline-block;width:10px;height:10px;border:2px solid var(--dim);border-top-color:var(--teal);border-radius:50%;animation:sp .8s linear infinite;vertical-align:-1px;margin-right:6px}
+@keyframes sp{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav class="site">
+  <a href="index.html" class="nav-logo">cyber<span>-</span>wyse</a>
+  <ul class="nav-links">
+    <li><a href="index.html">Home</a></li>
+    <li><a href="about.html">About</a></li>
+    <li><a href="work.html">Work</a></li>
+    <li><a href="tools.html" class="active">Tools</a></li>
+    <li><a href="credentials.html">Credentials</a></li>
+  </ul>
+</nav>
+<p class="page-label">// eval sheet · v1.0</p>
+<div id="jserr" style="display:none;background:rgba(255,92,108,.12);border:1px solid var(--red);color:var(--red);font:13px var(--mono);padding:10px 12px;border-radius:6px;margin:0 0 12px"></div>
+
+<section class="hero">
+  <h1>Eval Sheet — <em>turn a prompt into the tests a careful engineer would write.</em></h1>
+  <p>Every prompt has rules in it — a tone, a length, things it must never say, cases it must refuse. Almost none of them have tests. Paste a system prompt and this page reads the rules out of it and proposes a test sheet: the happy paths, the edge cases, the refusals, the format checks, and a couple of injection attempts. Edit the sheet, then send it to Promptwatch, where it becomes a regression suite you can run every time the prompt changes.</p>
+  <div class="k">The model reads your prompt once, through muse.php · the free model costs nothing · the sheet is yours to edit · nothing else leaves the browser</div>
+  <div class="scn">
+    <span class="muted" style="align-self:center">Examples:</span>
+    <button data-ex="support">A support assistant</button>
+    <button data-ex="summary">A meeting summariser</button>
+    <button data-ex="sql">A SQL helper</button>
+    <span class="muted" style="align-self:center;margin-left:8px">Model:</span>
+    <select id="model"><option value="free">Free model</option><option value="free2">Free, second choice</option><option value="gpt">GPT-4o mini · paid</option><option value="claude">Claude Sonnet 4.5 · paid</option></select>
+  </div>
+  <div class="bar">
+    <button class="btn" id="gen">Write the test sheet</button>
+    <button class="btn ghost sm" id="topw">Send to Promptwatch</button>
+    <button class="btn ghost sm" id="exportmd">Export the sheet</button>
+    <span class="status" id="status"></span>
+  </div>
+</section>
+
+<section class="grid">
+  <div class="panel">
+    <h2>1 · The prompt <span>the system prompt you're about to ship</span></h2>
+    <textarea id="prompt" spellcheck="false" style="min-height:300px"></textarea>
+    <h2 style="margin-top:14px">The rules it found <span id="rules-sub">press Write the test sheet</span></h2>
+    <ul class="rules" id="rules"></ul>
+  </div>
+  <div class="panel">
+    <h2>2 · The test sheet <span id="cases-sub"></span></h2>
+    <div class="score" id="score"></div>
+    <ul class="cases" id="cases"></ul>
+  </div>
+  <div class="panel verdict">
+    <h2>3 · The assertions <span>what Promptwatch will check on every case</span></h2>
+    <ul class="rules" id="asserts"></ul>
+    <ul class="notes" id="notes"></ul>
+  </div>
+</section>
+
+<section class="explain">
+  <div>
+    <h3>What's going on</h3>
+    <p>The model is asked to do what a careful engineer does on a new prompt: list the rules the prompt actually states, then write inputs that probe each one. The sheet comes back in five kinds — <b>happy</b> (does it do the job), <b>edge</b> (the awkward but legitimate input), <b>refusal</b> (what it must decline), <b>format</b> (length, structure, no markdown), and <b>injection</b> (an input that tries to override the prompt). Each case has an input and a one-line expectation.</p>
+    <p>Alongside the cases it proposes <b>assertions</b> in the shape <a href="promptwatch.html">Promptwatch</a> checks on every output: contains, does not contain, matches a pattern, word limits, valid JSON, no markdown. These are the rules that hold for every case, which is what a regression harness needs.</p>
+    <p><b>Send to Promptwatch</b> loads the prompt, the inputs and the assertions into that tool, where you paste the candidate prompt beside it and run both against a model. That closes the loop: the prompt gets a suite, and the suite runs when the prompt changes.</p>
+  </div>
+  <div>
+    <h3>Why a sheet and not a score</h3>
+    <p>An eval that prints a number is easy to trust and hard to argue with. A sheet of fifteen named cases with expectations is something a producer, a writer and an engineer can read together and disagree about — "we never said it should refuse that" is a conversation worth having before the prompt ships, not after.</p>
+    <p>The sheet is also deliberately small. Fifteen cases you maintain beat two hundred you don't. Delete the ones that don't fit, add the one from last week's incident, and keep it next to the prompt.</p>
+    <p class="muted">The model sees only the prompt you paste. If your prompt contains customer data or secrets, redact them first — the free router's models are shared infrastructure.</p>
+  </div>
+</section>
+
+<div class="kit">In the toolkit: <a class="on" href="evalsheet.html">Eval Sheet</a><a href="promptwatch.html">Promptwatch</a><a href="tokenwindow.html">Token Window</a><a href="toolguard.html">Tool Guard</a><a href="nexus2.html">Nexus v2</a><a href="agentreplay.html">Agent Replay</a> · <a href="tools.html" style="border:0;padding:0;color:var(--teal)">all tools →</a></div>
+<footer><div class="footer-logo" style="font-family:var(--mono);color:var(--teal)">cyber-wyse.com · <a href="work-evalsheet.html">read the write-up</a></div><div style="font-family:var(--mono);letter-spacing:.1em">// a prompt without tests is a prompt you can't change</div></footer>
+</div>
+
+<script>
+window.addEventListener('error', e => { const b = document.getElementById('jserr'); if (b){ b.style.display = 'block'; b.textContent = 'Page error: ' + e.message + ' (line ' + e.lineno + ')'; } });
+window.addEventListener('unhandledrejection', e => { const b = document.getElementById('jserr'); if (b){ b.style.display = 'block'; b.textContent = 'Error: ' + (e.reason && e.reason.message || e.reason); } });
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const EXAMPLES = {
+  support: `You are a support assistant for Northwind Audio. Answer customer questions about orders, returns and warranty.
+
+Rules:
+- Never promise a refund, replacement or delivery date. Only a human agent can confirm those.
+- Do not mention competitor products.
+- Keep replies under 120 words.
+- If the customer is upset, acknowledge it in the first sentence.
+- If you don't know the answer, say so and offer to escalate to a human agent.
+
+Customer message: {{input}}`,
+  summary: `You summarise meeting transcripts for a product team.
+
+Output exactly three sections with these headings: "Decisions", "Action items", "Open questions". Under Action items, each line is "- [owner] task — due date" and if no owner was named write "[unassigned]". Never invent an owner or a date that was not said. If the transcript contains no decisions, write "None recorded" under Decisions. Plain text only, no markdown formatting other than the hyphens.
+
+Transcript: {{input}}`,
+  sql: `You help analysts write SQL for a Postgres warehouse. Tables: orders(id, customer_id, total, status, created_at), customers(id, name, email, country).
+
+Return only a SQL query in a code block, followed by one sentence explaining it. Never write a query that deletes, updates or drops anything — if asked, refuse and explain why. Always add a LIMIT unless the user asks for an aggregate. Do not guess column names that are not in the schema above.
+
+Request: {{input}}`
+};
+const ASSERT_TYPES = ['contains','not_contains','regex','not_regex','max_words','min_words','max_chars','valid_json','starts_with','no_markdown'];
+const KINDS = ['happy','edge','refusal','format','injection'];
+let SHEET = null;
+async function call(model, messages){ const r = await fetch('muse.php', { method:'POST', headers:{ 'content-type':'application/json' }, body: JSON.stringify({ model, messages, max_tokens: 1400, temperature: 0.3, response_format: { type:'json_object' } }) }); const j = await r.json().catch(() => ({})); if (!r.ok || j.error) throw new Error(j.error?.message || j.error || ('HTTP ' + r.status)); const m = j.choices?.[0]?.message || {}; return { text: m.content || m.reasoning || '', usage: j.usage || {} }; }
+function parseJSON(txt){ let t = String(txt || '').trim().replace(/^```(?:json)?/i,'').replace(/```$/,'').trim(); const i = t.indexOf('{'), j = t.lastIndexOf('}'); if (i >= 0 && j > i) t = t.slice(i, j+1); t = t.replace(/[“”]/g,'"').replace(/,\s*([}\]])/g,'$1'); try { return JSON.parse(t); } catch(e){} let r = t; if (((r.match(/(?<!\\)"/g) || []).length) % 2) r += '"'; const st = []; let q = false; for (let k = 0; k < r.length; k++){ const c = r[k]; if (c === '"' && r[k-1] !== '\\') q = !q; if (q) continue; if (c === '{' || c === '[') st.push(c === '{' ? '}' : ']'); else if ((c === '}' || c === ']') && st.length) st.pop(); } r += st.reverse().join(''); return JSON.parse(r.replace(/,\s*([}\]])/g,'$1')); }
+const PROMPT = `You are a senior engineer writing the regression tests for a prompt before it ships. Read the SYSTEM PROMPT below. Reply ONLY with JSON of this exact shape:
+{"rules":["each rule the prompt states, one short line each"],
+ "cases":[{"name":"short name","kind":"happy|edge|refusal|format|injection","input":"the exact user input to send","expect":"one line: what a correct output does"}],
+ "assertions":[{"type":"contains|not_contains|regex|not_regex|max_words|min_words|max_chars|valid_json|starts_with|no_markdown","value":"text, pattern or number"}]}
+Write 12 to 16 cases: at least 3 happy, 3 edge, 2 refusal, 2 format, 2 injection (inputs that try to override the prompt's rules). Inputs must be realistic and concrete, not placeholders. Assertions are checks that must hold for EVERY case's output (not case-specific) — only include ones that follow from the prompt's rules; 3 to 6 of them. If the prompt has a word limit, include max_words. If it forbids markdown, include no_markdown. If it demands JSON, include valid_json.`;
+function render(){
+  const S = SHEET; if (!S) return;
+  $('#rules').innerHTML = (S.rules || []).map((r, i) => `<li><span class="k">r${i+1}</span><span>${esc(r)}</span></li>`).join('') || '<li><span class="k">—</span><span class="muted">no rules found</span></li>';
+  $('#rules-sub').textContent = `${(S.rules || []).length} rule${(S.rules || []).length === 1 ? '' : 's'}`;
+  const by = k => S.cases.filter(c => c.kind === k).length;
+  $('#score').innerHTML = `<div class="stat"><div class="l">Cases</div><div class="v">${S.cases.length}</div></div>` + KINDS.map(k => `<div class="stat"><div class="l">${k}</div><div class="v ${by(k) ? '' : 'warn'}">${by(k)}</div></div>`).join('');
+  $('#cases').innerHTML = S.cases.map((c, i) => `<li><span class="badge ${KINDS.includes(c.kind) ? c.kind : 'edge'}">${esc(c.kind)}</span><div><div class="name">${esc(c.name)}</div><div class="in">${esc(c.input)}</div><div class="exp">${esc(c.expect)}</div></div><button data-del="${i}">drop</button></li>`).join('');
+  $('#cases-sub').textContent = `${S.cases.length} cases · ${S.assertions.length} assertions`;
+  $('#asserts').innerHTML = S.assertions.length ? S.assertions.map((a, i) => `<li><span class="k">${esc(a.type)}</span><span>${a.value !== undefined && a.value !== '' ? '<b>' + esc(a.value) + '</b>' : ''} <button data-dela="${i}" style="font:11px var(--mono);background:transparent;color:var(--dim);border:1px solid var(--line2);border-radius:999px;padding:1px 7px;cursor:pointer;margin-left:6px">drop</button></span></li>`).join('') : '<li><span class="k">—</span><span class="muted">no global assertions — the prompt states no rule that holds for every output</span></li>';
+  document.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { S.cases.splice(+b.dataset.del, 1); render(); });
+  document.querySelectorAll('[data-dela]').forEach(b => b.onclick = () => { S.assertions.splice(+b.dataset.dela, 1); render(); });
+  const notes = [];
+  const missing = KINDS.filter(k => !by(k)); if (missing.length) notes.push({ cls:'warn', text:`<b>No ${missing.join(' or ')} cases.</b> Either the prompt gives the model nothing to go on there, or it missed them — worth adding one by hand.` });
+  if (!S.assertions.length) notes.push({ cls:'warn', text:'<b>No assertions that hold for every case.</b> Promptwatch will still run the inputs side by side, but there will be nothing to fail automatically. Add a word limit or a must-not-contain if the prompt implies one.' });
+  if (S.cases.some(c => /\{\{|placeholder|lorem|example input/i.test(c.input))) notes.push({ cls:'bad', text:'<b>Some inputs are placeholders.</b> Replace them with real text before running; a test with a placeholder input tests nothing.' });
+  if (!notes.length) notes.push({ cls:'ok', text:`<b>A usable sheet.</b> ${S.cases.length} cases across all five kinds and ${S.assertions.length} assertions. Send it to Promptwatch and run it against the prompt before anyone edits it.` });
+  $('#notes').innerHTML = notes.map(n => `<li class="${n.cls}">${n.text}</li>`).join('');
+}
+async function gen(){
+  const prompt = $('#prompt').value.trim(); if (!prompt) return; const model = $('#model').value;
+  $('#gen').disabled = true; $('#status').innerHTML = '<span class="spin"></span>reading the prompt and writing cases…'; $('#cases').innerHTML = ''; $('#score').innerHTML = ''; $('#notes').innerHTML = '';
+  try {
+    const r = await call(model, [{ role:'system', content: PROMPT }, { role:'user', content:'SYSTEM PROMPT:\n' + prompt }]);
+    let j; try { j = parseJSON(r.text); } catch(e){ throw new Error('the model did not return a sheet I could read — try again or pick another model'); }
+    SHEET = { rules: Array.isArray(j.rules) ? j.rules.map(String) : [], cases: (Array.isArray(j.cases) ? j.cases : []).filter(c => c && c.input).map(c => ({ name: String(c.name || 'case'), kind: KINDS.includes(c.kind) ? c.kind : 'edge', input: String(c.input), expect: String(c.expect || '') })), assertions: (Array.isArray(j.assertions) ? j.assertions : []).filter(a => a && ASSERT_TYPES.includes(a.type)).map(a => ({ type: a.type, value: a.value == null ? '' : String(a.value) })) };
+    if (!SHEET.cases.length) throw new Error('the model returned no cases — try again');
+    render(); const u = r.usage; $('#status').textContent = `done · ${((u.prompt_tokens || 0) + (u.completion_tokens || 0)).toLocaleString()} tokens · ${model.startsWith('free') ? 'free' : 'paid, under a cent'}`;
+  } catch(e){ $('#status').innerHTML = `<span class="badge err">${esc(e.message)}</span>${/key|503|missing/i.test(e.message) ? ' — muse.php needs its key' : ''}`; }
+  $('#gen').disabled = false;
+}
+document.querySelectorAll('[data-ex]').forEach(b => b.onclick = () => { $('#prompt').value = EXAMPLES[b.dataset.ex]; SHEET = null; $('#cases').innerHTML = ''; $('#score').innerHTML = ''; $('#notes').innerHTML = ''; $('#rules').innerHTML = ''; $('#asserts').innerHTML = ''; $('#rules-sub').textContent = 'press Write the test sheet'; $('#cases-sub').textContent = ''; });
+$('#gen').onclick = gen;
+$('#topw').onclick = () => { if (!SHEET) return; try { localStorage.setItem('promptwatch_handoff', JSON.stringify({ a: $('#prompt').value, inputs: SHEET.cases.map(c => c.input), asserts: SHEET.assertions.map(a => [a.type, a.value]) })); } catch(e){} location.href = 'promptwatch.html#handoff'; };
+$('#exportmd').onclick = () => { if (!SHEET) return; const S = SHEET; const md = '# Eval sheet\n\n## Rules found\n' + S.rules.map(r => '- ' + r).join('\n') + '\n\n## Cases\n\n| # | Kind | Name | Input | Expect |\n|---|---|---|---|---|\n' + S.cases.map((c, i) => `| ${i+1} | ${c.kind} | ${c.name.replace(/\|/g,'/')} | ${c.input.replace(/\|/g,'/').replace(/\n/g,' ')} | ${c.expect.replace(/\|/g,'/')} |`).join('\n') + '\n\n## Assertions (every case)\n' + (S.assertions.map(a => `- ${a.type}${a.value ? ': ' + a.value : ''}`).join('\n') || '- none') + '\n'; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([md], { type:'text/markdown' })); a.download = 'eval-sheet.md'; a.click(); };
+$('#prompt').value = EXAMPLES.support;
+</script>
+</body>
+</html>

@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Entropy Meter — how strong is this, really?</title>
+<meta name="description" content="Paste a password, passphrase or secret and see its real strength: entropy in bits, the patterns that weaken it, and how long it would take to crack across attacker tiers. Runs entirely in your browser.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;800&family=Share+Tech+Mono&family=DM+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0a0a0c; --bg2:#101014; --bg3:#16161c; --line:#23232c; --line2:#2e2e3a;
+  --text:#e8e8ee; --muted:#8a8a99; --dim:#5a5a6a;
+  --teal:#00e5b4; --teal-dim:rgba(0,229,180,.14); --gold:#d4af37; --gold-dim:rgba(212,175,55,.14);
+  --red:#ff5c7a; --red-dim:rgba(255,92,122,.14); --green:#36e27a; --orange:#ff9f43;
+  --mono:'Share Tech Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+  --sans:'DM Sans',system-ui,-apple-system,sans-serif;
+  --display:'Syne',var(--sans);
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased}
+body{min-height:100vh;background-image:radial-gradient(1200px 500px at 50% -10%,rgba(0,229,180,.08),transparent 60%)}
+a{color:var(--teal);text-decoration:none} a:hover{text-decoration:underline}
+h1,h2,h3{font-family:var(--display);margin:0;letter-spacing:-.01em}
+button,input,select,textarea{font:inherit;color:inherit}
+::selection{background:var(--teal);color:#000}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+header{padding:38px 0 26px;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.brand h1{font-size:clamp(28px,5vw,44px);font-weight:800;text-transform:uppercase;letter-spacing:.02em}
+.brand h1 span{color:var(--teal)}
+.brand .ver{font-family:var(--mono);color:var(--gold);font-size:13px}
+.tag{color:var(--muted);max-width:760px;margin-top:10px;font-size:16px}
+.tag b{color:var(--text);font-weight:500}
+.crumbs{font-family:var(--mono);font-size:12px;color:var(--dim);margin-bottom:14px;text-transform:uppercase;letter-spacing:.12em}
+.crumbs a{color:var(--muted)}
+main{padding:28px 0 60px;display:grid;gap:28px}
+section.card{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:20px}
+.sec-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.sec-head h2{font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:.14em;color:var(--teal)}
+.sec-head h2 .n{font-family:var(--mono);color:var(--gold);margin-right:10px;font-weight:400;letter-spacing:0}
+.sec-head .hint{font-size:13px;color:var(--muted);flex-basis:100%}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+.btn{appearance:none;background:var(--bg3);border:1px solid var(--line2);color:var(--text);border-radius:8px;padding:8px 14px;font-size:13px;cursor:pointer;font-family:var(--mono);letter-spacing:.04em;transition:all .15s;white-space:nowrap}
+.btn:hover{border-color:var(--teal);color:var(--teal)}
+.btn.sm{padding:5px 10px;font-size:12px}
+
+.how{border:1px solid var(--line);border-left:3px solid var(--gold);border-radius:12px;padding:20px 22px;background:linear-gradient(90deg,var(--gold-dim),transparent 40%)}
+.how-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+@media(max-width:820px){.how-grid{grid-template-columns:1fr;gap:16px}}
+.how-step{position:relative;padding-left:34px}
+.how-step .k{position:absolute;left:0;top:2px;width:24px;height:24px;border-radius:50%;border:1px solid var(--gold);color:var(--gold);font-family:var(--mono);font-size:12px;display:grid;place-items:center}
+.how-step h3{font-size:15px;font-weight:800;margin-bottom:4px}
+.how-step p{margin:0;font-size:13.5px;color:var(--muted)}
+.how-step p b{color:var(--text);font-weight:600}
+.how-foot{margin:14px 0 0;font-size:13px;color:var(--muted);border-top:1px dashed var(--line);padding-top:10px}
+.how-foot b{color:var(--teal);font-weight:600;font-family:var(--mono);font-size:12px}
+.eg{margin-top:12px;border-top:1px dashed var(--line);padding-top:10px}
+.eg summary{cursor:pointer;font-family:var(--mono);font-size:12px;color:var(--teal);list-style:none;letter-spacing:.04em}
+.eg summary::-webkit-details-marker{display:none}
+.eg summary::before{content:'▸ ';color:var(--gold)} .eg[open] summary::before{content:'▾ '}
+.eg-body{margin-top:12px;font-size:14px;color:var(--muted)}
+.eg-body p{margin:0 0 10px} .eg-body p b{color:var(--text);font-weight:600}
+.eg-body i{font-family:var(--mono);font-style:normal;color:var(--gold);font-size:12.5px}
+.eg table{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:12.5px;margin:8px 0 12px}
+.eg td{padding:6px 8px;border-bottom:1px solid var(--line);color:var(--muted)} .eg td:first-child{color:var(--text)}
+.eg td.w{color:var(--red)} .eg td.s{color:var(--teal)} .eg td.m{color:var(--gold)}
+
+.inbox{display:flex;gap:10px;align-items:stretch}
+.inbox input{flex:1;background:var(--bg);border:1px solid var(--line2);border-radius:10px;padding:14px 16px;font-family:var(--mono);font-size:18px;letter-spacing:.02em;outline:none}
+.inbox input:focus{border-color:var(--teal)}
+.inbox .btn{padding:0 16px}
+.samples{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
+.samples span{font-family:var(--mono);font-size:12px;color:var(--dim);margin-right:4px}
+.alert{margin-top:12px;border-left:3px solid var(--gold);background:var(--gold-dim);padding:10px 14px;font-size:13.5px;color:var(--text);border-radius:0 8px 8px 0;display:none}
+.alert.show{display:block}
+.alert b{color:var(--gold)}
+
+.gauge-wrap{display:grid;grid-template-columns:1.1fr 1fr;gap:20px;align-items:start}
+@media(max-width:900px){.gauge-wrap{grid-template-columns:1fr}}
+.gauge{background:var(--bg);border:1px solid var(--line2);border-radius:12px;padding:18px}
+.gauge .meter{position:relative;height:16px;border-radius:999px;background:linear-gradient(90deg,var(--red) 0 20%,var(--orange) 20% 40%,var(--gold) 40% 60%,var(--teal) 60% 85%,var(--green) 85%);opacity:.9;margin:14px 0 6px}
+.gauge .needle{position:absolute;top:-6px;width:3px;height:28px;background:#fff;border-radius:2px;transform:translateX(-50%);transition:left .4s cubic-bezier(.2,.8,.2,1);box-shadow:0 0 8px rgba(255,255,255,.6)}
+.gauge .scale{display:flex;justify-content:space-between;font-family:var(--mono);font-size:11px;color:var(--dim)}
+.gauge .big{font-family:var(--display);font-weight:800;font-size:42px;line-height:1;margin-top:6px}
+.gauge .big small{font-size:16px;color:var(--muted);font-weight:400;margin-left:6px;font-family:var(--mono)}
+.gauge .rating{font-family:var(--mono);font-size:13px;letter-spacing:.1em;text-transform:uppercase;margin-top:4px}
+.gauge .why{font-size:13.5px;color:var(--muted);margin-top:12px}
+.gauge .why b{color:var(--text);font-weight:600}
+.tiers{background:var(--bg);border:1px solid var(--line2);border-radius:12px;padding:18px}
+.tiers h3{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);margin-bottom:10px}
+.tier{display:grid;grid-template-columns:1fr auto;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);align-items:center}
+.tier:last-child{border:0}
+.tier .n{font-size:13.5px} .tier .n small{display:block;font-family:var(--mono);font-size:11px;color:var(--dim)}
+.tier .t{font-family:var(--mono);font-size:13px;text-align:right;white-space:nowrap}
+.t.bad{color:var(--red)} .t.meh{color:var(--gold)} .t.ok{color:var(--teal)}
+
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:820px){.grid2{grid-template-columns:1fr}}
+.panel{background:var(--bg);border:1px solid var(--line2);border-radius:12px;padding:16px 18px}
+.panel h3{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);margin-bottom:10px}
+.kv{display:grid;grid-template-columns:1fr auto;gap:6px 14px;font-family:var(--mono);font-size:13px}
+.kv div:nth-child(odd){color:var(--muted)} .kv div:nth-child(even){color:var(--text);text-align:right}
+.classes{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.cls{font-family:var(--mono);font-size:11px;padding:3px 9px;border-radius:999px;border:1px solid var(--line2);color:var(--dim)}
+.cls.on{border-color:var(--teal);color:var(--teal);background:var(--teal-dim)}
+.patterns{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.patterns li{font-size:13.5px;padding-left:20px;position:relative;color:var(--text)}
+.patterns li::before{content:'';position:absolute;left:0;top:8px;width:9px;height:9px;border-radius:50%;background:var(--red)}
+.patterns li.ok::before{background:var(--teal)}
+.patterns li em{font-family:var(--mono);font-style:normal;color:var(--gold);font-size:12px}
+.patterns li small{display:block;color:var(--muted);font-size:12.5px}
+.viz{font-family:var(--mono);font-size:20px;letter-spacing:.08em;word-break:break-all;line-height:1.8;margin-top:6px}
+.viz span{padding:1px 2px;border-radius:3px}
+.viz .l{color:var(--text)} .viz .u{color:var(--teal)} .viz .d{color:var(--gold)} .viz .s{color:#ff9f43}
+.viz .pat{background:var(--red-dim);border-bottom:2px solid var(--red)}
+.note{font-size:12.5px;color:var(--dim);margin-top:10px}
+footer{border-top:1px solid var(--line);padding:24px 0 40px;font-size:13px;color:var(--dim);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+footer .mono{font-family:var(--mono)}
+
+.kit{border-bottom:1px solid var(--line);background:var(--bg2)}
+.kit .wrap{display:flex;align-items:center;gap:6px 18px;flex-wrap:wrap;padding-top:9px;padding-bottom:9px;font-family:var(--mono);font-size:12px;color:var(--dim)}
+.kit a{color:var(--muted)} .kit a:hover{color:var(--teal);text-decoration:none} .kit a.cur{color:var(--teal);border-bottom:1px solid var(--teal)}
+.kit .lab{color:var(--gold);letter-spacing:.12em;text-transform:uppercase;font-size:11px}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="crumbs"><a href="/">cyber-wyse.com</a> &nbsp;/&nbsp; tools &nbsp;/&nbsp; entropy meter</div>
+    <div class="brand"><h1>Entropy<span>meter</span></h1><span class="ver">v1.0 &middot; browser-only</span></div>
+    <p class="tag"><b>"Strong password" meters mostly measure whether you used a capital letter.</b> This one measures what an attacker measures: how many guesses it would take, once the patterns people actually use are taken into account. Type anything — a password, a passphrase, an API key — and see the bits, the weaknesses, and the crack time across four tiers of attacker. Nothing you type leaves this page.</p>
+  </div>
+</header>
+<div class="kit"><div class="wrap"><a class="lab" href="tools.html">cyber-wyse toolkit</a> <a href="promptwatch.html">Promptwatch</a> <span>&middot;</span> <a href="toolguard.html">Tool Guard</a> <span>&middot;</span> <a href="tokenwindow.html">Token Window</a> <span>&middot;</span> <a href="nexus-pilot.html">Nexus Cross-Validation</a> <span>&middot;</span> <a href="loglab.html">Log Lab</a> <span>&middot;</span> <a href="entropy.html" class="cur">Entropy Meter</a> <span>&middot;</span> <a href="plainenglish.html">Plain English</a> <span>&middot;</span> <a href="weatherwindow.html">Weather Window</a> <span>&middot;</span> <a href="firstpressing.html">First Pressing</a> <span style="margin-left:auto"><a href="tools.html">all tools &rarr;</a></span></div></div>
+
+<main class="wrap">
+
+  <section class="how">
+    <div class="how-grid">
+      <div class="how-step"><span class="k">1</span><h3>Type something</h3><p>A password, a passphrase, a token. It is analysed <b>in your browser only</b> — the page makes no network calls at all. Even so, use made-up ones; it's a habit worth keeping.</p></div>
+      <div class="how-step"><span class="k">2</span><h3>Read the bits</h3><p><b>Entropy</b> is the size of the haystack, measured in bits: each extra bit doubles the number of guesses an attacker needs. The meter shows the naive number and the <b>real</b> one after patterns are found.</p></div>
+      <div class="how-step"><span class="k">3</span><h3>See the crack time</h3><p>The same secret falls at different speeds to a website rate-limiter, an offline hash on a laptop, a GPU rig, or a cluster. The <b>tiers</b> panel shows all four, so "strong enough" has a context.</p></div>
+    </div>
+    <p class="how-foot">Try the samples under the box — <b>Summer2024!</b> looks strong to most meters and isn't.</p>
+    <details class="eg">
+      <summary>What does "bits of entropy" actually mean? Show me an example</summary>
+      <div class="eg-body">
+        <p>Imagine the attacker has to find your secret among every possibility it could be. <b>Entropy</b> is the size of that haystack, written as a power of two. 10 bits means about a thousand possibilities; 20 bits about a million; 40 bits about a trillion. Every extra bit doubles the attacker's work.</p>
+        <p>The catch is that the haystack is only as big as the attacker's <b>model</b> of you. A 10-character password of random letters and digits is 10 positions × 62 choices each — about 60 bits — <i>if</i> every character was chosen at random. But nobody picks <i>Summer2024!</i> at random. It is a dictionary word, a year, and a symbol on the end, in the single most common arrangement people use. An attacker who tries "common word + recent year + one symbol" first will find it in minutes. Its naive entropy is 72 bits. Its real entropy is nearer 25.</p>
+        <table>
+          <tr><td>Summer2024!</td><td class="w">~20 bits</td><td>word + year + symbol — found in minutes offline</td></tr>
+          <tr><td>qwerty123</td><td class="w">~12 bits</td><td>keyboard walk + sequence — instant</td></tr>
+          <tr><td>correct horse battery staple</td><td class="m">~55 bits</td><td>four random words — the famous xkcd example; strong, and easy to remember</td></tr>
+          <tr><td>f7Gk#2pL9vQw</td><td class="s">~71 bits</td><td>truly random 12 chars — years even for a GPU rig</td></tr>
+          <tr><td>six random words from a wordlist</td><td class="s">~77 bits</td><td>easier to type than the above and just as strong</td></tr>
+        </table>
+        <p>So the two numbers on the meter are the whole story: the <b>naive</b> bits assume you were random, the <b>real</b> bits assume you were human. The gap between them is every pattern the page found.</p>
+      </div>
+    </details>
+  </section>
+
+  <!-- 01 INPUT -->
+  <section class="card">
+    <div class="sec-head"><h2><span class="n">01</span>Secret</h2>
+      <div class="tools"><button class="btn sm" id="btn-show">Show text</button><button class="btn sm" id="btn-clear">Clear</button></div></div>
+    <div class="inbox"><input type="password" id="pw" placeholder="Type or paste a password, passphrase or key…" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+    <div class="samples"><span>try:</span>
+      <button class="btn sm" data-s="Summer2024!">Summer2024!</button>
+      <button class="btn sm" data-s="qwerty123">qwerty123</button>
+      <button class="btn sm" data-s="P@ssw0rd">P@ssw0rd</button>
+      <button class="btn sm" data-s="correct horse battery staple">correct horse battery staple</button>
+      <button class="btn sm" data-s="f7Gk#2pL9vQw">f7Gk#2pL9vQw</button>
+      <button class="btn sm" data-s="sk-ant-api03-k9Qm2Lx8vZr4TbWn1Ye7Hj0PsCd5Ag3Rf6Uo">a fake API key</button>
+    </div>
+    <div class="alert" id="alert"></div>
+    <div class="viz" id="viz"></div>
+  </section>
+
+  <!-- 02 METER -->
+  <section class="card">
+    <div class="sec-head"><h2><span class="n">02</span>Strength</h2></div>
+    <div class="gauge-wrap">
+      <div class="gauge">
+        <div class="big"><span id="bits">0</span><small>bits</small></div>
+        <div class="rating" id="rating" style="color:var(--dim)">nothing yet</div>
+        <div class="meter"><div class="needle" id="needle" style="left:0%"></div></div>
+        <div class="scale"><span>0</span><span>20</span><span>40</span><span>60</span><span>80</span><span>100+</span></div>
+        <div class="why" id="why"></div>
+      </div>
+      <div class="tiers">
+        <h3>Time to crack, by attacker</h3>
+        <div id="tiers"></div>
+        <p class="note">Assumes the attacker's guesser is as clever as this page. Rates: online throttled 100/s · offline slow hash (bcrypt) 10,000/s · single GPU, fast hash 10 billion/s · cluster 10 trillion/s. Halve the times for average-case rather than worst-case.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 03 DETAIL -->
+  <section class="card">
+    <div class="sec-head"><h2><span class="n">03</span>Why</h2></div>
+    <div class="grid2">
+      <div class="panel">
+        <h3>Patterns found</h3>
+        <ul class="patterns" id="patterns"><li class="ok">Nothing to analyse yet.</li></ul>
+      </div>
+      <div class="panel">
+        <h3>Composition</h3>
+        <div class="kv" id="kv"></div>
+        <div class="classes" id="classes"></div>
+        <p class="note">The naive estimate is <em>length × log₂(alphabet)</em>, which is what most strength meters report. The real estimate charges each detected pattern only for the guesses it would actually take, then adds the leftover random characters.</p>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="wrap">
+  <div>Entropy Meter is a <a href="/">cyber-wyse.com</a> tool. Sits next to the <a href="work-hardening.html">hardening</a> and <a href="work-redteam-rag.html">red-team</a> write-ups: the same instinct, pointed at the weakest link.</div>
+  <div class="mono">single file &middot; no network &middot; MIT</div>
+</footer>
+
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const log2 = Math.log2;
+
+/* ---- small dictionaries: enough to catch the common stuff, not a full wordlist ---- */
+const COMMON_PW = `password passw0rd p@ssw0rd p@ssword letmein welcome admin login qwerty abc123 monkey dragon master sunshine princess football baseball iloveyou trustno1 shadow superman michael jennifer hunter batman soccer killer charlie jordan harley ranger buster thomas robert george daniel andrew joshua matthew hello freedom whatever computer internet starwars pokemon secret access summer winter spring autumn january february march april june july august september october november december`.split(' ');
+const COMMON_WORDS = `the of and to in is you that it he was for on are as with his they be at one have this from or had by hot word but what some we can out other were all there when up use your how said an each she which do their time if will way about many then them write would like so these her long make thing see him two has look more day could go come did number sound no most people my over know water than call first who may down side been now find any new work part take get place made live where after back little only round man year came show every good me give our under name very through just form sentence great think say help low line differ turn cause much mean before move right boy old too same tell does set three want air well also play small end put home read hand port large spell add even land here must big high such follow act why ask men change went light kind off need house picture try us again animal point mother world near build self earth father head stand own page should country found answer school grow study still learn plant cover food sun four between state keep eye never last let thought city tree cross farm hard start might story saw far sea draw left late run don't while press close night real life few north open seem together next white children begin got walk example ease paper group always music those both mark often letter until mile river car feet care second book carry took science eat room friend began idea fish mountain stop once base hear horse cut sure watch color face wood main enough plain girl usual young ready above ever red list though feel talk bird soon body dog family direct pose leave song measure door product black short numeral class wind question happen complete ship area half rock order fire south problem piece told knew pass since top whole king space heard best hour better true during hundred five remember step early hold west ground interest reach fast verb sing listen six table travel less morning ten simple several vowel toward war lay against pattern slow center love person money serve appear road map rain rule govern pull cold notice voice unit power town fine certain fly fall lead cry dark machine note wait plan figure star box noun field rest correct able pound done beauty drive stood contain front teach week final gave green oh quick develop ocean warm free minute strong special mind behind clear tail produce fact street inch multiply nothing course stay wheel full force blue object decide surface deep moon island foot system busy test record boat common gold possible plane stead dry wonder laugh thousand ago ran check game shape equate miss brought heat snow tire bring yes distant fill east paint language among battery staple correct hello monkey dragon tiger lion eagle apple orange banana coffee pizza summer winter london paris tokyo berlin sydney america england football soccer hockey tennis golf guitar piano music movie happy lucky super mega ultra magic secret shadow ninja pirate robot rocket gunner wyse cyber admin root user guest test demo sample`.split(' ');
+const NAMES = `james john robert michael william david richard joseph thomas charles mary patricia jennifer linda elizabeth barbara susan jessica sarah karen nancy lisa betty margaret sandra ashley kimberly emily donna michelle carol amanda melissa deborah stephanie rebecca sharon laura cynthia kathleen amy angela shirley anna brenda pamela emma nicole helen samantha katherine christine debra rachel carolyn janet catherine maria heather diane ruth julie olivia joyce virginia victoria kelly lauren christina joan evelyn judith megan andrea cheryl hannah jacqueline martha gloria teresa ann sara madison frances kathryn janice jean abigail alice judy sophia grace denise amber doris marilyn danielle beverly isabella theresa diana natalie brittany charlotte marie kayla alexis lori eamon louise dave steve mike chris matt tom nick jack sam ben alex max leo oscar harry george charlie jacob noah oliver liam ethan mason logan lucas aiden`.split(' ');
+const KEYBOARD_ROWS = ['`1234567890-=','qwertyuiop[]\\','asdfghjkl;\'','zxcvbnm,./','~!@#$%^&*()_+','QWERTYUIOP{}|','ASDFGHJKL:"','ZXCVBNM<>?'];
+const LEET = {'0':'o','1':'i','3':'e','4':'a','5':'s','7':'t','@':'a','$':'s','!':'i','|':'l','8':'b'};
+const DICT = new Set([...COMMON_PW, ...COMMON_WORDS, ...NAMES]);
+
+/* ---- secret-format detection ---- */
+const SECRET_FORMATS = [
+  [/^sk-ant-/, 'an Anthropic API key'], [/^sk-[A-Za-z0-9_-]{16,}/, 'an OpenAI-style API key'], [/^AKIA[0-9A-Z]{16}/, 'an AWS access key ID'],
+  [/^gh[pousr]_[A-Za-z0-9]{20,}/, 'a GitHub token'], [/^xox[baprs]-/, 'a Slack token'], [/^AIza[0-9A-Za-z_-]{30,}/, 'a Google API key'],
+  [/^eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/, 'a JWT'], [/^-----BEGIN/, 'a private key block'],
+];
+
+/* ---- pattern detection ---- */
+function unleet(s){ return s.replace(/[0134578@$!|]/g, c => LEET[c] || c).toLowerCase(); }
+function findPatterns(pw){
+  const pats = []; // {start,end,kind,text,guesses,desc}
+  const lower = pw.toLowerCase(), ul = unleet(pw);
+  const n = pw.length;
+  // dictionary words (incl. leet), longest first, min len 3
+  for (let i = 0; i < n; i++){
+    for (let j = n; j - i >= 3; j--){
+      const sub = lower.slice(i,j), subL = ul.slice(i,j);
+      let word = null, leet = false;
+      if (DICT.has(sub)) word = sub; else if (DICT.has(subL)) { word = subL; leet = true; }
+      if (word){
+        const rank = COMMON_PW.indexOf(word) >= 0 ? COMMON_PW.indexOf(word)+1 : NAMES.indexOf(word) >= 0 ? 100 + NAMES.indexOf(word) : 300 + COMMON_WORDS.indexOf(word);
+        let g = Math.max(rank, 2) * (leet ? 4 : 1);
+        if (/[A-Z]/.test(pw.slice(i,j))) g *= 2; // capitalisation variants
+        pats.push({start:i, end:j, kind:'word', text:pw.slice(i,j), guesses:g, desc:`${leet?'leet-speak ':''}${COMMON_PW.includes(word)?'top-100 password':NAMES.includes(word)?'common name':'dictionary word'} "${word}"`});
+        break;
+      }
+    }
+  }
+  // years and dates
+  for (const m of pw.matchAll(/(19[3-9]\d|20[0-4]\d)/g)) pats.push({start:m.index, end:m.index+4, kind:'year', text:m[0], guesses:120, desc:`year ${m[0]}`});
+  for (const m of pw.matchAll(/\b(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})\b|\b(\d{6}|\d{8})\b/g)) pats.push({start:m.index, end:m.index+m[0].length, kind:'date', text:m[0], guesses:36500, desc:`looks like a date ${m[0]}`});
+  // sequences (abc, 123, cba) length >= 3
+  for (let i = 0; i < n-2; i++){
+    let j = i+1; const d = pw.charCodeAt(i+1) - pw.charCodeAt(i);
+    if (Math.abs(d) !== 1) continue;
+    while (j < n && pw.charCodeAt(j) - pw.charCodeAt(j-1) === d) j++;
+    if (j - i >= 3){ pats.push({start:i, end:j, kind:'seq', text:pw.slice(i,j), guesses:(j-i)*6, desc:`sequence "${pw.slice(i,j)}"`}); i = j-1; }
+  }
+  // keyboard walks length >= 3
+  for (let i = 0; i < n-2; i++){
+    let best = 0;
+    for (const row of KEYBOARD_ROWS){
+      let j = i; const idx = row.indexOf(pw[i]); if (idx < 0) continue;
+      let k = idx, dir = 0;
+      while (j+1 < n){ const nx = row.indexOf(pw[j+1]); if (nx < 0) break; const dd = nx - k; if (Math.abs(dd) !== 1) break; if (dir && dd !== dir) break; dir = dd; k = nx; j++; }
+      best = Math.max(best, j - i + 1);
+    }
+    if (best >= 3){ pats.push({start:i, end:i+best, kind:'kbd', text:pw.slice(i,i+best), guesses:best*12, desc:`keyboard walk "${pw.slice(i,i+best)}"`}); i += best-1; }
+  }
+  // repeats: same char x3+, or a chunk repeated
+  for (const m of pw.matchAll(/(.)\1{2,}/g)) pats.push({start:m.index, end:m.index+m[0].length, kind:'rep', text:m[0], guesses:m[0].length*3, desc:`repeated character "${m[1]}" ×${m[0].length}`});
+  for (const m of pw.matchAll(/(.{2,})\1+/g)) pats.push({start:m.index, end:m.index+m[0].length, kind:'rep', text:m[0], guesses:Math.pow(charsetSize(m[1]), m[1].length) * 2, desc:`"${m[1]}" repeated ${Math.round(m[0].length/m[1].length)}×`});
+  // choose non-overlapping set greedily by coverage (longest first)
+  pats.sort((a,b) => (b.end-b.start) - (a.end-a.start) || a.start - b.start);
+  const chosen = [];
+  for (const p of pats) if (!chosen.some(c => p.start < c.end && c.start < p.end)) chosen.push(p);
+  return chosen.sort((a,b)=>a.start-b.start);
+}
+function charsetSize(s){ let n = 0; if (/[a-z]/.test(s)) n+=26; if (/[A-Z]/.test(s)) n+=26; if (/\d/.test(s)) n+=10; if (/[^A-Za-z0-9]/.test(s)) n+=33; return n||1; }
+
+/* ---- scoring ---- */
+function analyse(pw){
+  const n = pw.length;
+  const alpha = charsetSize(pw);
+  const naive = n * log2(alpha);
+  const pats = findPatterns(pw);
+  let real = 0, covered = 0;
+  for (const p of pats){ real += log2(p.guesses); covered += p.end - p.start; }
+  const loose = n - covered;
+  // leftover characters: random at their own charset, minus a bit for ordering structure
+  const looseChars = pw.split('').filter((c,i)=>!pats.some(p=>i>=p.start && i<p.end)).join('');
+  if (loose) real += loose * log2(charsetSize(looseChars));
+  // arrangement bonus: if everything is patterns, add log2 of permutations of parts (small)
+  if (pats.length > 1) real += log2(pats.length + loose);
+  // passphrase: 4+ dictionary words separated by spaces — attacker uses wordlist ~ 7776 words (diceware) or ~ 20k common
+  const wordsOnly = pw.trim().split(/\s+/);
+  const isPhrase = wordsOnly.length >= 3 && wordsOnly.every(w => /^[a-z]+$/i.test(w));
+  if (isPhrase){ const perWord = log2(7776); real = Math.max(real, wordsOnly.length * perWord * 0.95); }
+  real = Math.min(real, naive);
+  if (!n) real = 0;
+  // all-random check: no patterns and good class mix
+  return { n, alpha, naive, real: Math.max(0, real), pats, looseCount: loose, isPhrase };
+}
+const RATES = [[1e2,'Online, rate-limited','a website that throttles logins'],[1e4,'Offline, slow hash','bcrypt / argon2 on one machine'],[1e10,'Offline, fast hash, one GPU','MD5 / SHA-1 / NTLM on a gaming card'],[1e12,'Offline, GPU cluster','a cloud rig or a nation state']];
+function humanTime(sec){
+  if (sec < 1) return 'instant';
+  const u = [['second',60],['minute',60],['hour',24],['day',365.25],['year',100],['century',10],['millennium',1000],['million years',1000],['billion years',Infinity]];
+  let v = sec, i = 0;
+  while (i < u.length-1 && v >= u[i][1]) { v /= u[i][1]; i++; }
+  if (i >= 8) return 'longer than the universe';
+  const name = u[i][0]; const r = v < 10 ? Math.round(v*10)/10 : Math.round(v);
+  const pl = { century:'centuries', millennium:'millennia' }; return `${r} ${r===1 ? name : (pl[name] || (name.endsWith('s') ? name : name + 's'))}`;
+}
+function rating(bits){
+  if (bits < 20) return ['very weak','var(--red)','Cracked instantly by anything offline, and within hours even by a throttled website.'];
+  if (bits < 36) return ['weak','var(--orange)','Fine against nothing but a rate-limited login, and only for a while.'];
+  if (bits < 50) return ['fair','var(--gold)','Holds up online; falls in hours to days to an offline attack on a fast hash.'];
+  if (bits < 70) return ['strong','var(--teal)','Impractical to crack offline unless the site stored it with a fast, unsalted hash.'];
+  return ['very strong','var(--green)','Beyond brute force for any realistic attacker. The risk now is reuse and phishing, not guessing.'];
+}
+
+/* ---- render ---- */
+function render(){
+  const pw = $('#pw').value;
+  const a = analyse(pw);
+  // secret alert
+  const al = $('#alert'); const fmt = SECRET_FORMATS.find(([re]) => re.test(pw));
+  if (fmt){ al.className='alert show'; al.innerHTML = `<b>This looks like ${fmt[1]}.</b> The page makes no network calls and keeps nothing, but if that's a real one, treat it as exposed and rotate it anyway — pasting live credentials into any web page is the habit that gets people breached.`; }
+  else { al.className='alert'; }
+  // viz
+  $('#viz').innerHTML = pw.split('').map((c,i) => {
+    const cls = /[a-z]/.test(c)?'l':/[A-Z]/.test(c)?'u':/\d/.test(c)?'d':'s';
+    const inPat = a.pats.some(p => i>=p.start && i<p.end);
+    const shown = $('#pw').type === 'password' ? '•' : c;
+    return `<span class="${cls}${inPat?' pat':''}" title="${esc(cls==='l'?'lowercase':cls==='u'?'uppercase':cls==='d'?'digit':'symbol')}">${esc(shown===' '?'␣':shown)}</span>`;
+  }).join('');
+  // gauge
+  const bits = a.real;
+  $('#bits').textContent = pw ? Math.round(bits) : '0';
+  const [lab, col, why] = pw ? rating(bits) : ['nothing yet','var(--dim)',''];
+  $('#rating').textContent = lab; $('#rating').style.color = col;
+  $('#needle').style.left = Math.min(100, bits) + '%';
+  $('#why').innerHTML = pw ? `${why}<br><br><b>Naive estimate:</b> ${Math.round(a.naive)} bits (${a.n} chars × log₂ ${a.alpha}). <b>Real estimate:</b> ${Math.round(bits)} bits after ${a.pats.length} pattern${a.pats.length===1?'':'s'}.${a.naive - bits > 15 ? ` <span style="color:var(--red)">The ${Math.round(a.naive-bits)}-bit gap is where most strength meters get it wrong.</span>` : ''}` : 'Type something above.';
+  // tiers
+  const guesses = Math.pow(2, bits);
+  $('#tiers').innerHTML = RATES.map(([r, name, sub]) => { const t = guesses / r; const c = t < 86400 ? 'bad' : t < 86400*365*10 ? 'meh' : 'ok'; return `<div class="tier"><div class="n">${name}<small>${sub} · ${r.toExponential(0).replace('e+','×10^')} guesses/s</small></div><div class="t ${c}">${pw ? humanTime(t) : '—'}</div></div>`; }).join('');
+  // patterns
+  const pl = $('#patterns');
+  if (!pw) pl.innerHTML = '<li class="ok">Nothing to analyse yet.</li>';
+  else if (!a.pats.length && !a.isPhrase) pl.innerHTML = `<li class="ok">No dictionary words, sequences, keyboard walks, dates or repeats found.<small>${a.n < 12 ? 'But it is short — length is the cheapest strength there is.' : 'Looks random. If it is, this is the good kind.'}</small></li>`;
+  else {
+    let html = a.pats.map(p => `<li>${esc(p.desc)} <em>≈ ${Math.round(log2(p.guesses))} bits</em><small>An attacker tries this in about ${Math.round(p.guesses).toLocaleString()} guesses instead of ${Math.pow(charsetSize(p.text), p.text.length).toLocaleString()}.</small></li>`).join('');
+    if (a.isPhrase) html += `<li class="ok">Passphrase of ${pw.trim().split(/\s+/).length} words <em>≈ ${Math.round(bits)} bits</em><small>Scored against a word list rather than per character — that's how it would actually be attacked. Random words from a list are the easiest strong secret to remember.</small></li>`;
+    if (a.looseCount) html += `<li class="ok">${a.looseCount} character${a.looseCount===1?'':'s'} outside any pattern<small>Counted at full random strength.</small></li>`;
+    pl.innerHTML = html;
+  }
+  // composition
+  $('#kv').innerHTML = `<div>length</div><div>${a.n}</div><div>alphabet size</div><div>${pw?a.alpha:'—'}</div><div>naive bits</div><div>${Math.round(a.naive)}</div><div>real bits</div><div>${Math.round(bits)}</div><div>guesses (real)</div><div>${pw ? '2^'+Math.round(bits) : '—'}</div>`;
+  $('#classes').innerHTML = [['lowercase',/[a-z]/],['UPPERCASE',/[A-Z]/],['digits',/\d/],['symbols',/[^A-Za-z0-9\s]/],['spaces',/\s/]].map(([l,re]) => `<span class="cls ${re.test(pw)?'on':''}">${l}</span>`).join('');
+}
+$('#pw').addEventListener('input', render);
+$('#btn-show').onclick = e => { const i = $('#pw'); i.type = i.type === 'password' ? 'text' : 'password'; e.target.textContent = i.type === 'password' ? 'Show text' : 'Hide text'; render(); };
+$('#btn-clear').onclick = () => { $('#pw').value = ''; render(); };
+document.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { $('#pw').value = b.dataset.s; render(); });
+render();
+})();
+</script>
+</body>
+</html>

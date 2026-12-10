@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>About — cyber-wyse</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Syne:wght@400;700;800&family=DM+Sans:wght@300;400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0c;
+    --bg2: #101014;
+    --bg3: #16161c;
+    --border: #2a2a38;
+    --accent: #00e5b4;
+    --accent2: #7b61ff;
+    --accent3: #ff4d6d;
+    --text: #e8e8f0;
+    --muted: #7070a0;
+    --mono: 'Share Tech Mono', monospace;
+    --display: 'Syne', sans-serif;
+    --body: 'DM Sans', sans-serif;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--body);
+    font-weight: 300;
+    line-height: 1.7;
+    overflow-x: hidden;
+  }
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none; z-index: 9999; opacity: 0.4;
+  }
+
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 1.25rem 3rem;
+    background: rgba(10,10,12,0.85);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav-logo { font-family: var(--mono); font-size: 1.05rem; color: var(--accent); text-decoration: none; letter-spacing: 0.05em; }
+  .nav-logo span { color: var(--muted); }
+  .nav-links { display: flex; gap: 2.5rem; list-style: none; }
+  .nav-links a { font-family: var(--mono); font-size: 0.78rem; color: var(--muted); text-decoration: none; letter-spacing: 0.12em; text-transform: uppercase; transition: color 0.2s; }
+  .nav-links a:hover, .nav-links a.active { color: var(--accent); }
+
+  .page-hero {
+    padding: 10rem 3rem 5rem;
+    border-bottom: 1px solid var(--border);
+    position: relative;
+  }
+  .page-hero-bg {
+    position: absolute; inset: 0;
+    background-image: linear-gradient(rgba(0,229,180,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(0,229,180,0.03) 1px, transparent 1px);
+    background-size: 60px 60px;
+    mask-image: radial-gradient(ellipse 80% 100% at 20% 50%, black, transparent);
+  }
+  .page-label { font-family: var(--mono); font-size: 0.7rem; color: var(--accent); letter-spacing: 0.25em; text-transform: uppercase; margin-bottom: 1rem; }
+  .page-title { font-family: var(--display); font-size: clamp(2.5rem, 6vw, 5rem); font-weight: 800; letter-spacing: -0.02em; line-height: 1.0; }
+  .page-title em { font-style: normal; color: var(--accent); }
+
+  .content-block { max-width: 760px; margin: 0 auto; padding: 5rem 3rem; }
+  .content-block + .content-block { border-top: 1px solid var(--border); }
+
+  h2 { font-family: var(--display); font-size: 1.8rem; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 1.25rem; }
+  h2 .accent { color: var(--accent); }
+  p { color: var(--muted); margin-bottom: 1.25rem; font-size: 1rem; }
+  p strong { color: var(--text); font-weight: 400; }
+
+  .section-label { font-family: var(--mono); font-size: 0.7rem; color: var(--accent); letter-spacing: 0.2em; text-transform: uppercase; margin-bottom: 0.75rem; }
+
+  .principle-list { list-style: none; margin-top: 1.5rem; }
+  .principle-list li {
+    padding: 1.25rem 1.5rem;
+    border: 1px solid var(--border);
+    margin-bottom: 0.75rem;
+    background: var(--bg2);
+    display: grid; grid-template-columns: auto 1fr; gap: 1.25rem; align-items: start;
+  }
+  .principle-num { font-family: var(--mono); font-size: 0.7rem; color: var(--accent); padding-top: 0.2rem; }
+  .principle-text strong { display: block; color: var(--text); margin-bottom: 0.3rem; font-family: var(--mono); font-size: 0.85rem; letter-spacing: 0.05em; }
+  .principle-text span { color: var(--muted); font-size: 0.9rem; }
+
+  .stack-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px;
+    margin-top: 2rem; background: var(--border);
+    border: 1px solid var(--border);
+  }
+  .stack-item {
+    background: var(--bg2); padding: 1.5rem;
+    display: flex; flex-direction: column; gap: 0.4rem;
+  }
+  .stack-name { font-family: var(--mono); font-size: 0.8rem; color: var(--text); }
+  .stack-role { font-size: 0.8rem; color: var(--muted); }
+
+  .cta-bar {
+    background: var(--bg2);
+    border: 1px solid var(--accent);
+    padding: 2.5rem;
+    display: flex; align-items: center; justify-content: space-between; gap: 2rem;
+    flex-wrap: wrap;
+    margin-top: 3rem;
+  }
+  .cta-bar p { margin: 0; color: var(--text); font-size: 1.05rem; }
+  .btn { font-family: var(--mono); font-size: 0.78rem; letter-spacing: 0.12em; text-transform: uppercase; padding: 0.85rem 2rem; text-decoration: none; border: 1px solid; transition: all 0.2s; }
+  .btn-primary { background: var(--accent); border-color: var(--accent); color: #000; }
+  .btn-primary:hover { background: transparent; color: var(--accent); }
+
+  footer { border-top: 1px solid var(--border); padding: 2.5rem 3rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; }
+  .footer-logo { font-family: var(--mono); font-size: 0.85rem; color: var(--accent); }
+  .footer-note { font-family: var(--mono); font-size: 0.65rem; color: var(--muted); letter-spacing: 0.1em; }
+
+  @media (max-width: 900px) {
+    nav { padding: 1rem 1.5rem; }
+    .page-hero { padding: 8rem 1.5rem 3rem; }
+    .content-block { padding: 3rem 1.5rem; }
+    .stack-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 600px) {
+    .nav-links { display: none; }
+    .stack-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <a href="index.html" class="nav-logo">cyber<span>-</span>wyse</a>
+  <ul class="nav-links">
+    <li><a href="index.html">Home</a></li>
+    <li><a href="about.html" class="active">About</a></li>
+    <li><a href="work.html">Work</a></li>
+    <li><a href="tools.html">Tools</a></li>
+    <li><a href="credentials.html">Credentials</a></li>
+  </ul>
+</nav>
+
+<div class="page-hero">
+  <div class="page-hero-bg"></div>
+  <p class="page-label">// about this project</p>
+  <h1 class="page-title">Building ideas.<br><em>Demonstrating</em><br>what's possible.</h1>
+</div>
+
+<div class="content-block">
+  <p class="section-label">// the concept</p>
+  <h2>AI as a <span class="accent">genuine partner</span> — not a shortcut.</h2>
+  <p>
+    There's a lot of noise about AI right now. Most of it focusses on what AI <em>might</em> do someday, or on very small examples that never ship. This site is about something different: <strong>actually building things</strong>, from start to finish, with AI working alongside as a real collaborator.
+  </p>
+  <p>
+    That means real projects with real outputs. A commercial suite of audio plugins. A local AI inference setup running on repurposed hardware. Things that required problem-solving, iteration, debugging, and creative decisions — all made alongside an AI that could contribute meaningfully at every step.
+  </p>
+  <p>
+    The goal isn't to show off AI. It's to show <strong>what a single person can build</strong> when they use these tools seriously, and to document the process honestly — including what didn't work, what had to be iterated, and what surprised me.
+  </p>
+</div>
+
+<div class="content-block">
+  <p class="section-label">// principles</p>
+  <h2>How this works</h2>
+  <ul class="principle-list">
+    <li>
+      <div class="principle-num">01</div>
+      <div class="principle-text">
+        <strong>Ship real things</strong>
+        <span>Every project here is finished or in-progress toward a real release. No toy examples, no isolated demos that prove nothing.</span>
+      </div>
+    </li>
+    <li>
+      <div class="principle-num">02</div>
+      <div class="principle-text">
+        <strong>Show the work honestly</strong>
+        <span>The process matters as much as the outcome. What prompts were used, what failed, what had to be redesigned — it's all part of the story.</span>
+      </div>
+    </li>
+    <li>
+      <div class="principle-num">03</div>
+      <div class="principle-text">
+        <strong>The human drives, AI accelerates</strong>
+        <span>The creative and technical decisions are mine. AI provides leverage — faster iteration, help with unfamiliar areas, a thinking partner at any hour.</span>
+      </div>
+    </li>
+    <li>
+      <div class="principle-num">04</div>
+      <div class="principle-text">
+        <strong>Document for replication</strong>
+        <span>If you want to build something similar, you should be able to. Guides and walkthroughs are written to be followed, not just admired.</span>
+      </div>
+    </li>
+  </ul>
+</div>
+
+<div class="content-block">
+  <p class="section-label">// the stack</p>
+  <h2>Tools &amp; Technologies</h2>
+  <p>A mix of what the projects have actually required — not a curated badge collection.</p>
+  <div class="stack-grid">
+    <div class="stack-item"><div class="stack-name">C++ / JUCE 8</div><div class="stack-role">Audio plugin development</div></div>
+    <div class="stack-item"><div class="stack-name">Visual Studio 2022</div><div class="stack-role">Primary IDE</div></div>
+    <div class="stack-item"><div class="stack-name">VST3 SDK</div><div class="stack-role">Plugin format target</div></div>
+    <div class="stack-item"><div class="stack-name">Git / GitHub</div><div class="stack-role">Version control throughout</div></div>
+    <div class="stack-item"><div class="stack-name">Ubuntu 24.04.4</div><div class="stack-role">OS on repurposed laptop</div></div>
+    <div class="stack-item"><div class="stack-name">Docker</div><div class="stack-role">Container runtime</div></div>
+    <div class="stack-item"><div class="stack-name">Ollama</div><div class="stack-role">Local LLM management</div></div>
+    <div class="stack-item"><div class="stack-name">Mistral 7B</div><div class="stack-role">Local language model</div></div>
+    <div class="stack-item"><div class="stack-name">Qwen2.5</div><div class="stack-role">Local language model</div></div>
+    <div class="stack-item"><div class="stack-name">DeepSeek Coder</div><div class="stack-role">Local code-focused model</div></div>
+    <div class="stack-item"><div class="stack-name">Open WebUI</div><div class="stack-role">Local AI chat interface</div></div>
+    <div class="stack-item"><div class="stack-name">Claude (Anthropic)</div><div class="stack-role">Primary AI pair programmer</div></div>
+  </div>
+
+  <div class="cta-bar">
+    <p>Ready to see what was actually built?</p>
+    <a href="work.html" class="btn btn-primary">Go to the Work →</a>
+  </div>
+</div>
+
+<!-- ── CONTACT ── -->
+<div style="padding: 5rem 3rem; border-top: 1px solid var(--border); text-align: center;">
+  <p style="font-family: var(--mono); font-size: 0.7rem; color: var(--accent); letter-spacing: 0.25em; text-transform: uppercase; margin-bottom: 1rem;">// get in touch</p>
+  <h2 style="font-family: var(--display); font-size: clamp(1.8rem, 4vw, 2.8rem); font-weight: 800; letter-spacing: -0.02em; margin-bottom: 1rem;">Want to find out more?</h2>
+  <p style="color: var(--muted); max-width: 480px; margin: 0 auto 2rem; font-size: 1rem;">Whether it's about the projects, the approach, or anything else on this site — feel free to reach out directly.</p>
+  <a href="mailto:eamon@cyber-wyse.com" style="font-family: var(--mono); font-size: 1rem; color: var(--accent); text-decoration: none; border-bottom: 1px solid var(--accent); padding-bottom: 0.15rem; letter-spacing: 0.05em; transition: opacity 0.2s;" onmouseover="this.style.opacity='0.6'" onmouseout="this.style.opacity='1'">email cyber-wyse</a>
+</div>
+
+<footer>
+  <div class="footer-logo">cyber-wyse.com</div>
+  <div class="footer-note">// building in the open — AI-assisted, human-driven</div>
+</footer>
+
+</body>
+</html>

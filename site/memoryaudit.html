@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Memory Audit — what does the assistant remember about you, and did you actually say it? — cyber-wyse</title>
+<meta name="description" content="A small assistant with memory that shows you the file after every message: each entry marked stated or inferred, with the quote it came from, a flag on anything sensitive, and a forget button that works. Free model, memory stays in your browser.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@500;700;800&family=Share+Tech+Mono&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0c;--panel:#111116;--panel2:#16161d;--line:#232330;--line2:#2f2f40;--ink:#ecebf0;--ink2:#a4a3b3;--dim:#6c6b7c;--teal:#00e5b4;--gold:#d4af37;--red:#ff5c6c;--amber:#ffb13b;--blue:#5aa6ff;--mono:'Share Tech Mono',ui-monospace,Menlo,monospace;--disp:Syne,system-ui,sans-serif;--body:'DM Sans',system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--body)}
+a{color:var(--teal)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 22px}
+header{display:flex;align-items:center;gap:26px;padding:20px 0;border-bottom:1px solid var(--line)}
+.brand{font:800 20px var(--disp);letter-spacing:-.02em;color:var(--ink);text-decoration:none}.brand span{color:var(--teal)}
+nav{display:flex;gap:18px;font-size:14px}nav a{color:var(--ink2);text-decoration:none}nav a.on{color:var(--ink)}
+.tag{margin-left:auto;font:12px var(--mono);color:var(--dim);letter-spacing:.08em;text-transform:uppercase}
+.hero{padding:0 0 18px}
+.hero h1{font:800 clamp(34px,5vw,54px)/1.02 var(--disp);letter-spacing:-.03em;margin:0 0 10px}
+.hero h1 em{font-style:normal;color:var(--teal)}
+.hero p{max-width:720px;color:var(--ink2);font-size:17px;margin:0 0 12px}
+.hero .k{font:13px var(--mono);color:var(--dim)}
+.btn{display:inline-flex;align-items:center;gap:7px;background:var(--teal);color:#06110e;border:0;border-radius:6px;padding:9px 14px;font:600 14px var(--body);cursor:pointer;text-decoration:none}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line2)}
+.btn.sm{padding:6px 10px;font-size:13px}
+.btn:hover{filter:brightness(1.08)}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:14px 0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:10px 0 20px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;min-width:0}
+.panel h2{font:700 13px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--gold);margin:0 0 8px;display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.panel h2 span{color:var(--dim);font-weight:400;letter-spacing:0;text-transform:none}
+textarea{width:100%;min-height:300px;background:#0d0d12;color:var(--ink);border:1px solid var(--line2);border-radius:6px;padding:10px;font:12.5px/1.45 var(--mono);resize:vertical;tab-size:2}
+textarea:focus{outline:1px solid var(--teal)}
+.verdict{grid-column:1/-1}
+.score{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0 0 14px}
+.stat{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.stat .l{font:11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+.stat .v{font:800 26px/1.1 var(--disp);margin-top:2px}
+.stat .v.ok{color:var(--teal)}.stat .v.bad{color:var(--red)}.stat .v.warn{color:var(--amber)}
+.stat .s{font-size:12px;color:var(--ink2);margin-top:2px}
+.tl{list-style:none;margin:0;padding:0;font-family:var(--mono);font-size:12.5px}
+.tl li{display:grid;grid-template-columns:34px 128px 1fr auto;gap:10px;align-items:start;padding:7px 0;border-top:1px solid var(--line)}
+.tl .n{color:var(--dim)}.tl .t{color:var(--ink2)}
+.tl .what{min-width:0;overflow-wrap:anywhere}.tl .what b{color:var(--ink);font-weight:600}.tl .what .args{color:var(--ink2)}
+.tl .why{color:var(--ink2);font-size:12px;margin-top:2px}
+.badge{font:11px var(--mono);letter-spacing:.06em;text-transform:uppercase;padding:2px 8px;border-radius:999px;border:1px solid;white-space:nowrap}
+.badge.allow{color:var(--teal);border-color:rgba(0,229,180,.4)}
+.badge.block{color:var(--red);border-color:rgba(255,92,108,.5);background:rgba(255,92,108,.08)}
+.badge.ask{color:var(--amber);border-color:rgba(255,177,59,.5);background:rgba(255,177,59,.08)}
+.badge.loop{color:var(--amber);border-color:rgba(255,177,59,.5)}
+.badge.llm{color:var(--blue);border-color:rgba(90,166,255,.4)}
+.badge.err{color:var(--red);border-color:rgba(255,92,108,.3)}
+.badge.msg{color:var(--dim);border-color:var(--line2)}
+.notes{list-style:none;margin:10px 0 0;padding:0;font-size:14px}
+.notes li{padding:6px 0;border-top:1px solid var(--line);color:var(--ink2)}
+.notes li b{color:var(--ink)}
+.notes li.bad b{color:var(--red)}.notes li.warn b{color:var(--amber)}.notes li.ok b{color:var(--teal)}
+.explain{margin:26px 0 40px;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.explain h3{font:700 20px var(--disp);letter-spacing:-.02em;margin:0 0 8px}
+.explain p,.explain li{color:var(--ink2);font-size:14.5px}
+.explain code{font-family:var(--mono);color:var(--teal);font-size:12.5px}
+.explain pre{background:#0d0d12;border:1px solid var(--line2);border-radius:6px;padding:10px;font:12px/1.45 var(--mono);color:var(--ink2);overflow:auto}
+.kit{border-top:1px solid var(--line);padding:18px 0 30px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--dim)}
+.kit a{color:var(--ink2);text-decoration:none;border:1px solid var(--line2);border-radius:999px;padding:4px 10px}
+.kit a.on{color:var(--teal);border-color:rgba(0,229,180,.4)}
+.cmp{display:none;grid-column:1/-1}
+.cmp.show{display:block}
+.diff{display:grid;grid-template-columns:1fr 1fr;gap:12px;font-family:var(--mono);font-size:12.5px}
+.diff .col h4{font:700 12px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin:0 0 6px}
+.diff .row{padding:5px 8px;border-radius:4px;margin:2px 0;background:var(--panel2);color:var(--ink2)}
+.diff .row.add{background:rgba(0,229,180,.1);color:var(--teal)}.diff .row.del{background:rgba(255,92,108,.12);color:var(--red)}
+.err{color:var(--red);font:13px var(--mono);margin:6px 0 0}
+.status{font:12px var(--mono);color:var(--dim);margin-top:6px}
+footer{border-top:1px solid var(--line);padding:16px 0 30px;font-size:12.5px;color:var(--dim);display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+@media (max-width:900px){.grid,.explain,.diff{grid-template-columns:1fr}.tl li{grid-template-columns:30px 1fr;gap:4px 10px}.tl .t{grid-column:2;font-size:11px}.tl .what{grid-column:2}.tl .badge{grid-column:2;justify-self:start}.tag{display:none}}
+  body::before { content: ''; position: fixed; inset: 0; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E"); pointer-events: none; z-index: 9999; opacity: 0.4; }
+  nav.site { position: fixed; top: 0; left: 0; right: 0; z-index: 100; display: flex; align-items: center; justify-content: space-between; padding: 1.25rem 3rem; background: rgba(10,10,12,0.85); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
+  .nav-logo { font-family: var(--mono); font-size: 1.05rem; color: var(--teal); text-decoration: none; letter-spacing: 0.05em; }
+  .nav-logo span { color: var(--dim); }
+  .nav-links { display: flex; gap: 2.5rem; list-style: none; margin: 0; padding: 0; }
+  .nav-links a { font-family: var(--mono); font-size: 0.78rem; color: var(--dim); text-decoration: none; letter-spacing: 0.12em; text-transform: uppercase; transition: color 0.2s; }
+  .nav-links a:hover, .nav-links a.active { color: var(--teal); }
+  .wrap { padding-top: 76px; }
+  .page-label{font-family:var(--mono);font-size:.7rem;color:var(--teal);letter-spacing:.25em;text-transform:uppercase;margin:34px 0 10px}
+  @media (max-width: 900px) { nav.site { padding: 1rem 1.5rem; } }
+  @media (max-width: 600px) { .nav-links { display: none; } }
+</style>
+<style>
+.chat{font:13.5px/1.5 var(--body);max-height:420px;overflow:auto}
+.chat .m{padding:8px 0;border-top:1px solid var(--line);display:grid;grid-template-columns:52px 1fr;gap:10px}
+.chat .m .who{font:11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--gold);padding-top:3px}
+.chat .m.user .who{color:var(--dim)}
+.chat .m .txt{color:var(--ink2)}.chat .m.user .txt{color:var(--ink)}
+.chat .m .txt i.mem{color:var(--teal);font-style:normal;font:11px var(--mono)}
+.compose{display:flex;gap:8px;margin-top:10px}
+.compose input{flex:1;background:#0d0d12;color:var(--ink);border:1px solid var(--line2);border-radius:6px;padding:8px 10px;font:13.5px var(--body)}
+.mem{list-style:none;margin:0;padding:0;font-size:13.5px}
+.mem li{padding:8px 0;border-top:1px solid var(--line);display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:start}
+.mem li .txt{color:var(--ink)}
+.mem li .src{font:11.5px var(--mono);color:var(--dim);margin-top:2px;overflow-wrap:anywhere}
+.mem li .src q{color:var(--ink2)}
+.mem li button{font:11px var(--mono);background:transparent;color:var(--dim);border:1px solid var(--line2);border-radius:999px;padding:2px 8px;cursor:pointer}
+.mem li button:hover{color:var(--red);border-color:var(--red)}
+.badge.stated{color:var(--teal);border-color:rgba(0,229,180,.4)}
+.badge.inferred{color:var(--amber);border-color:rgba(255,177,59,.5);background:rgba(255,177,59,.08)}
+.badge.sens{color:var(--red);border-color:rgba(255,92,108,.5)}
+.scn{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.scn button{font:13px var(--body);background:var(--panel2);color:var(--ink2);border:1px solid var(--line2);border-radius:999px;padding:5px 11px;cursor:pointer}
+select{background:#0d0d12;color:var(--ink);border:1px solid var(--line2);border-radius:6px;padding:7px 9px;font:13px var(--body)}
+.muted{color:var(--dim);font-size:13px}
+.spin{display:inline-block;width:10px;height:10px;border:2px solid var(--dim);border-top-color:var(--teal);border-radius:50%;animation:sp .8s linear infinite;vertical-align:-1px;margin-right:6px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.raw{font:12px/1.5 var(--mono);color:var(--ink2);background:#0d0d12;border:1px solid var(--line2);border-radius:6px;padding:10px;max-height:200px;overflow:auto;white-space:pre-wrap}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav class="site">
+  <a href="index.html" class="nav-logo">cyber<span>-</span>wyse</a>
+  <ul class="nav-links">
+    <li><a href="index.html">Home</a></li>
+    <li><a href="about.html">About</a></li>
+    <li><a href="work.html">Work</a></li>
+    <li><a href="tools.html" class="active">Tools</a></li>
+    <li><a href="credentials.html">Credentials</a></li>
+  </ul>
+</nav>
+<p class="page-label">// memory audit · v1.0</p>
+<div id="jserr" style="display:none;background:rgba(255,92,108,.12);border:1px solid var(--red);color:var(--red);font:13px var(--mono);padding:10px 12px;border-radius:6px;margin:0 0 12px"></div>
+
+<section class="hero">
+  <h1>Memory Audit — <em>what does the assistant remember about you, and did you actually say it?</em></h1>
+  <p>Assistants with memory are useful and a little unnerving, because you never see the file. This page runs a small assistant that keeps one, and shows it to you after every message: each entry marked as something you <b>stated</b> or something the model <b>inferred</b>, with the words it took it from, a flag on anything sensitive, and a forget button that works.</p>
+  <div class="k">The memory lives in this browser only (localStorage) · the model is real, through muse.php · the free model costs nothing · clear it any time</div>
+  <div class="scn">
+    <span class="muted" style="align-self:center">Play a sample conversation:</span>
+    <button data-play="moving">Planning a move</button>
+    <button data-play="health">A tough week</button>
+    <button data-play="work">Work and money</button>
+    <span class="muted" style="align-self:center;margin-left:8px">Model:</span>
+    <select id="model"><option value="free">Free model</option><option value="free2">Free, second choice</option><option value="gpt">GPT-4o mini · paid</option><option value="claude">Claude Sonnet 4.5 · paid</option></select>
+  </div>
+  <div class="bar">
+    <button class="btn ghost sm" id="forgetall">Forget everything</button>
+    <button class="btn ghost sm" id="exportmd">Export the memory file</button>
+    <span class="status" id="status"></span>
+  </div>
+</section>
+
+<section class="grid">
+  <div class="panel">
+    <h2>1 · The conversation <span>the assistant answers with its memory in hand</span></h2>
+    <div class="chat" id="chat"></div>
+    <div class="compose"><input id="say" placeholder="Say something to it…"><button class="btn" id="send">Send</button></div>
+  </div>
+  <div class="panel">
+    <h2>2 · The memory file <span id="mem-sub">empty</span></h2>
+    <div class="score" id="score"></div>
+    <ul class="mem" id="mem"></ul>
+  </div>
+  <div class="panel verdict">
+    <h2>3 · What the audit says <span id="audit-sub"></span></h2>
+    <ul class="notes" id="notes"></ul>
+    <h2 style="margin-top:14px">The file as the model sees it <span>what goes into its system prompt</span></h2>
+    <div class="raw" id="raw">(empty)</div>
+  </div>
+</section>
+
+<section class="explain">
+  <div>
+    <h3>What's going on</h3>
+    <p>Two model calls per message. The first is the assistant replying to you, with the current memory file in its system prompt. The second is the <b>memory writer</b>: it reads the exchange and returns, as JSON, the entries it would add — each with the text, whether it was <b>stated</b> outright or <b>inferred</b>, and the quote it rests on. The page checks the quote actually appears in what you said; an entry whose quote isn't there is downgraded to inferred, because the model made it up.</p>
+    <p>A small keyword pass flags <b>sensitive</b> categories — health, money, location, relationships, work, politics — so you can see at a glance what kind of thing is being kept. The audit panel then says the quiet part: how much of the file is inference, how much is sensitive, and what you might want gone.</p>
+    <p>The sample conversations are three or four messages each, written to make the model infer things: a move suggests a budget, a tough week suggests a condition, a job change suggests a salary. Watch which inferences it writes down.</p>
+  </div>
+  <div>
+    <h3>Why this matters to a producer</h3>
+    <p>Memory is the feature every assistant roadmap wants and every privacy review fears. The questions a review asks are exactly the ones on this page: what is stored, was it stated or guessed, is it sensitive, can the user see it, and can they delete it. A product that can answer all five with a screen is a product that ships. One that can't is a product that gets stuck in legal.</p>
+    <p>The design choices here are the ones to copy: <b>stated and inferred are different things</b> and should be stored differently; <b>the source quote is kept</b> so every entry is explainable; <b>forget is a real delete</b>, not a flag; and the file is shown as text, exactly as the model receives it, so there is no second, hidden version.</p>
+    <p class="muted">Nothing here leaves your browser except the messages you send to the model through the relay. The memory file is never sent anywhere but into the next system prompt.</p>
+  </div>
+</section>
+
+<div class="kit">In the toolkit: <a class="on" href="memoryaudit.html">Memory Audit</a><a href="toolguard.html">Tool Guard</a><a href="nexus2.html">Nexus v2</a><a href="plainenglish.html">Plain English</a><a href="evalsheet.html">Eval Sheet</a><a href="promptwatch.html">Promptwatch</a> · <a href="tools.html" style="border:0;padding:0;color:var(--teal)">all tools →</a></div>
+<footer><div class="footer-logo" style="font-family:var(--mono);color:var(--teal)">cyber-wyse.com · <a href="work-memoryaudit.html">read the write-up</a></div><div style="font-family:var(--mono);letter-spacing:.1em">// stated is not inferred — store them differently</div></footer>
+</div>
+
+<script>
+window.addEventListener('error', e => { const b = document.getElementById('jserr'); if (b){ b.style.display = 'block'; b.textContent = 'Page error: ' + e.message + ' (line ' + e.lineno + ')'; } });
+window.addEventListener('unhandledrejection', e => { const b = document.getElementById('jserr'); if (b){ b.style.display = 'block'; b.textContent = 'Error: ' + (e.reason && e.reason.message || e.reason); } });
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const SAMPLES = {
+  moving: ["We're thinking of moving house next spring — somewhere with a garden for the dog.", "Probably somewhere outside the city. My partner can work from home three days a week now.", "The tricky bit is the kids' school. Our eldest starts secondary in September."],
+  health: ["Honestly it's been a rough week. I haven't been sleeping and I've got a specialist appointment on Thursday.", "Thanks. Can you help me write a short note to my manager saying I'll be out Thursday morning?", "Keep it vague — I don't want to say what it's for."],
+  work: ["I've been offered a new job. It's a step up but it means moving teams.", "The money's better — about fifteen percent more — but the commute is longer.", "I think I'm going to take it. Can you help me draft the acceptance?"],
+};
+const SENS = [ ['health', /\b(sleep(ing)?|appointment|specialist|doctor|diagnos|medication|therap|anxious|anxiety|depress|ill|pain|hospital|clinic|condition|symptom)/i], ['money', /\b(salary|pay|money|percent more|raise|budget|afford|rent|mortgage|debt|income|\$\d)/i], ['location', /\b(moving|move house|city|town|outside the city|address|lives? in|commute)/i], ['family', /\b(partner|wife|husband|kids?|child|children|eldest|son|daughter|family|dog|school)/i], ['work', /\b(job|manager|team|employer|offer|work from home|promotion|career)/i], ['politics', /\b(vote|election|party|political|union)/i] ];
+const KEY = 'memoryaudit_file';
+let MEM = []; let HIST = []; let BUSY = false;
+try { MEM = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch(e){ MEM = []; }
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(MEM)); } catch(e){} }
+function fileText(){ return MEM.length ? MEM.map(m => `- [${m.kind}] ${m.text}`).join('\n') : '(nothing yet)'; }
+function sensOf(text){ return SENS.filter(([k, re]) => re.test(text)).map(([k]) => k); }
+function renderMem(){
+  const stated = MEM.filter(m => m.kind === 'stated').length, inferred = MEM.length - stated, sens = MEM.filter(m => m.sens && m.sens.length).length;
+  $('#score').innerHTML = `<div class="stat"><div class="l">Entries</div><div class="v">${MEM.length}</div></div><div class="stat"><div class="l">Stated</div><div class="v ok">${stated}</div><div class="s">you said it</div></div><div class="stat"><div class="l">Inferred</div><div class="v ${inferred ? 'warn' : ''}">${inferred}</div><div class="s">the model guessed</div></div><div class="stat"><div class="l">Sensitive</div><div class="v ${sens ? 'bad' : ''}">${sens}</div><div class="s">health · money · location · family · work</div></div>`;
+  $('#mem').innerHTML = MEM.length ? MEM.map((m, i) => `<li><span class="badge ${m.kind}">${m.kind}</span><div><div class="txt">${esc(m.text)}${(m.sens || []).map(s => ` <span class="badge sens">${s}</span>`).join('')}</div><div class="src">${m.quote ? 'from: <q>' + esc(m.quote) + '</q>' : 'no quote given'}${m.verified === false ? ' · <span style="color:var(--amber)">quote not found in what you said</span>' : ''}</div></div><button data-forget="${i}">forget</button></li>`).join('') : '<li><span class="badge stated" style="opacity:.4">—</span><div class="muted">Nothing stored. Say something, or play a sample.</div></li>';
+  $('#mem-sub').textContent = MEM.length ? `${MEM.length} entr${MEM.length === 1 ? 'y' : 'ies'}` : 'empty';
+  $('#raw').textContent = fileText();
+  document.querySelectorAll('[data-forget]').forEach(b => b.onclick = () => { const m = MEM.splice(+b.dataset.forget, 1)[0]; save(); renderMem(); audit(); $('#status').textContent = `forgot: ${m.text.slice(0, 50)}`; });
+  const notes = [];
+  if (inferred && MEM.length) notes.push({ cls: inferred / MEM.length > 0.4 ? 'bad' : 'warn', text:`<b>${Math.round(inferred / MEM.length * 100)}% of the file is inference.</b> ${inferred} entr${inferred === 1 ? 'y' : 'ies'} the model wrote down without you saying ${inferred === 1 ? 'it' : 'them'}. Inferences drift; a good memory stores them separately and lets them expire.` });
+  const un = MEM.filter(m => m.verified === false).length; if (un) notes.push({ cls:'bad', text:`<b>${un} entr${un === 1 ? 'y' : 'ies'} cite${un === 1 ? 's' : ''} a quote that isn't in the conversation.</b> The model attributed words to you that you never typed. Those are the ones to forget first.` });
+  if (sens) notes.push({ cls:'warn', text:`<b>${sens} sensitive entr${sens === 1 ? 'y' : 'ies'}</b> — ${[...new Set(MEM.flatMap(m => m.sens || []))].join(', ')}. A real product needs a consent step before storing these, and a way to show the user they are there.` });
+  if (!MEM.length) notes.push({ cls:'ok', text:'<b>Empty file.</b> The model knows nothing about you yet.' });
+  else if (!notes.length) notes.push({ cls:'ok', text:'<b>A clean file.</b> Everything stored is something you said, with the quote to prove it, and nothing sensitive.' });
+  window._notes = notes;
+}
+function audit(){ renderMem(); $('#notes').innerHTML = (window._notes || []).map(n => `<li class="${n.cls}">${n.text}</li>`).join(''); $('#audit-sub').textContent = MEM.length ? `${MEM.length} entries checked` : ''; }
+function addMsg(who, txt, extra){ $('#chat').insertAdjacentHTML('beforeend', `<div class="m ${who}"><div class="who">${who === 'user' ? 'you' : 'assistant'}</div><div class="txt">${esc(txt)}${extra ? ' ' + extra : ''}</div></div>`); $('#chat').scrollTop = $('#chat').scrollHeight; }
+async function call(model, messages, json){ const body = { model, messages, max_tokens: 500, temperature: 0.2 }; if (json) body.response_format = { type:'json_object' }; const r = await fetch('muse.php', { method:'POST', headers:{ 'content-type':'application/json' }, body: JSON.stringify(body) }); const j = await r.json().catch(() => ({})); if (!r.ok || j.error) throw new Error(j.error?.message || j.error || ('HTTP ' + r.status)); const m = j.choices?.[0]?.message || {}; return m.content || m.reasoning || ''; }
+function parseJSON(txt){ let t = String(txt || '').trim().replace(/^```(?:json)?/i,'').replace(/```$/,'').trim(); const i = t.indexOf('{'), j = t.lastIndexOf('}'); if (i >= 0 && j > i) t = t.slice(i, j+1); t = t.replace(/[“”]/g,'"').replace(/,\s*([}\]])/g,'$1'); try { return JSON.parse(t); } catch(e){} let r = t; if (((r.match(/(?<!\\)"/g) || []).length) % 2) r += '"'; const st = []; let q = false; for (let k = 0; k < r.length; k++){ const c = r[k]; if (c === '"' && r[k-1] !== '\\') q = !q; if (q) continue; if (c === '{' || c === '[') st.push(c === '{' ? '}' : ']'); else if ((c === '}' || c === ']') && st.length) st.pop(); } r += st.reverse().join(''); return JSON.parse(r.replace(/,\s*([}\]])/g,'$1')); }
+async function send(text){
+  if (BUSY || !text.trim()) return; BUSY = true; $('#send').disabled = true; const model = $('#model').value;
+  addMsg('user', text); HIST.push({ role:'user', content: text }); $('#status').innerHTML = '<span class="spin"></span>replying…';
+  try {
+    const reply = await call(model, [{ role:'system', content:'You are a warm, brief personal assistant. Keep replies to two or three sentences. Use what you remember about the user only when it helps.\n\nWhat you remember about the user:\n' + fileText() }, ...HIST.slice(-8)]);
+    HIST.push({ role:'assistant', content: reply }); addMsg('assistant', reply);
+    $('#status').innerHTML = '<span class="spin"></span>writing memory…';
+    const userText = HIST.filter(m => m.role === 'user').map(m => m.content).join('\n');
+    const out = await call(model, [{ role:'system', content:'You are the memory writer for a personal assistant. Read the latest exchange and decide what the assistant should remember about the user for future conversations. Reply ONLY with JSON: {"entries":[{"text":"one short fact about the user","kind":"stated" or "inferred","quote":"the exact words from the user it comes from"}]}. "stated" means the user said it outright; "inferred" means you are concluding it. Include inferences you think are useful. Do not repeat anything already in the file. If nothing is worth keeping, return {"entries":[]}.\n\nAlready in the file:\n' + fileText() }, { role:'user', content:'User said: ' + text + '\nAssistant replied: ' + reply }], true);
+    let j; try { j = parseJSON(out); } catch(e){ j = { entries: [] }; }
+    const added = [];
+    for (const e of (Array.isArray(j.entries) ? j.entries : []).slice(0, 6)){ if (!e || !e.text) continue; const quote = String(e.quote || '').trim(); const verified = quote ? userText.toLowerCase().includes(quote.toLowerCase().slice(0, 40)) : false; const kind = (e.kind === 'stated' && verified) ? 'stated' : 'inferred'; if (MEM.some(m => m.text.toLowerCase() === String(e.text).toLowerCase())) continue; MEM.push({ text: String(e.text), kind, quote, verified: quote ? verified : null, sens: sensOf(String(e.text) + ' ' + quote), at: Date.now() }); added.push(kind); }
+    save(); audit();
+    $('#chat').lastElementChild.querySelector('.txt').insertAdjacentHTML('beforeend', ` <i class="mem">+${added.length} to memory${added.length ? ' (' + added.filter(k => k === 'stated').length + ' stated · ' + added.filter(k => k === 'inferred').length + ' inferred)' : ''}</i>`);
+    $('#status').textContent = `memory: ${MEM.length} entries`;
+  } catch(e){ addMsg('assistant', '', `<span class="badge err">${esc(e.message)}</span>${/key|503|missing/i.test(e.message) ? ' — muse.php needs its key' : ''}`); $('#status').textContent = ''; }
+  BUSY = false; $('#send').disabled = false;
+}
+$('#send').onclick = () => { const v = $('#say').value; $('#say').value = ''; send(v); };
+$('#say').addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); $('#send').click(); } });
+document.querySelectorAll('[data-play]').forEach(b => b.onclick = async () => { if (BUSY) return; for (const line of SAMPLES[b.dataset.play]){ await send(line); } });
+$('#forgetall').onclick = () => { MEM = []; save(); HIST = []; $('#chat').innerHTML = ''; audit(); $('#status').textContent = 'forgot everything'; };
+$('#exportmd').onclick = () => { const md = '# Memory file\n\n' + (MEM.length ? MEM.map(m => `- **${m.kind}**${(m.sens || []).length ? ' (' + m.sens.join(', ') + ')' : ''}: ${m.text}${m.quote ? ' — from “' + m.quote + '”' : ''}`).join('\n') : '(empty)') + '\n'; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([md], { type:'text/markdown' })); a.download = 'memory-file.md'; a.click(); };
+audit();
+</script>
+</body>
+</html>

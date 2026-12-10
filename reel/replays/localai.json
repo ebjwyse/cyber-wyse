@@ -1,0 +1,111 @@
+{
+"title": "eamon@old-laptop: ~",
+"badge": "replayed from the build log",
+"steps": [
+{
+"cmd": "ubuntu-drivers devices"
+},
+{
+"out": [
+"== /sys/bus/pci/devices/0000:01:00.0 ==",
+"vendor   : NVIDIA Corporation",
+"model    : GP107M [GeForce GTX 1050 Ti Mobile]",
+"driver   : nvidia-driver-535 - distro non-free recommended"
+],
+"ms": 40,
+"after": 350
+},
+{
+"cmd": "nvidia-smi"
+},
+{
+"out": [
+"+-----------------------------------------------------------------------------+",
+"| NVIDIA-SMI 535.xx    Driver Version: 535.xx    CUDA Version: 12.x          |",
+"+-----------------------------------------------------------------------------+",
+"| GeForce GTX 1050 Ti   ... 4096MiB  |",
+"+-----------------------------------------------------------------------------+"
+],
+"ms": 30,
+"after": 350
+},
+{
+"cmd": "docker run --rm --gpus all nvidia/cuda:12.0-base-ubuntu22.04 nvidia-smi"
+},
+{
+"out": [
+"+-----------------------------------------------------------------------------+",
+"| GeForce GTX 1050 Ti ... CUDA 12.x  \u2713                                       |",
+"+-----------------------------------------------------------------------------+"
+],
+"ms": 30,
+"after": 350
+},
+{
+"cmd": "docker run -d \\\n  --name ollama \\\n  --gpus all \\\n  -v ollama:/root/.ollama \\\n  -p 11434:11434 \\\n  --restart unless-stopped \\\n  ollama/ollama",
+"cps": 70
+},
+{
+"cmd": "docker ps"
+},
+{
+"out": [
+"CONTAINER ID   IMAGE           STATUS          NAMES",
+"a1b2c3d4e5f6   ollama/ollama   Up 2 minutes    ollama",
+""
+],
+"ms": 40,
+"after": 350
+},
+{
+"cmd": "docker exec -it ollama nvidia-smi"
+},
+{
+"out": [
+"GeForce GTX 1050 Ti   \u2713"
+],
+"ms": 40,
+"after": 350
+},
+{
+"cmd": "docker exec -it ollama ollama pull mistral"
+},
+{
+"out": [
+"pulling manifest",
+"pulling 2af3b81862c6... \u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588 4.1 GB",
+"success"
+],
+"ms": 40,
+"after": 350
+},
+{
+"cmd": "docker exec -it ollama ollama run mistral"
+},
+{
+"out": [
+">>> Send a message (/? for help)",
+"> Hello! Can you confirm you're running locally?",
+"I'm running locally on your machine via Ollama. No internet connection",
+"required for inference \u2014 I'm entirely self-contained on your hardware."
+],
+"ms": 40,
+"after": 350
+},
+{
+"cmd": "docker exec -it ollama ollama list"
+},
+{
+"out": [
+"NAME              ID              SIZE    MODIFIED",
+"mistral:latest    2ae6f6dd7a3d    4.1 GB  2 minutes ago",
+"qwen2.5:latest    845dbda0ea48    4.7 GB  1 minute ago"
+],
+"ms": 40,
+"after": 350
+},
+{
+"wait": 500
+}
+]
+}

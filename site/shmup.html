@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Adaptive Shoot-'Em-Up &#8212; cyber-wyse</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400&family=Share+Tech+Mono&family=Syne:wght@700;800&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #0a0a0c; --bg2: #101014; --bg3: #16161c;
+    --border: #2a2a38; --accent: #00e5b4; --accent2: #7b61ff; --accent3: #ff4d6d;
+    --gold: #d4af37; --text: #e8e8f0; --muted: #7070a0;
+    --mono: 'Share Tech Mono', monospace; --display: 'Syne', sans-serif; --body: 'DM Sans', sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: var(--body); font-weight: 300; line-height: 1.6; display: flex; flex-direction: column; align-items: center; min-height: 100vh; padding: 1.5rem; }
+  .game-head { font-family: var(--mono); font-size: 0.7rem; color: var(--accent); letter-spacing: 0.25em; text-transform: uppercase; margin-bottom: 1rem; text-align: center; }
+  .stage { position: relative; border: 1px solid var(--border); background: #06060a; box-shadow: 0 0 60px rgba(0,229,180,0.06); }
+  canvas { display: block; }
+  .hud { position: absolute; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; padding: 0.6rem 0.9rem; font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.08em; pointer-events: none; }
+  .hud .score { color: var(--gold); }
+  .hud .wave { color: var(--accent); }
+  .hud .lives { color: var(--accent3); }
+  .overlay { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: rgba(6,6,10,0.92); text-align: center; padding: 2rem; }
+  .overlay h1 { font-family: var(--display); font-weight: 800; font-size: clamp(1.8rem,5vw,3rem); letter-spacing: -0.02em; line-height: 1.05; margin-bottom: 1rem; }
+  .overlay h1 em { color: var(--accent); font-style: normal; }
+  .overlay p { color: var(--muted); max-width: 420px; font-size: 0.92rem; margin-bottom: 0.6rem; }
+  .overlay .keys { font-family: var(--mono); font-size: 0.72rem; color: var(--text); margin: 1rem 0 1.5rem; letter-spacing: 0.06em; }
+  .overlay .keys b { color: var(--accent); font-weight: normal; }
+  .btn { font-family: var(--mono); font-size: 0.78rem; letter-spacing: 0.12em; text-transform: uppercase; padding: 0.8rem 2rem; background: var(--accent); color: #000; border: 1px solid var(--accent); cursor: pointer; transition: all 0.2s; }
+  .btn:hover { background: transparent; color: var(--accent); }
+  .controls { display: flex; gap: 1rem; align-items: center; margin-top: 1rem; font-family: var(--mono); font-size: 0.7rem; color: var(--muted); letter-spacing: 0.08em; flex-wrap: wrap; justify-content: center; }
+  .controls label { display: flex; gap: 0.4rem; align-items: center; cursor: pointer; }
+  .controls .hint { color: var(--border); }
+  .panel { width: 760px; max-width: 100%; margin-top: 1rem; border: 1px solid var(--border); background: var(--bg2); padding: 1rem 1.2rem; font-family: var(--mono); font-size: 0.68rem; color: var(--muted); line-height: 1.9; display: none; }
+  .panel.show { display: block; }
+  .panel .row { display: flex; flex-wrap: wrap; gap: 0.4rem 1.4rem; }
+  .panel b { color: var(--accent); font-weight: normal; }
+  .panel .bar { display: inline-block; height: 7px; background: var(--accent); vertical-align: middle; border-radius: 1px; transition: width 0.2s; }
+  .panel .arm { color: var(--text); }
+  @media (max-width: 800px) { .panel { width: 100%; } }
+</style>
+</head>
+<body>
+
+<div class="game-head">// adaptive director &#183; it learns how you play</div>
+
+<div class="stage" id="stage">
+  <canvas id="c" width="600" height="700"></canvas>
+  <div class="hud">
+    <span class="wave" id="hud-wave">WAVE 1</span>
+    <span class="score" id="hud-score">0</span>
+    <span class="lives" id="hud-lives">&#9670;&#9670;&#9670;</span>
+  </div>
+  <div class="overlay" id="overlay">
+    <h1>Adaptive<br><em>Shoot-'Em-Up</em></h1>
+    <p>A vertical shooter whose enemy director learns your habits in real time &#8212; where you hide, how well you cope &#8212; and reshapes its attacks to keep you on edge. No two runs play the same.</p>
+    <div class="keys"><b>&larr; &rarr;</b> or <b>A / D</b> move &nbsp;&#183;&nbsp; <b>SPACE</b> fire &nbsp;&#183;&nbsp; <b>TAB</b> toggle the AI overlay</div>
+    <button class="btn" id="start-btn">Insert Coin</button>
+  </div>
+</div>
+
+<div class="controls">
+  <label><input type="checkbox" id="toggle-debug" checked/> Show AI overlay <span class="hint">(TAB)</span></label>
+  <span class="hint">|</span>
+  <span>The director: <b style="color:var(--accent)">player model</b> &#183; <b style="color:var(--gold)">difficulty governor</b> &#183; <b style="color:var(--accent3)">pattern bandit</b></span>
+</div>
+
+<div class="panel show" id="panel">
+  <div class="row" style="margin-bottom:0.5rem;">
+    <span>director status: <b id="d-status">idle</b></span>
+    <span>difficulty: <b id="d-diff">1.00</b></span>
+    <span>player perf: <b id="d-perf">0.55</b></span>
+    <span>flow target: <b>0.55</b></span>
+  </div>
+  <div id="d-arms"></div>
+  <div style="margin-top:0.5rem;color:var(--border)">// bandit reward = pressure each pattern family applied to YOU (near-misses + forced dodges). higher bar = the game thinks it works on you.</div>
+</div>
+
+<script>
+"use strict";
+// ============================================================================
+//  ADAPTIVE SHOOT-'EM-UP  —  cyber-wyse.com
+//  Single-file, no dependencies, no storage. Canvas + a 3-layer "director".
+//  The AI core below is the same logic verified in ai-core.test.js.
+// ============================================================================
+
+const canvas = document.getElementById("c");
+const ctx = canvas.getContext("2d");
+const W = canvas.width, H = canvas.height;
+
+// ---------- tiny helpers ----------
+const clamp = (v, lo, hi) => v < lo ? lo : v > hi ? hi : v;
+const rand  = (a, b) => a + Math.random() * (b - a);
+const TAU = Math.PI * 2;
+
+// ============================================================================
+//  LAYER 1 — PLAYER MODEL : where does the player live and dodge?
+// ============================================================================
+const PM_COLS = 5, PM_ROWS = 3, PM_DECAY = 0.985;
+const playerModel = {
+  grid: new Array(PM_COLS * PM_ROWS).fill(0),
+  observe(nx, ny) {
+    for (let i = 0; i < this.grid.length; i++) this.grid[i] *= PM_DECAY;
+    const cx = clamp(Math.floor(nx * PM_COLS), 0, PM_COLS - 1);
+    const cy = clamp(Math.floor(ny * PM_ROWS), 0, PM_ROWS - 1);
+    this.grid[cy * PM_COLS + cx] += 1;
+  },
+  hottestCol() {
+    let best = 0; for (let i = 1; i < this.grid.length; i++) if (this.grid[i] > this.grid[best]) best = i;
+    return best % PM_COLS;
+  },
+  coldestCol() { // where the player ISN'T — aim pressure here to force movement
+    const colSum = new Array(PM_COLS).fill(0);
+    for (let i = 0; i < this.grid.length; i++) colSum[i % PM_COLS] += this.grid[i];
+    let best = 0; for (let i = 1; i < PM_COLS; i++) if (colSum[i] < colSum[best]) best = i;
+    return best;
+  }
+};
+
+// ============================================================================
+//  LAYER 2 — DDA GOVERNOR : hold the player in a "flow channel"
+// ============================================================================
+const governor = {
+  difficulty: 1.0, target: 0.55, min: 0.45, max: 2.2, step: 0.05,
+  tick(perf) {
+    this.difficulty = clamp(this.difficulty + (perf - this.target) * this.step, this.min, this.max);
+    return this.difficulty;
+  }
+};
+
+// ============================================================================
+//  LAYER 4 — MULTI-ARMED BANDIT : which pattern family pressures THIS player?
+// ============================================================================
+const ARM_NAMES = ["arc", "aimed", "spiral", "pincer"];
+const bandit = {
+  counts: [0,0,0,0], values: [0,0,0,0], epsilon: 0.35, epsilonMin: 0.06, decay: 0.99,
+  select() {
+    if (Math.random() < this.epsilon) return (Math.random() * 4) | 0;
+    let best = 0; for (let i = 1; i < 4; i++) if (this.values[i] > this.values[best]) best = i;
+    return best;
+  },
+  update(arm, reward) {
+    this.counts[arm]++;
+    this.values[arm] += (reward - this.values[arm]) / this.counts[arm];
+    this.epsilon = Math.max(this.epsilonMin, this.epsilon * this.decay);
+  }
+};
+
+// ============================================================================
+//  LAYER 3 — PROCEDURAL PATTERN GENERATOR
+//  Composes a wave of enemy "shots" from primitives. The chosen ARM (family)
+//  decides the shape; the GOVERNOR scales speed/density; the PLAYER MODEL aims.
+// ============================================================================
+function buildPattern(arm, diff) {
+  const shots = [];
+  const speed = 2.0 + diff * 1.6;
+  const density = Math.round(5 + diff * 3.5); // fewer, wider-spaced shots (bigger ships)
+  const family = ARM_NAMES[arm];
+
+  if (family === "arc") {
+    // a fanned arc sweeping across the top — wider gaps between shots
+    const cx = rand(W * 0.25, W * 0.75), spread = rand(0.5, 1.1);
+    for (let i = 0; i < density; i++) {
+      const a = Math.PI / 2 + (i / (density - 1) - 0.5) * spread;
+      shots.push({ x: cx, y: 40, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, fam: arm });
+    }
+  } else if (family === "aimed") {
+    // tight volleys fired straight at where the player tends to sit — more stagger
+    const targetCol = playerModel.hottestCol();
+    const tx = (targetCol + 0.5) / PM_COLS * W;
+    for (let i = 0; i < density; i++) {
+      const ox = tx + rand(-50, 50);
+      shots.push({ x: clamp(ox, 20, W-20), y: -10 - i * 40, vx: rand(-0.4,0.4), vy: speed * 1.15, fam: arm });
+    }
+  } else if (family === "spiral") {
+    // rotating spiral from the top centre — punishes staying still
+    const cx = W / 2, turns = density;
+    for (let i = 0; i < turns; i++) {
+      const a = (i / turns) * TAU * 1.5;
+      shots.push({ x: cx, y: 50, vx: Math.cos(a) * speed * 0.9, vy: Math.abs(Math.sin(a)) * speed * 0.6 + speed * 0.5, fam: arm });
+    }
+  } else { // pincer — squeezes from the column the player avoids, forcing them out of safe space
+    const coldCol = playerModel.coldestCol();
+    const px = (coldCol + 0.5) / PM_COLS * W;
+    for (let i = 0; i < density; i++) {
+      const side = i % 2 === 0 ? -1 : 1;
+      shots.push({ x: clamp(px + side * 75, 20, W-20), y: -10 - (i>>1) * 44, vx: -side * 0.8, vy: speed, fam: arm });
+    }
+  }
+  return shots;
+}
+
+// ============================================================================
+//  GAME STATE
+// ============================================================================
+let state, player, bullets, enemyShots, enemies, particles, keys;
+let running = false, waveTimer = 0, currentArm = 0, armPressure = 0;
+let perf = 0.55, frame = 0;
+
+function reset() {
+  player = { x: W/2, y: H - 60, w: 22, h: 22, cool: 0, inv: 0 };
+  bullets = []; enemyShots = []; enemies = []; particles = [];
+  keys = {};
+  state = { score: 0, lives: 3, wave: 1, dodges: 0, hits: 0, nearMiss: 0 };
+  governor.difficulty = 1.0; perf = 0.55;
+  bandit.counts = [0,0,0,0]; bandit.values = [0,0,0,0]; bandit.epsilon = 0.35;
+  playerModel.grid.fill(0);
+  waveTimer = 30; frame = 0;
+}
+
+// ---------- spawn a new wave: the director's decision point ----------
+function launchWave() {
+  // settle the PREVIOUS wave first (unconditionally) so the bandit always learns
+  if (frame > 40) settleWave();
+  const diff = governor.tick(perf);          // 2. governor reads performance
+  currentArm = bandit.select();              // 4. bandit picks a family
+  const shots = buildPattern(currentArm, diff); // 3. generator builds it (1. aims it)
+  for (const s of shots) enemyShots.push(s);
+  armPressure = 0;
+  state.wave++;
+  // wave cadence tightens with difficulty
+  waveTimer = clamp(150 - diff * 30, 55, 150);
+}
+
+// ---------- end-of-wave: feed the bandit what it earned ----------
+function settleWave() {
+  // reward = pressure this family applied (near-misses force dodging = good design)
+  const reward = clamp(armPressure / 6, 0, 1);
+  bandit.update(currentArm, reward);
+  // performance signal: coping well (dodging, not getting hit) pushes perf up
+  const survived = state._hitThisWave ? 0 : 1;
+  perf = clamp(perf * 0.7 + (0.35 * survived + 0.15 * clamp(armPressure/10,0,1) + 0.5*Math.min(1,state.dodges/8)) * 0.3, 0, 1);
+  state.dodges = 0; state._hitThisWave = false;
+}
+
+// ============================================================================
+//  INPUT
+// ============================================================================
+addEventListener("keydown", e => {
+  if (["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"," "].includes(e.key)) e.preventDefault();
+  if (e.key === "Tab") { e.preventDefault(); togglePanel(); return; }
+  keys[e.key.toLowerCase()] = true; keys[e.key] = true;
+});
+addEventListener("keyup", e => { keys[e.key.toLowerCase()] = false; keys[e.key] = false; });
+
+function togglePanel() {
+  const cb = document.getElementById("toggle-debug"); cb.checked = !cb.checked;
+  document.getElementById("panel").classList.toggle("show", cb.checked);
+}
+document.getElementById("toggle-debug").addEventListener("change", e =>
+  document.getElementById("panel").classList.toggle("show", e.target.checked));
+
+// ============================================================================
+//  UPDATE
+// ============================================================================
+function update() {
+  frame++;
+  // --- player movement ---
+  const sp = 5;
+  if (keys["arrowleft"] || keys["a"]) player.x -= sp;
+  if (keys["arrowright"]|| keys["d"]) player.x += sp;
+  if (keys["arrowup"]   || keys["w"]) player.y -= sp;
+  if (keys["arrowdown"] || keys["s"]) player.y += sp;
+  player.x = clamp(player.x, 18, W-18); player.y = clamp(player.y, H*0.45, H-22);
+
+  // 1. PLAYER MODEL observes position every few frames
+  if (frame % 5 === 0) playerModel.observe(player.x / W, (player.y - H*0.45) / (H*0.55));
+
+  // --- firing ---
+  if (player.cool > 0) player.cool--;
+  if ((keys[" "] || keys["spacebar"]) && player.cool === 0) {
+    bullets.push({ x: player.x, y: player.y - 20, vy: -9 });
+    player.cool = 9;
+  }
+  if (player.inv > 0) player.inv--;
+
+  // --- player bullets ---
+  for (const b of bullets) b.y += b.vy;
+  bullets = bullets.filter(b => b.y > -10);
+
+  // --- wave scheduling --- (launchWave settles the previous wave internally)
+  if (waveTimer-- <= 0) launchWave();
+
+  // --- enemy shots ---
+  for (const s of enemyShots) {
+    s.x += s.vx; s.y += s.vy;
+    // near-miss detection => pressure reward for the bandit
+    const dx = s.x - player.x, dy = s.y - player.y;
+    const d2 = dx*dx + dy*dy;
+    if (d2 < 44*44 && d2 > 20*20 && !s._counted) { s._counted = true; armPressure++; state.nearMiss++; }
+    // hit? (hitbox kept tighter than the sprite — classic shmup "graze" room)
+    if (d2 < 20*20 && player.inv === 0) {
+      player.inv = 90; state.lives--; state._hitThisWave = true; state.hits++;
+      spawnBurst(player.x, player.y, "var(--accent3)");
+      if (state.lives <= 0) gameOver();
+    }
+  }
+  const before = enemyShots.length;
+  enemyShots = enemyShots.filter(s => s.y < H+20 && s.x > -20 && s.x < W+20 && !(s._counted && false));
+  // count a dodge when shots that came near leave the screen without hitting
+  if (enemyShots.length < before) { /* tracked via nearMiss already */ }
+
+  // --- decorative drifting enemies (targets to shoot for score) ---
+  if (frame % 70 === 0) {
+    enemies.push({ x: rand(40, W-40), y: -20, vy: rand(0.8,1.6), vx: rand(-0.6,0.6), w: 16 });
+  }
+  for (const e of enemies) { e.x += e.vx; e.y += e.vy; if (e.x<20||e.x>W-20) e.vx*=-1; }
+  // bullet vs enemy
+  for (const b of bullets) for (const e of enemies) {
+    if (!e.dead && Math.abs(b.x-e.x) < e.w && Math.abs(b.y-e.y) < e.w) {
+      e.dead = true; b.dead = true; state.score += 100; state.dodges++; // shooting well counts toward perf
+      spawnBurst(e.x, e.y, "var(--gold)");
+    }
+  }
+  enemies = enemies.filter(e => !e.dead && e.y < H+30);
+  bullets = bullets.filter(b => !b.dead);
+
+  // --- particles ---
+  for (const p of particles) { p.x+=p.vx; p.y+=p.vy; p.life--; }
+  particles = particles.filter(p => p.life > 0);
+}
+
+function spawnBurst(x, y, color) {
+  for (let i = 0; i < 10; i++) {
+    const a = rand(0, TAU), s = rand(1, 4);
+    particles.push({ x, y, vx: Math.cos(a)*s, vy: Math.sin(a)*s, life: rand(15,30), color });
+  }
+}
+
+// ============================================================================
+//  RENDER
+// ============================================================================
+const cssVar = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const COL = { accent: cssVar("--accent"), gold: cssVar("--gold"), red: cssVar("--accent3"),
+              muted: cssVar("--muted"), border: cssVar("--border") };
+const ARM_COL = [COL.accent, "#5b9cf6", COL.gold, COL.red]; // arc, aimed, spiral, pincer
+
+function render() {
+  ctx.clearRect(0,0,W,H);
+  // starfield
+  ctx.fillStyle = "rgba(255,255,255,0.5)";
+  for (let i = 0; i < 40; i++) {
+    const y = (i*53 + frame*1.2) % H;
+    ctx.globalAlpha = (i%5)/8 + 0.1;
+    ctx.fillRect((i*97)%W, y, 1.5, 1.5);
+  }
+  ctx.globalAlpha = 1;
+
+  // enemy shots, coloured by their pattern family
+  for (const s of enemyShots) {
+    ctx.fillStyle = ARM_COL[s.fam] || COL.red;
+    ctx.shadowBlur = 8; ctx.shadowColor = ctx.fillStyle;
+    ctx.beginPath(); ctx.arc(s.x, s.y, 4, 0, TAU); ctx.fill();
+  }
+  ctx.shadowBlur = 0;
+
+  // drifting enemies — little invader craft
+  for (const e of enemies) {
+    ctx.save();
+    ctx.strokeStyle = COL.muted; ctx.fillStyle = "rgba(112,112,160,0.18)"; ctx.lineWidth = 2;
+    ctx.shadowBlur = 6; ctx.shadowColor = COL.muted;
+    ctx.beginPath();
+    // inverted hull: wide top wings, tapered body pointing down
+    ctx.moveTo(e.x - 15, e.y - 7);
+    ctx.lineTo(e.x - 6,  e.y - 10);
+    ctx.lineTo(e.x + 6,  e.y - 10);
+    ctx.lineTo(e.x + 15, e.y - 7);
+    ctx.lineTo(e.x + 7,  e.y + 4);
+    ctx.lineTo(e.x,      e.y + 11);
+    ctx.lineTo(e.x - 7,  e.y + 4);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    // cockpit dot
+    ctx.shadowBlur = 0; ctx.fillStyle = COL.accent3;
+    ctx.beginPath(); ctx.arc(e.x, e.y - 3, 2.4, 0, TAU); ctx.fill();
+    ctx.restore();
+  }
+
+  // player bullets
+  ctx.fillStyle = COL.accent; ctx.shadowBlur = 6; ctx.shadowColor = COL.accent;
+  for (const b of bullets) ctx.fillRect(b.x-1.5, b.y-8, 3, 10);
+  ctx.shadowBlur = 0;
+
+  // player ship (blinks when invulnerable)
+  if (!(player.inv > 0 && (frame>>2)&1)) {
+    ctx.save();
+    // engine glow flicker
+    ctx.fillStyle = COL.gold; ctx.globalAlpha = 0.6 + Math.random()*0.3;
+    ctx.shadowBlur = 14; ctx.shadowColor = COL.gold;
+    ctx.beginPath(); ctx.ellipse(player.x, player.y + 16, 4, 7 + Math.random()*4, 0, 0, TAU); ctx.fill();
+    ctx.globalAlpha = 1;
+    // hull
+    ctx.fillStyle = COL.accent; ctx.shadowBlur = 14; ctx.shadowColor = COL.accent;
+    ctx.beginPath();
+    ctx.moveTo(player.x,       player.y - 20);  // nose
+    ctx.lineTo(player.x + 6,   player.y - 4);
+    ctx.lineTo(player.x + 18,  player.y + 6);   // right wingtip
+    ctx.lineTo(player.x + 10,  player.y + 10);
+    ctx.lineTo(player.x + 5,   player.y + 14);  // right engine block
+    ctx.lineTo(player.x - 5,   player.y + 14);  // left engine block
+    ctx.lineTo(player.x - 10,  player.y + 10);
+    ctx.lineTo(player.x - 18,  player.y + 6);   // left wingtip
+    ctx.lineTo(player.x - 6,   player.y - 4);
+    ctx.closePath(); ctx.fill();
+    // cockpit
+    ctx.shadowBlur = 0; ctx.fillStyle = "#06060a";
+    ctx.beginPath(); ctx.ellipse(player.x, player.y - 4, 3, 6, 0, 0, TAU); ctx.fill();
+    ctx.restore();
+  }
+
+  // particles
+  for (const p of particles) {
+    ctx.globalAlpha = p.life/30;
+    ctx.fillStyle = p.color === "var(--accent3)" ? COL.red : COL.gold;
+    ctx.fillRect(p.x, p.y, 2.5, 2.5);
+  }
+  ctx.globalAlpha = 1;
+
+  // debug overlay drawn ON the canvas: the player-model heat grid
+  if (document.getElementById("toggle-debug").checked) drawHeatGrid();
+
+  // HUD
+  document.getElementById("hud-wave").textContent  = "WAVE " + state.wave;
+  document.getElementById("hud-score").textContent = state.score;
+  document.getElementById("hud-lives").textContent = "\u25C6".repeat(Math.max(0,state.lives)) || "\u2014";
+}
+
+function drawHeatGrid() {
+  const top = H*0.45, gh = H*0.55, cw = W/PM_COLS, ch = gh/PM_ROWS;
+  let max = 0.0001; for (const v of playerModel.grid) if (v>max) max=v;
+  for (let r=0; r<PM_ROWS; r++) for (let c=0; c<PM_COLS; c++) {
+    const v = playerModel.grid[r*PM_COLS+c]/max;
+    ctx.fillStyle = `rgba(0,229,180,${v*0.16})`;
+    ctx.fillRect(c*cw, top+r*ch, cw, ch);
+    ctx.strokeStyle = "rgba(112,112,160,0.12)"; ctx.strokeRect(c*cw, top+r*ch, cw, ch);
+  }
+  // mark the column the pincer/aimed logic is targeting
+  ctx.fillStyle = "rgba(255,77,109,0.10)";
+  const cold = playerModel.coldestCol();
+  ctx.fillRect(cold*cw, top, cw, gh);
+}
+
+// ============================================================================
+//  PANEL (live director read-out)
+// ============================================================================
+function updatePanel() {
+  if (!document.getElementById("panel").classList.contains("show")) return;
+  document.getElementById("d-status").textContent = running ? "learning" : "idle";
+  document.getElementById("d-status").style.color = running ? COL.accent : COL.muted;
+  document.getElementById("d-diff").textContent = governor.difficulty.toFixed(2);
+  document.getElementById("d-perf").textContent = perf.toFixed(2);
+  let maxv = 0.0001; for (const v of bandit.values) if (v>maxv) maxv=v;
+  let best = 0; for (let i=1;i<4;i++) if (bandit.values[i]>bandit.values[best]) best=i;
+  const rows = ARM_NAMES.map((nm,i) => {
+    const w = Math.round(bandit.values[i]/maxv*120);
+    const star = (i===best && bandit.counts[best]>0) ? " &#9656;" : "";
+    return `<div class="row"><span class="arm" style="width:64px;color:${ARM_COL[i]}">${nm}${star}</span>`
+      + `<span class="bar" style="width:${w}px;background:${ARM_COL[i]}"></span>`
+      + `<span>val ${bandit.values[i].toFixed(2)} &#183; used ${bandit.counts[i]}&times;</span></div>`;
+  }).join("");
+  document.getElementById("d-arms").innerHTML = rows;
+}
+
+// ============================================================================
+//  LOOP
+// ============================================================================
+function loop() {
+  if (running) { update(); }
+  render(); updatePanel();
+  requestAnimationFrame(loop);
+}
+
+function startGame() {
+  reset(); running = true;
+  document.getElementById("overlay").style.display = "none";
+}
+function gameOver() {
+  running = false;
+  const ov = document.getElementById("overlay");
+  ov.style.display = "flex";
+  ov.innerHTML = `<h1>Run <em>Over</em></h1>`
+    + `<p>Score <b style="color:var(--gold)">${state.score}</b> &#183; reached wave ${state.wave} &#183; ${state.nearMiss} near-misses survived.</p>`
+    + `<p style="font-size:0.8rem">The director's favourite weapon against you was `
+    + `<b style="color:${ARM_COL[bestArm()]}">${ARM_NAMES[bestArm()]}</b>. It would open with that next time.</p>`
+    + `<button class="btn" id="start-btn" style="margin-top:1rem">Insert Coin</button>`;
+  document.getElementById("start-btn").addEventListener("click", startGame);
+}
+function bestArm(){ let b=0; for(let i=1;i<4;i++) if(bandit.values[i]>bandit.values[b]) b=i; return b; }
+
+document.getElementById("start-btn").addEventListener("click", startGame);
+reset(); render(); // draw an idle frame behind the overlay
+loop();
+</script>
+</body>
+</html>

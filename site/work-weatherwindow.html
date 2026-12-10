@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Weather Window — When This Week Should I Do the Thing? — cyber-wyse</title>
+<meta name="description" content="Pick what you want to do outdoors and Weather Window reads the week ahead hour by hour for your town and marks the best windows, with the reason. No sign-up, no key.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Syne:wght@400;700;800&family=DM+Sans:wght@300;400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0c; --bg2: #101014; --bg3: #16161c;
+    --border: #2a2a38; --accent: #00e5b4; --accent2: #7b61ff; --accent3: #ff4d6d; --gold: #d4af37;
+    --text: #e8e8f0; --muted: #7070a0;
+    --mono: 'Share Tech Mono', monospace;
+    --display: 'Syne', sans-serif;
+    --body: 'DM Sans', sans-serif;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body { background: var(--bg); color: var(--text); font-family: var(--body); font-weight: 300; line-height: 1.7; overflow-x: hidden; }
+  body::before { content: ''; position: fixed; inset: 0; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E"); pointer-events: none; z-index: 9999; opacity: 0.4; }
+
+  nav { position: fixed; top: 0; left: 0; right: 0; z-index: 100; display: flex; align-items: center; justify-content: space-between; padding: 1.25rem 3rem; background: rgba(10,10,12,0.85); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); }
+  .nav-logo { font-family: var(--mono); font-size: 1.05rem; color: var(--accent); text-decoration: none; letter-spacing: 0.05em; }
+  .nav-logo span { color: var(--muted); }
+  .nav-links { display: flex; gap: 2.5rem; list-style: none; }
+  .nav-links a { font-family: var(--mono); font-size: 0.78rem; color: var(--muted); text-decoration: none; letter-spacing: 0.12em; text-transform: uppercase; transition: color 0.2s; }
+  .nav-links a:hover, .nav-links a.active { color: var(--accent); }
+
+  .page-hero { padding: 10rem 3rem 5rem; border-bottom: 1px solid var(--border); position: relative; }
+  .page-hero-bg { position: absolute; inset: 0; pointer-events: none; background-image: linear-gradient(rgba(0,229,180,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(0,229,180,0.03) 1px, transparent 1px); background-size: 60px 60px; mask-image: radial-gradient(ellipse 80% 100% at 20% 50%, black, transparent); }
+  .back-link { font-family: var(--mono); font-size: 0.7rem; color: var(--muted); text-decoration: none; letter-spacing: 0.12em; text-transform: uppercase; display: inline-flex; align-items: center; gap: 0.5rem; margin-bottom: 2rem; transition: color 0.2s; }
+  .back-link:hover { color: var(--accent); }
+  .page-label { font-family: var(--mono); font-size: 0.7rem; color: var(--accent); letter-spacing: 0.25em; text-transform: uppercase; margin-bottom: 1rem; }
+  .page-title { font-family: var(--display); font-size: clamp(2.5rem, 6vw, 5rem); font-weight: 800; letter-spacing: -0.02em; line-height: 1.0; }
+  .page-meta { display: flex; gap: 2rem; margin-top: 2rem; flex-wrap: wrap; }
+  .meta-item { font-family: var(--mono); font-size: 0.7rem; }
+  .meta-label { color: var(--muted); display: block; letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.25rem; }
+  .meta-value { color: var(--accent); }
+
+  .article { max-width: 800px; margin: 0 auto; padding: 5rem 3rem; }
+  .article + .article { border-top: 1px solid var(--border); }
+
+  h2 { font-family: var(--display); font-size: 1.7rem; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 1.25rem; }
+  h3 { font-family: var(--display); font-size: 1.15rem; font-weight: 700; margin-bottom: 0.75rem; margin-top: 2rem; }
+  p { color: var(--muted); margin-bottom: 1.25rem; font-size: 1rem; }
+  p strong { color: var(--text); font-weight: 400; }
+  a.inline { color: var(--accent); text-decoration: none; border-bottom: 1px solid rgba(0,229,180,0.3); }
+  a.inline:hover { border-bottom-color: var(--accent); }
+  .section-label { font-family: var(--mono); font-size: 0.7rem; color: var(--accent); letter-spacing: 0.2em; text-transform: uppercase; margin-bottom: 0.75rem; }
+  .ic { font-family: var(--mono); font-size: 0.8rem; color: var(--accent); }
+
+  .step { display: grid; grid-template-columns: auto 1fr; gap: 2rem; margin-bottom: 3rem; }
+  .step-num { font-family: var(--mono); font-size: 0.7rem; color: var(--accent); padding-top: 0.3rem; letter-spacing: 0.1em; white-space: nowrap; }
+  .step-body h3 { margin-top: 0; }
+  .step-body p { margin-bottom: 1rem; }
+
+  .code-block { background: #0d0d0d; border: 1px solid #222; border-radius: 4px; overflow: hidden; margin: 1.25rem 0; }
+  .code-block-header { background: #1a1a1a; padding: 0.5rem 1rem; font-family: var(--mono); font-size: 0.6rem; color: #555; border-bottom: 1px solid #222; display: flex; justify-content: space-between; align-items: center; }
+  .code-block-header .lang { color: var(--accent); }
+  pre { padding: 1.25rem; overflow-x: auto; }
+  code { font-family: var(--mono); font-size: 0.78rem; line-height: 2; color: #ccc; display: block; }
+  .c-g { color: #28c840; } .c-y { color: #febc2e; } .c-t { color: var(--accent); }
+  .c-b { color: #5b9cf6; } .c-m { color: var(--muted); } .c-r { color: var(--accent3); } .c-gold { color: var(--gold); }
+
+  .note-box { background: var(--bg2); border-left: 3px solid var(--accent); padding: 1.25rem 1.5rem; margin: 1.5rem 0; }
+  .note-box .note-label { font-family: var(--mono); font-size: 0.65rem; color: var(--accent); letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.5rem; }
+  .note-box p { margin: 0; font-size: 0.9rem; }
+  .warn-box { background: var(--bg2); border-left: 3px solid #febc2e; padding: 1.25rem 1.5rem; margin: 1.5rem 0; }
+  .warn-box .note-label { font-family: var(--mono); font-size: 0.65rem; color: #febc2e; letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.5rem; }
+  .warn-box p { margin: 0; font-size: 0.9rem; }
+
+  /* diff demo */
+  .diff-demo { background: #0d0d0d; border: 1px solid #222; border-radius: 4px; padding: 1.25rem 1.5rem; font-family: var(--mono); font-size: 0.8rem; line-height: 1.9; white-space: pre-wrap; color: #ccc; margin: 1.25rem 0; }
+  .diff-demo ins { background: rgba(0,229,180,0.14); color: var(--accent); text-decoration: none; border-bottom: 1px solid var(--accent); }
+  .diff-demo del { background: rgba(255,77,109,0.14); color: var(--accent3); }
+
+  /* try it */
+  .try-box { background: var(--bg2); border: 1px solid var(--accent); padding: 2rem; margin: 2rem 0; display: grid; grid-template-columns: 1fr auto; gap: 2rem; align-items: center; }
+  .try-box p { margin: 0; }
+  .try-box .big { font-family: var(--display); font-size: 1.3rem; font-weight: 800; color: var(--text); margin-bottom: 0.4rem; }
+  .btn { font-family: var(--mono); font-size: 0.78rem; letter-spacing: 0.12em; text-transform: uppercase; padding: 0.85rem 2rem; text-decoration: none; border: 1px solid; transition: all 0.2s; white-space: nowrap; display: inline-block; }
+  .btn-primary { background: var(--accent); color: #000; border-color: var(--accent); }
+  .btn-primary:hover { background: transparent; color: var(--accent); }
+  .btn-ghost { background: transparent; border-color: var(--border); color: var(--muted); }
+  .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+
+  .feature-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1px; background: var(--border); border: 1px solid var(--border); margin: 1.5rem 0; }
+  .feature { background: var(--bg2); padding: 1.5rem; }
+  .feature-name { font-family: var(--mono); font-size: 0.85rem; color: var(--accent); margin-bottom: 0.5rem; }
+  .feature p { font-size: 0.88rem; margin: 0; }
+
+  .hw-spec { background: var(--bg2); border: 1px solid var(--border); padding: 1.5rem; margin: 1.5rem 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; }
+  .hw-item .hw-label { font-family: var(--mono); font-size: 0.65rem; color: var(--muted); letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.25rem; }
+  .hw-item .hw-value { font-family: var(--mono); font-size: 0.85rem; color: var(--text); }
+
+  .nav-between { display: flex; justify-content: space-between; padding: 3rem; border-top: 1px solid var(--border); gap: 1rem; flex-wrap: wrap; }
+  footer { border-top: 1px solid var(--border); padding: 2.5rem 3rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; }
+  .footer-logo { font-family: var(--mono); font-size: 0.85rem; color: var(--accent); }
+  .footer-note { font-family: var(--mono); font-size: 0.65rem; color: var(--muted); letter-spacing: 0.1em; }
+
+  @media (max-width: 900px) {
+    nav { padding: 1rem 1.5rem; }
+    .page-hero { padding: 8rem 1.5rem 3rem; }
+    .article { padding: 3rem 1.5rem; }
+    .hw-spec, .feature-grid { grid-template-columns: 1fr; }
+    .try-box { grid-template-columns: 1fr; }
+    footer { padding: 2rem 1.5rem; }
+  }
+  @media (max-width: 600px) { .nav-links { display: none; } .step { grid-template-columns: 1fr; gap: 0.75rem; } }
+</style>
+</head>
+<body>
+
+<nav>
+  <a href="index.html" class="nav-logo">cyber<span>-</span>wyse</a>
+  <ul class="nav-links">
+    <li><a href="index.html">Home</a></li>
+    <li><a href="about.html">About</a></li>
+    <li><a href="work.html" class="active">Work</a></li>
+    <li><a href="tools.html">Tools</a></li>
+    <li><a href="credentials.html">Credentials</a></li>
+  </ul>
+</nav>
+
+<div class="page-hero">
+  <div class="page-hero-bg"></div>
+  <a href="work.html" class="back-link">← Back to Work</a>
+  <p class="page-label">// 24 / FOR EVERYONE &nbsp;·&nbsp; 30 Oct 2026</p>
+  <h1 class="page-title">Weather Window — When This<br>Week Should I Do the Thing?</h1>
+  <div class="page-meta">
+    <div class="meta-item"><span class="meta-label">Type</span><span class="meta-value">Browser tool · live</span></div>
+    <div class="meta-item"><span class="meta-label">Stack</span><span class="meta-value">Single HTML file · vanilla JS</span></div>
+    <div class="meta-item"><span class="meta-label">Data</span><span class="meta-value">Open-Meteo (free, no key)</span></div>
+    <div class="meta-item"><span class="meta-label">Backend</span><span class="meta-value">None</span></div>
+  </div>
+</div>
+
+<div class="article">
+  <p class="section-label">// the idea</p>
+  <h2>The forecast tells you the weather. It doesn't tell you when to paint the fence.</h2>
+  <p>
+    Every weather app answers the same question — what will it be like? — and leaves you to do the second step yourself: squint at seven little icons and work out whether Thursday afternoon is any good for the bike ride. The second step is the only one you actually cared about.
+  </p>
+  <p>
+    <strong>Weather Window starts from the thing you want to do.</strong> A ride, a run, painting outside, people round for a barbecue, washing on the line, the dog's walk, stargazing. Each one has its own definition of good weather — a painter needs it dry and still, a runner doesn't mind a breeze but minds the heat, the washing wants a breeze and low humidity, stars want a clear sky after dark. The page reads the week ahead hour by hour for your town, scores every hour against your activity's rules, and hands you the best three windows with the reason. Below that, the whole week as a grid of hours, coloured good, marginal or no, so you can see the shape of the week in one glance and overrule it.
+  </p>
+
+  <h3>A concrete example</h3>
+  <p>Say it's Wednesday and you want to stain the back fence, which needs about three dry hours. You pick <em>paint or stain outside</em>, "at least 3 hours", your town, and get:</p>
+  <div class="code-block">
+    <div class="code-block-header"><span>weather window</span><span class="lang">paint or stain · 3h · Ridgecrest</span></div>
+    <pre><code><span class="c-t">best</span>   Tomorrow   3pm – 6pm · 3h    64°F · 5% rain · wind 7 mph · 20% cloud
+<span class="c-m">#2</span>     Saturday   10am – 2pm · 4h   61°F · 10% rain · wind 9 mph · 35% cloud
+<span class="c-m">#3</span>     Monday     1pm – 4pm · 3h    68°F · 5% rain · wind 12 mph
+                                   <span class="c-gold">slightly off: wind</span>
+
+<span class="c-m">good means:</span> under 15% chance of rain, wind under 20 km/h,
+            10–30 °C, humidity under 80%, daylight</code></pre>
+  </div>
+  <p>
+    Tomorrow afternoon it is, then. Monday's window is flagged honest-yellow because the wind is a touch over the limit for painting — fine for a bike ride, which has a different rule. The point is that the rules are written down under the controls, so when the tool says "no", you know exactly which number it objected to and can decide you don't care.
+  </p>
+
+  <div class="try-box">
+    <div>
+      <p class="big">Try it — no sign-up</p>
+      <p>Type a town or hit <span class="ic">📍 Me</span>, pick an activity, and the windows appear. Change the activity and watch the whole grid recolour for a different idea of good weather.</p>
+    </div>
+    <a href="weatherwindow.html" class="btn btn-primary">Open Weather Window →</a>
+  </div>
+</div>
+
+<div class="article">
+  <p class="section-label">// what it does</p>
+  <h2>Three panels</h2>
+  <div class="step"><div class="step-num">01</div><div class="step-body">
+    <h3>What and where</h3>
+    <p>Twelve activities, a minimum duration from one to six hours, a town box with a use-my-location button. Under them, in plain words, the rules the chosen activity uses — chance of rain, wind, temperature range, humidity, daylight — so the verdict is never a mystery. The last place you looked up is remembered in your browser, so next time it just loads.</p>
+  </div></div>
+  <div class="step"><div class="step-num">02</div><div class="step-body">
+    <h3>Best windows</h3>
+    <p>Up to three, one per day, ranked. Each card: the day, the hours, the average temperature, rain chance, wind and cloud across the window, and a note if any hour was marginal and why. A unit toggle flips between °F/mph and °C/km/h; it guesses from your browser's language and remembers nothing else.</p>
+  </div></div>
+  <div class="step"><div class="step-num">03</div><div class="step-body">
+    <h3>The whole week, hour by hour</h3>
+    <p>Seven rows of twenty-four cells. Teal is good, amber is marginal, grey is no, hatched is dark, faded is already past. Hover any cell for the numbers and the one-line reason. This is the panel people end up using most — it turns "when's good?" into a picture.</p>
+  </div></div>
+</div>
+
+<div class="article">
+  <p class="section-label">// how it was built</p>
+  <h2>Build notes</h2>
+  <h3>Rules per activity, with a slack band</h3>
+  <p>Each activity is a short list of named tests. A test returns <em>ok</em>, <em>marginal</em> or <em>no</em>: within the limit, within a small slack band past it, or beyond that. An hour is good if every test passes, marginal if exactly one is in its slack band, and no if anything fails outright or two things are marginal. That three-level grading is what makes the grid honest — a binary yes/no would call a 16 mph breeze "no" for painting and leave you wondering why.</p>
+  <div class="code-block">
+    <div class="code-block-header"><span>weatherwindow.html</span><span class="lang">javascript</span></div>
+    <pre><code><span class="c-m">// value within [lo,hi] → ok; within slack of it → marginal; else no</span>
+<span class="c-b">const</span> between = (v, lo, hi, slack) =&gt;
+  v &gt;= lo &amp;&amp; v &lt;= hi ? <span class="c-y">'ok'</span> : (v &gt;= lo-slack &amp;&amp; v &lt;= hi+slack) ? <span class="c-y">'meh'</span> : <span class="c-y">'bad'</span>;
+
+paint: { day:<span class="c-b">true</span>, rules:[
+  [<span class="c-y">'dry'</span>,      h =&gt; atMost(h.pop, 15, 15)],
+  [<span class="c-y">'no rain'</span>,  h =&gt; atMost(h.rain, 0, 0.1)],
+  [<span class="c-y">'wind'</span>,     h =&gt; atMost(h.wind, 20, 8)],
+  [<span class="c-y">'temp'</span>,     h =&gt; between(h.temp, 10, 30, 3)],
+  [<span class="c-y">'humidity'</span>, h =&gt; atMost(h.hum, 80, 8)] ] }</code></pre>
+  </div>
+  <h3>Finding windows is a sliding search inside each day</h3>
+  <p>Within each day, runs of consecutive non-bad hours are found; within each run long enough, every sub-window of at least the requested length is scored on the mean "niceness" of its hours, with a bonus for being all-good and a small bonus for being longer than asked. The best sub-window per day goes forward and the top three days are shown. It's brute force over at most twenty-four hours a day, which is nothing.</p>
+  <h3>Open-Meteo is the whole reason this can be key-free</h3>
+  <p>It's a public forecast API that needs no account: one call for geocoding the town name, one for seven days of hourly temperature, precipitation probability, precipitation, wind, cloud, humidity, UV and a day/night flag, plus daily sunrise and sunset for the golden-hour activity. Times come back in the location's own clock, which the page is careful to keep in local terms rather than converting through UTC and back — the one bug the first version had.</p>
+  <div class="hw-spec">
+    <div class="hw-item"><div class="hw-label">Lines</div><div class="hw-value">~300 incl. CSS</div></div>
+    <div class="hw-item"><div class="hw-label">Activities</div><div class="hw-value">12, each 3–5 rules</div></div>
+    <div class="hw-item"><div class="hw-label">API calls</div><div class="hw-value">2 per lookup, no key</div></div>
+    <div class="hw-item"><div class="hw-label">Stored</div><div class="hw-value">Last place, in your browser only</div></div>
+  </div>
+</div>
+
+<div class="article">
+  <p class="section-label">// what this demonstrates</p>
+  <h2>Why this matters</h2>
+  <p>
+    It's a small, cheerful demonstration of the thing that makes software useful: starting from what the person wants rather than from the data you happen to have. The forecast already existed. The work was deciding what "good" means for each activity and being honest about the edges.
+  </p>
+  <p>
+    And there's no AI in it at all, on purpose. Twelve activities with written-down rules will out-perform a model being asked "is Thursday good for painting?" every time, and the rules can be read and argued with. Alongside <a href="work-plainenglish.html" class="inline">Plain English</a>, which leans on a model for the thing only a model can do, it's a pair: use AI where the problem is language, and don't where the problem is arithmetic.
+  </p>
+  <h3>Where it could go next</h3>
+  <div class="feature-grid">
+    <div class="feature"><div class="feature-name">Your own activity</div><p>Set the limits yourself — "I'll run in anything under 28° if it's dry" — and save it in the browser.</p></div>
+    <div class="feature"><div class="feature-name">Share a window</div><p>A link that opens on a given place, activity and window, for sending "Saturday 10–2 works" to the group chat.</p></div>
+    <div class="feature"><div class="feature-name">Two places</div><p>Compare home and the coast side by side for a day-trip decision.</p></div>
+    <div class="feature"><div class="feature-name">Air quality &amp; pollen</div><p>Open-Meteo has both; runners and hay-fever sufferers would want them as rules.</p></div>
+  </div>
+  <div class="note-box"><div class="note-label">Source</div><p>The tool is the source — view the page and it's all there, MIT. <a href="weatherwindow.html" class="inline">weatherwindow.html</a></p></div>
+</div>
+
+<div class="nav-between">
+  <a href="work-firstpressing.html" class="btn btn-ghost">← Newer: First Pressing</a>
+  <a href="work-plainenglish.html" class="btn btn-ghost">Older: Plain English →</a>
+</div>
+
+<footer>
+  <div class="footer-logo">cyber-wyse.com</div>
+  <div class="footer-note">// building in the open — AI-assisted, human-driven</div>
+</footer>
+
+</body>
+</html>

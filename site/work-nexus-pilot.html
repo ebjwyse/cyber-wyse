@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>The Nexus &#8212; Cross-Validation Pilot &#8212; cyber-wyse</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400&family=Share+Tech+Mono&family=Syne:wght@700;800&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #0a0a0c; --bg2: #101014; --bg3: #16161c;
+    --border: #2a2a38; --accent: #00e5b4; --accent2: #7b61ff; --accent3: #ff4d6d;
+    --gold: #d4af37; --gold-bright: #f4c950;
+    --text: #e8e8f0; --muted: #7070a0;
+    --mono: 'Share Tech Mono', monospace;
+    --display: 'Syne', sans-serif;
+    --body: 'DM Sans', sans-serif;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body { background: var(--bg); color: var(--text); font-family: var(--body); font-weight: 300; line-height: 1.7; overflow-x: hidden; }
+  body::before { content: ''; position: fixed; inset: 0; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E"); pointer-events: none; z-index: 9999; opacity: 0.4; }
+
+  nav { position: fixed; top: 0; left: 0; right: 0; z-index: 100; display: flex; align-items: center; justify-content: space-between; padding: 1.25rem 3rem; background: rgba(10,10,12,0.85); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); }
+  .nav-logo { font-family: var(--mono); font-size: 1.05rem; color: var(--accent); text-decoration: none; letter-spacing: 0.05em; }
+  .nav-logo span { color: var(--muted); }
+  .nav-links { display: flex; gap: 2.5rem; list-style: none; }
+  .nav-links a { font-family: var(--mono); font-size: 0.78rem; color: var(--muted); text-decoration: none; letter-spacing: 0.12em; text-transform: uppercase; transition: color 0.2s; }
+  .nav-links a:hover, .nav-links a.active { color: var(--accent); }
+
+  .article-hero { padding: 10rem 3rem 4rem; border-bottom: 1px solid var(--border); position: relative; }
+  .article-hero-bg { position: absolute; inset: 0; background-image: linear-gradient(rgba(0,229,180,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(0,229,180,0.03) 1px, transparent 1px); background-size: 60px 60px; mask-image: radial-gradient(ellipse 80% 100% at 20% 50%, black, transparent); }
+  .article-hero-inner { max-width: 900px; margin: 0 auto; position: relative; }
+  .back-link { font-family: var(--mono); font-size: 0.7rem; color: var(--muted); letter-spacing: 0.12em; text-transform: uppercase; text-decoration: none; margin-bottom: 2rem; display: inline-block; transition: color 0.2s; }
+  .back-link:hover { color: var(--accent); }
+  .article-label { font-family: var(--mono); font-size: 0.7rem; color: var(--accent); letter-spacing: 0.25em; text-transform: uppercase; margin-bottom: 1rem; }
+  .article-title { font-family: var(--display); font-size: clamp(2.5rem, 6vw, 4.5rem); font-weight: 800; letter-spacing: -0.02em; line-height: 1.0; }
+  .article-title em { color: var(--accent); font-style: normal; }
+  .article-sub { max-width: 640px; color: var(--muted); margin-top: 1.5rem; font-size: 1.05rem; }
+
+  .meta-bar { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 1px; background: var(--border); border: 1px solid var(--border); margin-top: 3rem; }
+  .meta-cell { background: var(--bg2); padding: 1rem 1.25rem; }
+  .meta-label { font-family: var(--mono); font-size: 0.6rem; color: var(--muted); letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.4rem; }
+  .meta-value { font-family: var(--mono); font-size: 0.82rem; color: var(--text); }
+  .meta-value a { color: var(--accent); text-decoration: none; }
+  .meta-value a:hover { color: var(--gold); }
+
+  .article-body { max-width: 800px; margin: 0 auto; padding: 5rem 3rem; }
+  .section { margin-bottom: 4rem; }
+  .section:last-child { margin-bottom: 0; }
+  .section-label { font-family: var(--mono); font-size: 0.7rem; color: var(--accent); letter-spacing: 0.25em; text-transform: uppercase; margin-bottom: 1rem; }
+  .section h2 { font-family: var(--display); font-size: 2rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; margin-bottom: 1.5rem; }
+  .section h3 { font-family: var(--display); font-size: 1.25rem; font-weight: 700; letter-spacing: -0.01em; margin: 2rem 0 1rem; }
+  .section p { color: var(--muted); margin-bottom: 1.2rem; font-size: 1rem; line-height: 1.75; }
+  .section p:last-child { margin-bottom: 0; }
+  .section p strong { color: var(--text); font-weight: 400; }
+  .section a { color: var(--accent); text-decoration: none; }
+  .section a:hover { color: var(--gold); }
+  .section code { font-family: var(--mono); font-size: 0.85em; color: var(--gold); background: var(--bg3); padding: 0.1em 0.35em; border-radius: 2px; }
+  .section ul.plain { list-style: none; padding: 0; margin: 1.2rem 0; }
+  .section ul.plain li { color: var(--muted); padding: 0.55rem 0 0.55rem 1.5rem; position: relative; border-bottom: 1px solid var(--border); font-size: 0.98rem; }
+  .section ul.plain li:last-child { border-bottom: none; }
+  .section ul.plain li::before { content: '\203A'; position: absolute; left: 0; color: var(--accent); }
+  .section ul.plain li strong { color: var(--text); font-weight: 400; }
+
+  .flow { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--border); border: 1px solid var(--border); margin: 1.8rem 0; }
+  .flow > div { background: var(--bg2); padding: 1.4rem 1.3rem; }
+  .flow .role { font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 0.7rem; }
+  .flow .r-prop .role { color: var(--accent); }
+  .flow .r-veri .role { color: var(--accent2); }
+  .flow .r-adju .role { color: var(--gold-bright); }
+  .flow p { color: var(--muted); font-size: 0.88rem; margin: 0; line-height: 1.65; }
+
+  .callout { background: var(--bg2); border: 1px solid var(--border); border-left: 3px solid var(--accent); padding: 1.4rem 1.6rem; margin: 1.8rem 0; }
+  .callout-label { font-family: var(--mono); font-size: 0.62rem; color: var(--accent); letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.6rem; }
+  .callout p { color: var(--muted); margin: 0; font-size: 0.95rem; line-height: 1.75; }
+  .callout code { font-family: var(--mono); font-size: 0.85em; color: var(--gold); }
+  .callout.warn { border-left-color: var(--accent3); }
+  .callout.warn .callout-label { color: var(--accent3); }
+  .callout.gold { border-left-color: var(--gold); }
+  .callout.gold .callout-label { color: var(--gold-bright); }
+
+  .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--border); border: 1px solid var(--border); margin: 1.8rem 0; }
+  .compare > div { background: var(--bg2); padding: 1.4rem 1.6rem; }
+  .compare h4 { font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 0.8rem; }
+  .compare .old h4 { color: var(--accent3); }
+  .compare .new h4 { color: var(--accent); }
+  .compare p { color: var(--muted); font-size: 0.9rem; margin: 0; }
+
+  .shot { margin: 2rem 0 1rem; border: 1px solid var(--border); background: var(--bg2); }
+  .shot img { display: block; width: 100%; height: auto; }
+  .shot-cap { font-family: var(--mono); font-size: 0.62rem; color: var(--muted); letter-spacing: 0.1em; padding: 0.8rem 1.2rem; border-top: 1px solid var(--border); background: var(--bg3); }
+  .shot-cap span { color: var(--accent); }
+
+  .verdict-table { width: 100%; border-collapse: collapse; margin: 1.8rem 0; font-size: 0.9rem; }
+  .verdict-table th, .verdict-table td { text-align: left; padding: 0.85rem 1rem; border: 1px solid var(--border); vertical-align: top; }
+  .verdict-table th { font-family: var(--mono); font-size: 0.62rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); background: var(--bg3); font-weight: 400; }
+  .verdict-table td { color: var(--muted); background: var(--bg2); }
+  .verdict-table .vrole { font-family: var(--mono); font-size: 0.78rem; }
+  .verdict-table .vrole.prop { color: var(--accent); }
+  .verdict-table .vrole.veri { color: var(--accent2); }
+  .verdict-table .vrole.adju { color: var(--gold-bright); }
+
+  .cta-bar { border-top: 1px solid var(--border); padding: 3rem; text-align: center; }
+  .cta-bar p { color: var(--muted); font-size: 0.9rem; margin-bottom: 1.2rem; }
+  .cta-row { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; }
+  .visit-btn { font-family: var(--mono); font-size: 0.78rem; letter-spacing: 0.12em; text-transform: uppercase; padding: 0.9rem 2.2rem; background: var(--accent); color: #000; border: 1px solid var(--accent); text-decoration: none; transition: all 0.2s; display: inline-block; }
+  .visit-btn:hover { background: transparent; color: var(--accent); }
+  .visit-btn.ghost { background: transparent; color: var(--muted); border-color: var(--border); }
+  .visit-btn.ghost:hover { border-color: var(--accent); color: var(--accent); }
+
+  .nav-foot { border-top: 1px solid var(--border); display: grid; grid-template-columns: 1fr 1fr; }
+  .nav-foot a { padding: 2rem 3rem; font-family: var(--mono); font-size: 0.78rem; color: var(--muted); text-decoration: none; letter-spacing: 0.05em; transition: color 0.2s, background 0.2s; }
+  .nav-foot a:hover { color: var(--accent); background: var(--bg2); }
+  .nav-foot a.next { text-align: right; border-left: 1px solid var(--border); }
+
+  footer { border-top: 1px solid var(--border); padding: 2.5rem 3rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; }
+  .footer-logo { font-family: var(--mono); font-size: 0.85rem; color: var(--accent); }
+  .footer-note { font-family: var(--mono); font-size: 0.65rem; color: var(--muted); letter-spacing: 0.1em; }
+
+  @media (max-width: 900px) {
+    nav { padding: 1rem 1.5rem; }
+    .article-hero { padding: 8rem 1.5rem 3rem; }
+    .article-body { padding: 3rem 1.5rem; }
+    .flow { grid-template-columns: 1fr; }
+    .compare { grid-template-columns: 1fr; }
+    .nav-foot { grid-template-columns: 1fr; }
+    .nav-foot a.next { text-align: left; border-left: none; border-top: 1px solid var(--border); }
+    footer { padding: 2rem 1.5rem; }
+  }
+  @media (max-width: 600px) { .nav-links { display: none; } .verdict-table { font-size: 0.82rem; } }
+</style>
+</head>
+<body>
+
+<nav>
+  <a href="index.html" class="nav-logo">cyber<span>-wyse</span></a>
+  <ul class="nav-links">
+    <li><a href="index.html">Home</a></li>
+    <li><a href="about.html">About</a></li>
+    <li><a href="work.html" class="active">Work</a></li>
+    <li><a href="tools.html">Tools</a></li>
+    <li><a href="credentials.html">Credentials</a></li>
+  </ul>
+</nav>
+
+<section class="article-hero">
+  <div class="article-hero-bg"></div>
+  <div class="article-hero-inner">
+    <a href="work.html" class="back-link">&#8592; Back to work</a>
+    <p class="article-label">// 14 / The Nexus &#8212; Cross-Validation Pilot &nbsp;&middot;&nbsp; 08 Jun 2026</p>
+    <h1 class="article-title">One Claim.<br>Two Checks.<br><em>One Verdict.</em></h1>
+    <p class="article-sub">A single model answers everything with the same confident voice &#8212; whether it's right or quietly making things up. This is a working demonstration of one idea from the Nexus proposal: route a claim to two independent models that never see each other's reasoning, then have a third adjudicate. When they disagree, you get the one thing a lone model can't give you &#8212; a signal that the answer is shaky, before you trust it.</p>
+
+    <div class="meta-bar">
+      <div class="meta-cell"><div class="meta-label">Domain</div><div class="meta-value">AI Governance</div></div>
+      <div class="meta-cell"><div class="meta-label">Idea</div><div class="meta-value">Cross-validation</div></div>
+      <div class="meta-cell"><div class="meta-label">Status</div><div class="meta-value">Phase 1 &middot; live pilot</div></div>
+      <div class="meta-cell"><div class="meta-label">Record</div><div class="meta-value">Append-only log</div></div>
+      <div class="meta-cell"><div class="meta-label">Try it</div><div class="meta-value"><a href="/nexus/">nexus pilot &rarr;</a></div></div>
+      <div class="meta-cell"><div class="meta-label">Proposal</div><div class="meta-value"><a href="/The_Nexus_Proposal_Eamon_Wyse.pdf">read .pdf</a></div></div>
+    </div>
+  </div>
+</section>
+
+<article class="article-body">
+
+  <div class="section">
+    <p class="section-label">// the bigger idea, briefly</p>
+    <h2>Where this came from</h2>
+    <p>The Nexus is a proposal for a neutral, independently governed space where AI systems from different labs could check each other's work &#8212; cross-validating outputs, catching the blind spots a single system can't see in itself, all under human oversight. The full concept &#8212; the governance model, the CERN-style neutral body, the phased roadmap &#8212; lives in the <a href="/The_Nexus_Proposal_Eamon_Wyse.pdf">proposal document</a>. That's the long view.</p>
+    <p>This page is about the short view: the single most concrete piece of that idea, built and running so you can try it today. Not the institution &#8212; just the mechanism. <strong>What actually happens when you make one model check another's answer?</strong></p>
+  </div>
+
+  <div class="section">
+    <p class="section-label">// the problem</p>
+    <h2>A confident answer is not a correct one</h2>
+    <p>The failure mode that matters most with language models isn't that they're sometimes wrong &#8212; everything is sometimes wrong. It's that they're wrong in <em>exactly the same tone</em> they're right. A model states a verified fact and a plausible-sounding fabrication with identical fluency and identical confidence. There is no tremor in the voice, no tell. The output that's solid and the output that's quietly invented look the same on the page.</p>
+    <p>For a casual question that doesn't matter. For anything you're going to act on, it's the whole problem: you're given an answer with no attached sense of how much to trust it. The confidence you feel reading it comes from the fluency of the prose, which is precisely the thing that's unrelated to whether it's true.</p>
+
+    <div class="compare">
+      <div class="old">
+        <h4>// one model, alone</h4>
+        <p>You get an answer. It sounds authoritative. You have no idea whether it's a checked fact or a confident guess &#8212; and nothing in the response will tell you which.</p>
+      </div>
+      <div class="new">
+        <h4>// one model, checked by another</h4>
+        <p>You get an answer <em>and</em> a second, independent read on it. When the two agree, that's a real signal. When they don't, you've been handed a flag: look closer before you trust this.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <p class="section-label">// the mechanism</p>
+    <h2>Three roles, one record</h2>
+    <p>The pilot routes a single factual claim through three separate roles. The key constraint is independence: the Verifier never sees the Proposer's reasoning, so it can't be anchored by it. It reaches its own conclusion from scratch, and only then does the Adjudicator compare the two.</p>
+
+    <div class="flow">
+      <div class="r-prop">
+        <div class="role">&#9657; Proposer</div>
+        <p>Takes the claim and reaches a verdict &#8212; true, false or uncertain &#8212; with a confidence figure and its reasoning.</p>
+      </div>
+      <div class="r-veri">
+        <div class="role">&#9657; Verifier</div>
+        <p>Independently assesses the same claim without seeing the Proposer's work, and returns its own verdict and confidence.</p>
+      </div>
+      <div class="r-adju">
+        <div class="role">&#9657; Adjudicator</div>
+        <p>Compares the two. If they agree, it says so. If they diverge, it flags the claim for human review and explains the gap.</p>
+      </div>
+    </div>
+
+    <p>Every step is written to an <strong>append-only exchange record</strong> &#8212; a log that can be added to but never quietly edited. That's deliberate: the value of cross-validation isn't just the verdict at the end, it's being able to see <em>how</em> it was reached and to trust that the trail wasn't tidied up afterward. The record is the honesty mechanism. In the governance proposal, that same tamper-evident log is what the whole oversight model leans on.</p>
+  </div>
+
+  <div class="section">
+    <p class="section-label">// a worked example</p>
+    <h2>&#8220;Juno Temple is an Arsenal fan&#8221;</h2>
+    <p>Here's a real run from the pilot, and it's a near-perfect illustration because the system caught exactly the thing it's meant to catch. The claim sounds innocuous and checkable. What came back was a disagreement &#8212; and the disagreement is the point, not the answer.</p>
+
+    <div class="shot">
+      <img src="nexus_pilot_full.png" alt="The Nexus pilot showing a flagged disagreement on the claim &#8216;Juno Temple is an Arsenal fan&#8217; &#8212; Proposer says TRUE at 72% confidence, Verifier says UNCERTAIN at 35%, Adjudicator flags REVIEW-REQUIRED."/>
+      <div class="shot-cap">// append-only exchange record &#8212; <span>flagged: disagreement</span></div>
+    </div>
+
+    <table class="verdict-table">
+      <thead>
+        <tr><th>Role</th><th>Verdict</th><th>In short</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="vrole prop">Proposer</td>
+          <td>TRUE &middot; 72%</td>
+          <td>Asserts she has publicly supported Arsenal &#8212; interviews, social media, photographed at matches &#8212; while noting she's known primarily as an actress.</td>
+        </tr>
+        <tr>
+          <td class="vrole veri">Verifier</td>
+          <td>UNCERTAIN &middot; 35%</td>
+          <td>Can't confirm the claim from reliable knowledge. Grants it's plausible &#8212; she's British, could support an English club &#8212; but won't stand behind this specific fact.</td>
+        </tr>
+        <tr>
+          <td class="vrole adju">Adjudicator</td>
+          <td>Agreement: NO &middot; review-required</td>
+          <td>Names the gap: the Proposer's 72% rests on specifics the Verifier can't corroborate. Concludes the Proposer may be generating plausible-sounding but unverified detail.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <p>Read the Proposer's answer on its own and you'd believe it. It's specific, it's fluent, it cites the kinds of sources that would settle the question &#8212; interviews, match photos, social posts. That specificity is exactly what makes it dangerous: detail reads as evidence, even when the detail is the part that was invented.</p>
+    <p>The Verifier, working independently, simply couldn't find solid ground for it. And the Adjudicator did the thing that makes the whole arrangement worth building: it didn't pick a winner, it surfaced the <em>disagreement</em> and named its most likely cause &#8212; a confident model filling a gap with plausible texture. A single model would have handed you &#8220;TRUE&#8221; and moved on.</p>
+
+    <div class="callout gold">
+      <div class="callout-label">// what the example is and isn't</div>
+      <p>The point here isn't whether Juno Temple supports Arsenal &#8212; the system's own conclusion is that the claim can't be verified, and this page makes no assertion either way. The point is the <strong>mechanism</strong>: two independent passes diverged, and the disagreement was caught, logged and flagged for a human instead of being smoothed over into a confident-sounding answer.</p>
+    </div>
+  </div>
+
+  <div class="section">
+    <p class="section-label">// why it works</p>
+    <h2>Disagreement is a feature</h2>
+    <p>Most systems treat conflict as something to resolve and hide. This one treats it as the most valuable output it can produce. Agreement between two independent checks is weak-to-moderate evidence the answer is sound; <em>disagreement</em> is a strong, specific signal that you're standing on something soft. Either way you learn something a lone answer can never tell you: roughly how much to trust it.</p>
+    <ul class="plain">
+      <li><strong>Independence is the whole trick.</strong> Because the Verifier never sees the Proposer's reasoning, it can't be talked into agreeing. The two reads are genuinely separate, so when they line up it means something.</li>
+      <li><strong>Confidence becomes legible.</strong> Instead of one fluent paragraph, you get two verdicts, two confidence figures and an adjudication &#8212; the trust signal is on the surface, not hidden in the prose.</li>
+      <li><strong>The record keeps it honest.</strong> Every exchange is appended to a log that can't be quietly rewritten, so the reasoning behind a verdict is always inspectable after the fact.</li>
+      <li><strong>The human stays in the loop.</strong> A flagged disagreement isn't an automated rejection &#8212; it's a hand-off. The system's job is to decide what deserves a human's attention, not to replace it.</li>
+    </ul>
+  </div>
+
+  <div class="section">
+    <p class="section-label">// being straight about it</p>
+    <h2>The honest limits</h2>
+    <p>This is a demonstration of a protocol, not a finished product, and it's worth being plain about what it is. In this pilot a single model plays all three roles &#8212; Proposer, Verifier and Adjudicator &#8212; rather than three systems from three different labs. The independence is procedural (separate passes that don't share context), not yet structural. The point being made here is about the <strong>protocol and the visible record</strong>, not a claim that three separate organisations are involved.</p>
+    <p>That structural independence &#8212; genuinely different systems, genuinely neutral governance &#8212; is exactly what the full proposal is about, and exactly why it argues the platform must be owned by no one and governed by all stakeholders together. The pilot shows the mechanism is real and useful even in its narrowest form. The proposal makes the case for the institution that would let it matter at scale.</p>
+
+    <div class="callout">
+      <div class="callout-label">// cost &amp; caching</div>
+      <p>Each new claim costs a few cents to generate, then is cached and served free to everyone after. So a claim that's been run once is instant the next time &#8212; and the record of it stays public.</p>
+    </div>
+  </div>
+
+  <div class="section">
+    <p class="section-label">// the takeaway</p>
+    <h2>A second opinion, made structural</h2>
+    <p>We already know the instinct here from every other field that deals in consequences: a second opinion before surgery, a peer reviewer before publication, a co-pilot before takeoff. The reason isn't distrust of the first expert &#8212; it's that independent confirmation is the cheapest reliable safeguard there is. Cross-validation simply makes that instinct structural for AI: don't take one model's word for it; see whether a second, independent one agrees, and treat the gap when it doesn't as the signal it is.</p>
+    <p>It's a small mechanism. But it converts a confident answer into something far more useful &#8212; a confident answer <em>with a trust signal attached</em> &#8212; and it does it in a way you can watch happen, step by step, in a record that can't be quietly rewritten.</p>
+  </div>
+
+</article>
+
+<div class="cta-bar">
+  <p>The pilot is live. Submit a claim, watch two independent checks and an adjudicator reach &#8212; or refuse &#8212; consensus, and read the full concept behind it.</p>
+  <div class="cta-row">
+    <a href="/nexus/" class="visit-btn">Try the live pilot &#8594;</a>
+    <a href="/The_Nexus_Proposal_Eamon_Wyse.pdf" class="visit-btn ghost">Read the full proposal &#8595;</a>
+  </div>
+</div>
+
+<div class="nav-foot">
+  <a href="work.html" class="prev">&#8592; All work</a>
+  <a href="work-ai-pm.html" class="next">Older: The Producer's Co-Pilot &#8594;</a>
+</div>
+
+<footer>
+  <span class="footer-logo">cyber-wyse</span>
+  <span class="footer-note">// building in the open &#8212; AI-assisted, human-driven</span>
+</footer>
+
+</body>
+</html>

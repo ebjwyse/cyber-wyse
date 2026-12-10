@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>First Pressing — a Career as a Shape — cyber-wyse</title>
+<meta name="description" content="Type an artist and see every album on a timeline — the gaps, the eras, the shape of each record — from the public iTunes catalogue. How and why it was built.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Syne:wght@400;700;800&family=DM+Sans:wght@300;400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0c; --bg2: #101014; --bg3: #16161c;
+    --border: #2a2a38; --accent: #00e5b4; --accent2: #7b61ff; --accent3: #ff4d6d; --gold: #d4af37;
+    --text: #e8e8f0; --muted: #7070a0;
+    --mono: 'Share Tech Mono', monospace;
+    --display: 'Syne', sans-serif;
+    --body: 'DM Sans', sans-serif;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body { background: var(--bg); color: var(--text); font-family: var(--body); font-weight: 300; line-height: 1.7; overflow-x: hidden; }
+  body::before { content: ''; position: fixed; inset: 0; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E"); pointer-events: none; z-index: 9999; opacity: 0.4; }
+
+  nav { position: fixed; top: 0; left: 0; right: 0; z-index: 100; display: flex; align-items: center; justify-content: space-between; padding: 1.25rem 3rem; background: rgba(10,10,12,0.85); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); }
+  .nav-logo { font-family: var(--mono); font-size: 1.05rem; color: var(--accent); text-decoration: none; letter-spacing: 0.05em; }
+  .nav-logo span { color: var(--muted); }
+  .nav-links { display: flex; gap: 2.5rem; list-style: none; }
+  .nav-links a { font-family: var(--mono); font-size: 0.78rem; color: var(--muted); text-decoration: none; letter-spacing: 0.12em; text-transform: uppercase; transition: color 0.2s; }
+  .nav-links a:hover, .nav-links a.active { color: var(--accent); }
+
+  .page-hero { padding: 10rem 3rem 5rem; border-bottom: 1px solid var(--border); position: relative; }
+  .page-hero-bg { position: absolute; inset: 0; pointer-events: none; background-image: linear-gradient(rgba(0,229,180,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(0,229,180,0.03) 1px, transparent 1px); background-size: 60px 60px; mask-image: radial-gradient(ellipse 80% 100% at 20% 50%, black, transparent); }
+  .back-link { font-family: var(--mono); font-size: 0.7rem; color: var(--muted); text-decoration: none; letter-spacing: 0.12em; text-transform: uppercase; display: inline-flex; align-items: center; gap: 0.5rem; margin-bottom: 2rem; transition: color 0.2s; }
+  .back-link:hover { color: var(--accent); }
+  .page-label { font-family: var(--mono); font-size: 0.7rem; color: var(--accent); letter-spacing: 0.25em; text-transform: uppercase; margin-bottom: 1rem; }
+  .page-title { font-family: var(--display); font-size: clamp(2.5rem, 6vw, 5rem); font-weight: 800; letter-spacing: -0.02em; line-height: 1.0; }
+  .page-meta { display: flex; gap: 2rem; margin-top: 2rem; flex-wrap: wrap; }
+  .meta-item { font-family: var(--mono); font-size: 0.7rem; }
+  .meta-label { color: var(--muted); display: block; letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.25rem; }
+  .meta-value { color: var(--accent); }
+
+  .article { max-width: 800px; margin: 0 auto; padding: 5rem 3rem; }
+  .article + .article { border-top: 1px solid var(--border); }
+
+  h2 { font-family: var(--display); font-size: 1.7rem; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 1.25rem; }
+  h3 { font-family: var(--display); font-size: 1.15rem; font-weight: 700; margin-bottom: 0.75rem; margin-top: 2rem; }
+  p { color: var(--muted); margin-bottom: 1.25rem; font-size: 1rem; }
+  p strong { color: var(--text); font-weight: 400; }
+  a.inline { color: var(--accent); text-decoration: none; border-bottom: 1px solid rgba(0,229,180,0.3); }
+  a.inline:hover { border-bottom-color: var(--accent); }
+  .section-label { font-family: var(--mono); font-size: 0.7rem; color: var(--accent); letter-spacing: 0.2em; text-transform: uppercase; margin-bottom: 0.75rem; }
+  .ic { font-family: var(--mono); font-size: 0.8rem; color: var(--accent); }
+
+  .step { display: grid; grid-template-columns: auto 1fr; gap: 2rem; margin-bottom: 3rem; }
+  .step-num { font-family: var(--mono); font-size: 0.7rem; color: var(--accent); padding-top: 0.3rem; letter-spacing: 0.1em; white-space: nowrap; }
+  .step-body h3 { margin-top: 0; }
+  .step-body p { margin-bottom: 1rem; }
+
+  .code-block { background: #0d0d0d; border: 1px solid #222; border-radius: 4px; overflow: hidden; margin: 1.25rem 0; }
+  .code-block-header { background: #1a1a1a; padding: 0.5rem 1rem; font-family: var(--mono); font-size: 0.6rem; color: #555; border-bottom: 1px solid #222; display: flex; justify-content: space-between; align-items: center; }
+  .code-block-header .lang { color: var(--accent); }
+  pre { padding: 1.25rem; overflow-x: auto; }
+  code { font-family: var(--mono); font-size: 0.78rem; line-height: 2; color: #ccc; display: block; }
+  .c-g { color: #28c840; } .c-y { color: #febc2e; } .c-t { color: var(--accent); }
+  .c-b { color: #5b9cf6; } .c-m { color: var(--muted); } .c-r { color: var(--accent3); } .c-gold { color: var(--gold); }
+
+  .note-box { background: var(--bg2); border-left: 3px solid var(--accent); padding: 1.25rem 1.5rem; margin: 1.5rem 0; }
+  .note-box .note-label { font-family: var(--mono); font-size: 0.65rem; color: var(--accent); letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.5rem; }
+  .note-box p { margin: 0; font-size: 0.9rem; }
+  .warn-box { background: var(--bg2); border-left: 3px solid #febc2e; padding: 1.25rem 1.5rem; margin: 1.5rem 0; }
+  .warn-box .note-label { font-family: var(--mono); font-size: 0.65rem; color: #febc2e; letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.5rem; }
+  .warn-box p { margin: 0; font-size: 0.9rem; }
+
+  /* diff demo */
+  .diff-demo { background: #0d0d0d; border: 1px solid #222; border-radius: 4px; padding: 1.25rem 1.5rem; font-family: var(--mono); font-size: 0.8rem; line-height: 1.9; white-space: pre-wrap; color: #ccc; margin: 1.25rem 0; }
+  .diff-demo ins { background: rgba(0,229,180,0.14); color: var(--accent); text-decoration: none; border-bottom: 1px solid var(--accent); }
+  .diff-demo del { background: rgba(255,77,109,0.14); color: var(--accent3); }
+
+  /* try it */
+  .try-box { background: var(--bg2); border: 1px solid var(--accent); padding: 2rem; margin: 2rem 0; display: grid; grid-template-columns: 1fr auto; gap: 2rem; align-items: center; }
+  .try-box p { margin: 0; }
+  .try-box .big { font-family: var(--display); font-size: 1.3rem; font-weight: 800; color: var(--text); margin-bottom: 0.4rem; }
+  .btn { font-family: var(--mono); font-size: 0.78rem; letter-spacing: 0.12em; text-transform: uppercase; padding: 0.85rem 2rem; text-decoration: none; border: 1px solid; transition: all 0.2s; white-space: nowrap; display: inline-block; }
+  .btn-primary { background: var(--accent); color: #000; border-color: var(--accent); }
+  .btn-primary:hover { background: transparent; color: var(--accent); }
+  .btn-ghost { background: transparent; border-color: var(--border); color: var(--muted); }
+  .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+
+  .feature-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1px; background: var(--border); border: 1px solid var(--border); margin: 1.5rem 0; }
+  .feature { background: var(--bg2); padding: 1.5rem; }
+  .feature-name { font-family: var(--mono); font-size: 0.85rem; color: var(--accent); margin-bottom: 0.5rem; }
+  .feature p { font-size: 0.88rem; margin: 0; }
+
+  .hw-spec { background: var(--bg2); border: 1px solid var(--border); padding: 1.5rem; margin: 1.5rem 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; }
+  .hw-item .hw-label { font-family: var(--mono); font-size: 0.65rem; color: var(--muted); letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.25rem; }
+  .hw-item .hw-value { font-family: var(--mono); font-size: 0.85rem; color: var(--text); }
+
+  .nav-between { display: flex; justify-content: space-between; padding: 3rem; border-top: 1px solid var(--border); gap: 1rem; flex-wrap: wrap; }
+  footer { border-top: 1px solid var(--border); padding: 2.5rem 3rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; }
+  .footer-logo { font-family: var(--mono); font-size: 0.85rem; color: var(--accent); }
+  .footer-note { font-family: var(--mono); font-size: 0.65rem; color: var(--muted); letter-spacing: 0.1em; }
+
+  @media (max-width: 900px) {
+    nav { padding: 1rem 1.5rem; }
+    .page-hero { padding: 8rem 1.5rem 3rem; }
+    .article { padding: 3rem 1.5rem; }
+    .hw-spec, .feature-grid { grid-template-columns: 1fr; }
+    .try-box { grid-template-columns: 1fr; }
+    footer { padding: 2rem 1.5rem; }
+  }
+  @media (max-width: 600px) { .nav-links { display: none; } .step { grid-template-columns: 1fr; gap: 0.75rem; } }
+</style>
+</head>
+<body>
+
+<nav>
+  <a href="index.html" class="nav-logo">cyber<span>-</span>wyse</a>
+  <ul class="nav-links">
+    <li><a href="index.html">Home</a></li>
+    <li><a href="about.html">About</a></li>
+    <li><a href="work.html" class="active">Work</a></li>
+    <li><a href="tools.html">Tools</a></li>
+    <li><a href="credentials.html">Credentials</a></li>
+  </ul>
+</nav>
+
+<div class="page-hero">
+  <div class="page-hero-bg"></div>
+  <a href="work.html" class="back-link">← Back to Work</a>
+  <p class="page-label">// 25 / OPEN DATA &nbsp;·&nbsp; 02 Nov 2026</p>
+  <h1 class="page-title">First Pressing — a Career<br>as a Shape</h1>
+  <div class="page-meta">
+    <div class="meta-item"><span class="meta-label">Type</span><span class="meta-value">Browser tool · live</span></div>
+    <div class="meta-item"><span class="meta-label">Stack</span><span class="meta-value">Single HTML file · vanilla JS</span></div>
+    <div class="meta-item"><span class="meta-label">Data</span><span class="meta-value">iTunes Search API (free, no key)</span></div>
+    <div class="meta-item"><span class="meta-label">Backend</span><span class="meta-value">None</span></div>
+  </div>
+</div>
+
+<div class="article">
+  <p class="section-label">// the idea</p>
+  <h2>A discography is a list. A career is a shape.</h2>
+  <p>
+    Every music site will give you an artist's albums as a list, newest first, with a star rating. None of them will show you the thing a list hides: the <strong>time between</strong>. Four albums in five years and then nothing for six. A debut, a quick second, and a decade before the third. The run of records that came out so fast they blur. The silences are half the story, and a list throws them away.
+  </p>
+  <p>
+    <strong>First Pressing draws the time.</strong> Type an artist and every album goes on a horizontal line by release date — studio albums bright and full-size, live records and compilations dimmer — with the gaps between studio albums drawn and labelled. Under it, the albums group themselves into eras, each with a one-line read. Click any sleeve and its tracks appear as bars by length, which is enough to see a 1970s two-sides shape, a 1990s 70-minute one, or a streaming-era run of two-minute tracks, without being told. Add a second artist and the two careers stack on the same years.
+  </p>
+
+  <h3>A concrete example</h3>
+  <p>Pick any long career and the timeline tells you something the list didn't. The pattern that shows up again and again:</p>
+  <div class="code-block">
+    <div class="code-block-header"><span>first pressing</span><span class="lang">a typical long career</span></div>
+    <pre><code><span class="c-t">1979 ─●─●──●──●</span>        four albums in five years — the first era
+<span class="c-y">      └── 4 yrs 11 mo ──┘</span>
+<span class="c-t">1989 ────────────●</span>     one record, then
+<span class="c-r">                  └──── 10 yrs 1 mo ────┘</span>  the long silence
+<span class="c-t">2004 ──────────────────────────────●</span>   the late return
+
+<span class="c-m">eras</span>     1979–84 · 4 albums, one every 1.9 yrs, 10 tracks on average
+         1989 · 1 album, 12 tracks
+         2004 · 1 album, 14 tracks
+<span class="c-m">calls</span>    longest silence 10 yrs 1 mo · quickest follow-up 1 yr 2 mo</code></pre>
+  </div>
+  <p>
+    Read that against what you know of the artist and the gaps have names: the label dispute, the solo years, the illness, the comeback. The tool doesn't know any of that and doesn't pretend to. It draws the shape; you bring the story.
+  </p>
+
+  <div class="try-box">
+    <div>
+      <p class="big">Try it — no sign-up</p>
+      <p>Hit one of the names under the box, or type your own. Then <span class="ic">+ Compare with…</span> and add a contemporary to see two careers on the same years.</p>
+    </div>
+    <a href="firstpressing.html" class="btn btn-primary">Open First Pressing →</a>
+  </div>
+</div>
+
+<div class="article">
+  <p class="section-label">// what it does</p>
+  <h2>Four panels</h2>
+  <div class="step"><div class="step-num">01</div><div class="step-body"><h3>Artist</h3><p>Type-ahead suggestions from the catalogue. Three filters: show or hide live albums, compilations and EPs; hide reissues and deluxe editions (on by default, because a popular catalogue has four versions of every record); include singles. At the top of the results, five numbers: studio album count, career span with the average spacing, longest silence, quickest follow-up, tracks per album.</p></div></div>
+  <div class="step"><div class="step-num">02</div><div class="step-body"><h3>The timeline</h3><p>One line, scaled to the career, sleeves placed by release date. Gaps of eighteen months or more between studio albums are drawn as dashed brackets with the length written in; four years or more turns red. Sleeves that would overlap get staggered stems. A second artist goes below the line in purple. Share link opens on the same pair; save-as-image renders a clean chart without the artwork (which can't be drawn to a canvas cross-origin).</p></div></div>
+  <div class="step"><div class="step-num">03</div><div class="step-body"><h3>The eras</h3><p>Studio albums cut into runs wherever there's a gap of three years or more. Each era: the years, how many albums, how often, the average track count, and the sleeves. Beneath, the call-outs: most productive stretch, longest and shortest album, first and latest, and the side-by-side summary when there are two artists.</p></div></div>
+  <div class="step"><div class="step-num">04</div><div class="step-body"><h3>The shape of an album</h3><p>Click a sleeve: tracks as bars by length, the opener and closer in gold, the longest in purple, total running time and a one-sentence read of the shape — vinyl-era, CD-era, or streaming-era.</p></div></div>
+</div>
+
+<div class="article">
+  <p class="section-label">// how it was built</p>
+  <h2>Build notes</h2>
+  <h3>The iTunes Search API is the quiet hero of free music data</h3>
+  <p>No key, no account, no rate-limit paperwork, and it covers nearly everything with a release date. Three calls do the whole job: a search for the artist, a lookup for all their collections, and a lookup per album for tracks. Artwork comes back as a URL you can resize by editing the path. It's served as JSONP, which is why the page loads it with a script tag rather than <span class="ic">fetch</span> — an old technique, but exactly right here.</p>
+  <h3>De-duplication is most of the work</h3>
+  <p>A big catalogue is a mess of editions: the album, the remaster, the deluxe, the 40th anniversary, the mono, the stereo, the one with the bonus disc. Left alone, a 1970s band looks like they released forty records. The page strips parenthetical qualifiers to get a base title, drops anything whose title says deluxe, remastered, anniversary and so on when a plain version exists, and collapses what's left to the earliest date per title. A separate list of words — live, in concert, best of, anthology, sessions — marks a release as not-a-studio-album so it's drawn small and excluded from the gaps. It's heuristics, it's visible in the source, and the filters let you switch it off when it guesses wrong.</p>
+  <div class="code-block">
+    <div class="code-block-header"><span>firstpressing.html</span><span class="lang">javascript</span></div>
+    <pre><code><span class="c-m">// keep a reissue only if there's no plain version of the same title</span>
+list = list.filter(c =&gt; !c.isReissue || !list.some(o =&gt; o !== c &amp;&amp; o.base === c.base &amp;&amp; !o.isReissue));
+<span class="c-m">// then collapse same-title duplicates to the earliest release</span>
+<span class="c-b">const</span> seen = <span class="c-b">new</span> Map();
+<span class="c-b">for</span> (<span class="c-b">const</span> c <span class="c-b">of</span> list) <span class="c-b">if</span> (!seen.has(c.base) || c.date &lt; seen.get(c.base).date) seen.set(c.base, c);</code></pre>
+  </div>
+  <h3>Eras are a single threshold</h3>
+  <p>A new era begins after a gap of three years or more between studio albums. That's it — one number, chosen because it separates "the next record" from "a return." It's wrong for some artists and right for most, and it's the first thing in the source if you want a different one.</p>
+  <h3>The dates are the catalogue's, not history's</h3>
+  <p>The store's release date is sometimes the date the record went up digitally rather than the original pressing, especially for older catalogue that arrived in a batch. For most artists it's right; for a few the 1960s look like 2005. The page says so at the bottom rather than silently trusting it, and the earliest-per-title collapse helps when both dates are present.</p>
+  <div class="hw-spec">
+    <div class="hw-item"><div class="hw-label">Lines</div><div class="hw-value">~330 incl. CSS</div></div>
+    <div class="hw-item"><div class="hw-label">API calls</div><div class="hw-value">2 per artist + 1 per album clicked</div></div>
+    <div class="hw-item"><div class="hw-label">Key</div><div class="hw-value">None</div></div>
+    <div class="hw-item"><div class="hw-label">Stored</div><div class="hw-value">Nothing</div></div>
+  </div>
+</div>
+
+<div class="article">
+  <p class="section-label">// what this demonstrates</p>
+  <h2>Why this matters</h2>
+  <p>
+    It's a small argument about data that already exists. The catalogue has been sitting behind a free, keyless API for fifteen years; every music app uses it to sell you the record. Nobody used it to show you the <em>time</em>. The gap between "the data is available" and "someone drew the obvious picture" is where a lot of useful tools live, and this is one.
+  </p>
+  <p>
+    It also belongs with <a href="work-weatherwindow.html" class="inline">Weather Window</a> in the toolkit's "for everyone" group: no AI, a free public source, one visual idea done properly, and rules you can read in the source and disagree with.
+  </p>
+  <h3>Where it could go next</h3>
+  <div class="feature-grid">
+    <div class="feature"><div class="feature-name">Running time over the years</div><p>Plot album length and track count by year across the whole career — the CD bloat and the streaming shrink as a line.</p></div>
+    <div class="feature"><div class="feature-name">Label and producer</div><p>MusicBrainz has both, free and keyless; the eras would gain names.</p></div>
+    <div class="feature"><div class="feature-name">Band members</div><p>Also MusicBrainz: who joined and left, drawn under the timeline, so a line-up change sits next to the gap it caused.</p></div>
+    <div class="feature"><div class="feature-name">Four at once</div><p>A scene view — the four big acts of a city or a decade, stacked, to see who was answering whom.</p></div>
+  </div>
+  <div class="note-box"><div class="note-label">Source</div><p>The tool is the source — view the page and it's all there, MIT. <a href="firstpressing.html" class="inline">firstpressing.html</a></p></div>
+</div>
+
+<div class="nav-between">
+  <span></span>
+  <a href="work-weatherwindow.html" class="btn btn-ghost">Older: Weather Window →</a>
+</div>
+
+<footer>
+  <div class="footer-logo">cyber-wyse.com</div>
+  <div class="footer-note">// building in the open — AI-assisted, human-driven</div>
+</footer>
+
+</body>
+</html>

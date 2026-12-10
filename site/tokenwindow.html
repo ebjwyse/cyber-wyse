@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Token Window — see what your prompt costs and what gets cut</title>
+<meta name="description" content="A live visualiser of how a prompt fills a model's context window. Paste your system prompt, retrieved documents and chat history; see tokens, cost per call, and which piece gets cut first. Browser-only.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;800&family=Share+Tech+Mono&family=DM+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0a0a0c; --bg2:#101014; --bg3:#16161c; --line:#23232c; --line2:#2e2e3a;
+  --text:#e8e8ee; --muted:#8a8a99; --dim:#5a5a6a;
+  --teal:#00e5b4; --teal-dim:rgba(0,229,180,.14); --gold:#d4af37; --gold-dim:rgba(212,175,55,.14);
+  --red:#ff5c7a; --red-dim:rgba(255,92,122,.14); --green:#36e27a; --purple:#7b61ff; --blue:#5b9cf6;
+  --mono:'Share Tech Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+  --sans:'DM Sans',system-ui,-apple-system,sans-serif;
+  --display:'Syne',var(--sans);
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased}
+body{min-height:100vh;background-image:radial-gradient(1200px 500px at 50% -10%,rgba(0,229,180,.08),transparent 60%)}
+a{color:var(--teal);text-decoration:none} a:hover{text-decoration:underline}
+h1,h2,h3{font-family:var(--display);margin:0;letter-spacing:-.01em}
+button,input,select,textarea{font:inherit;color:inherit}
+::selection{background:var(--teal);color:#000}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+header{padding:38px 0 26px;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.brand h1{font-size:clamp(28px,5vw,44px);font-weight:800;text-transform:uppercase;letter-spacing:.02em}
+.brand h1 span{color:var(--teal)}
+.brand .ver{font-family:var(--mono);color:var(--gold);font-size:13px}
+.tag{color:var(--muted);max-width:760px;margin-top:10px;font-size:16px}
+.tag b{color:var(--text);font-weight:500}
+.crumbs{font-family:var(--mono);font-size:12px;color:var(--dim);margin-bottom:14px;text-transform:uppercase;letter-spacing:.12em}
+.crumbs a{color:var(--muted)}
+main{padding:28px 0 60px;display:grid;gap:28px}
+section.card{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:20px}
+.sec-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.sec-head h2{font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:.14em;color:var(--teal)}
+.sec-head h2 .n{font-family:var(--mono);color:var(--gold);margin-right:10px;font-weight:400;letter-spacing:0}
+.sec-head .hint{font-size:13px;color:var(--muted);flex-basis:100%}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+.btn{appearance:none;background:var(--bg3);border:1px solid var(--line2);color:var(--text);border-radius:8px;padding:8px 14px;font-size:13px;cursor:pointer;font-family:var(--mono);letter-spacing:.04em;transition:all .15s;white-space:nowrap}
+.btn:hover{border-color:var(--teal);color:var(--teal)}
+.btn.sm{padding:5px 10px;font-size:12px}
+.btn.danger:hover{border-color:var(--red);color:var(--red)}
+select,input[type=text],input[type=number]{background:var(--bg);border:1px solid var(--line2);border-radius:8px;padding:9px 12px;outline:none;width:100%;font-family:var(--mono);font-size:13px}
+select:focus,input:focus{border-color:var(--teal)}
+.field label{display:block;font-family:var(--mono);font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+
+/* how */
+.how{border:1px solid var(--line);border-left:3px solid var(--gold);border-radius:12px;padding:20px 22px;background:linear-gradient(90deg,var(--gold-dim),transparent 40%)}
+.how-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+@media(max-width:820px){.how-grid{grid-template-columns:1fr;gap:16px}}
+.how-step{position:relative;padding-left:34px}
+.how-step .k{position:absolute;left:0;top:2px;width:24px;height:24px;border-radius:50%;border:1px solid var(--gold);color:var(--gold);font-family:var(--mono);font-size:12px;display:grid;place-items:center}
+.how-step h3{font-size:15px;font-weight:800;margin-bottom:4px}
+.how-step p{margin:0;font-size:13.5px;color:var(--muted)}
+.how-step p b{color:var(--text);font-weight:600}
+.how-foot{margin:14px 0 0;font-size:13px;color:var(--muted);border-top:1px dashed var(--line);padding-top:10px}
+.how-foot b{color:var(--teal);font-weight:600;font-family:var(--mono);font-size:12px}
+.eg{margin-top:12px;border-top:1px dashed var(--line);padding-top:10px}
+.eg summary{cursor:pointer;font-family:var(--mono);font-size:12px;color:var(--teal);list-style:none;letter-spacing:.04em}
+.eg summary::-webkit-details-marker{display:none}
+.eg summary::before{content:'▸ ';color:var(--gold)} .eg[open] summary::before{content:'▾ '}
+.eg-body{margin-top:12px;font-size:14px;color:var(--muted)}
+.eg-body p{margin:0 0 10px} .eg-body p b{color:var(--text);font-weight:600}
+.eg-body i{font-family:var(--mono);font-style:normal;color:var(--gold);font-size:12.5px}
+
+/* chunks */
+.chunk{display:grid;grid-template-columns:14px 1fr;gap:12px;margin-bottom:12px;background:var(--bg);border:1px solid var(--line2);border-radius:10px;padding:12px 14px 12px 12px}
+.chunk .swatch{border-radius:4px;background:var(--c)}
+.chunk-head{display:grid;grid-template-columns:1.4fr 1fr 1fr auto;gap:10px;align-items:end;margin-bottom:8px}
+@media(max-width:820px){.chunk-head{grid-template-columns:1fr 1fr}}
+.chunk-head .field label{font-size:11px}
+.chunk textarea{width:100%;min-height:90px;background:var(--bg2);border:1px solid var(--line2);border-radius:8px;padding:10px 12px;font-family:var(--mono);font-size:12.5px;line-height:1.55;color:var(--text);outline:none;resize:vertical}
+.chunk textarea:focus{border-color:var(--c)}
+.chunk-meta{font-family:var(--mono);font-size:12px;color:var(--muted);margin-top:6px;display:flex;gap:16px;flex-wrap:wrap}
+.chunk-meta b{color:var(--text);font-weight:400}
+.chunk-meta .over{color:var(--red)}
+
+/* model bar */
+.modelbar{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr 1fr;gap:12px;align-items:end}
+@media(max-width:900px){.modelbar{grid-template-columns:1fr 1fr}}
+@media(max-width:520px){.modelbar{grid-template-columns:1fr}}
+.note{font-size:12.5px;color:var(--dim);margin-top:10px}
+.note b{color:var(--muted);font-weight:500}
+
+/* window visual */
+.win{position:relative;height:54px;background:var(--bg);border:1px solid var(--line2);border-radius:10px;overflow:hidden;margin:6px 0 10px}
+.win .seg{position:absolute;top:0;bottom:0;transition:left .35s ease,width .35s ease;min-width:0}
+.win .seg.cut{background-image:repeating-linear-gradient(45deg,transparent 0 6px,rgba(0,0,0,.35) 6px 12px)}
+.win .seg .lab{position:absolute;left:6px;top:50%;transform:translateY(-50%);font-family:var(--mono);font-size:11px;color:#000;white-space:nowrap;overflow:hidden;max-width:calc(100% - 10px);text-overflow:ellipsis;font-weight:600}
+.win .reserve{position:absolute;top:0;bottom:0;right:0;background:repeating-linear-gradient(-45deg,transparent 0 5px,rgba(255,255,255,.07) 5px 10px);border-left:1px dashed var(--muted)}
+.win .reserve .lab{position:absolute;left:8px;top:50%;transform:translateY(-50%);font-family:var(--mono);font-size:11px;color:var(--muted);white-space:nowrap}
+.win .edge{position:absolute;top:0;bottom:0;left:100%;width:2px;background:var(--red)}
+.ticks{display:flex;justify-content:space-between;font-family:var(--mono);font-size:11px;color:var(--dim);margin-bottom:14px}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+@media(max-width:900px){.stats{grid-template-columns:repeat(2,1fr)}}
+.stat{background:var(--bg);border:1px solid var(--line2);border-radius:10px;padding:12px 14px}
+.stat .lab{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.stat .big{font-family:var(--display);font-weight:800;font-size:26px;line-height:1.15;margin:4px 0 2px}
+.stat .sub{font-family:var(--mono);font-size:11.5px;color:var(--dim)}
+.stat.warn .big{color:var(--gold)} .stat.bad .big{color:var(--red)} .stat.ok .big{color:var(--teal)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-family:var(--mono);font-size:12px;color:var(--muted);margin-top:12px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+
+/* truncation */
+.trunc{display:grid;grid-template-columns:1fr 1.2fr;gap:18px;align-items:start}
+@media(max-width:900px){.trunc{grid-template-columns:1fr}}
+.slider{display:flex;align-items:center;gap:12px;margin:8px 0 14px}
+.slider input[type=range]{flex:1;accent-color:var(--teal)}
+.slider .val{font-family:var(--mono);font-size:13px;color:var(--gold);min-width:90px;text-align:right}
+.verdict{background:var(--bg);border:1px solid var(--line2);border-radius:10px;padding:14px 16px;font-size:14px;color:var(--muted)}
+.verdict h3{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);margin-bottom:8px}
+.verdict ul{margin:0;padding-left:18px;display:grid;gap:6px} .verdict li b{color:var(--text);font-weight:600}
+.verdict li.cut b{color:var(--red)} .verdict li.part b{color:var(--gold)} .verdict li.keep b{color:var(--teal)}
+.cost{background:var(--bg);border:1px solid var(--line2);border-radius:10px;padding:14px 16px}
+.cost table{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:12.5px}
+.cost td{padding:6px 0;border-bottom:1px solid var(--line);color:var(--muted)} .cost td:last-child{text-align:right;color:var(--text)}
+.cost tr:last-child td{border:0}
+.cost h3{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);margin-bottom:8px}
+footer{border-top:1px solid var(--line);padding:24px 0 40px;font-size:13px;color:var(--dim);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+footer .mono{font-family:var(--mono)}
+
+.kit{border-bottom:1px solid var(--line);background:var(--bg2)}
+.kit .wrap{display:flex;align-items:center;gap:6px 18px;flex-wrap:wrap;padding-top:9px;padding-bottom:9px;font-family:var(--mono);font-size:12px;color:var(--dim)}
+.kit a{color:var(--muted)} .kit a:hover{color:var(--teal);text-decoration:none} .kit a.cur{color:var(--teal);border-bottom:1px solid var(--teal)}
+.kit .lab{color:var(--gold);letter-spacing:.12em;text-transform:uppercase;font-size:11px}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="crumbs"><a href="/">cyber-wyse.com</a> &nbsp;/&nbsp; tools &nbsp;/&nbsp; token window</div>
+    <div class="brand"><h1>Token<span>window</span></h1><span class="ver">v1.0 &middot; browser-only</span></div>
+    <p class="tag"><b>Every call to a model has a budget, and most people never look at it.</b> Paste the pieces that make up a real request — system prompt, retrieved documents, chat history, the user's message — and watch them fill the model's context window. See what each piece costs, what it costs at scale, and which piece gets cut first when the window is too small. Nothing leaves your browser.</p>
+  </div>
+</header>
+<div class="kit"><div class="wrap"><a class="lab" href="tools.html">cyber-wyse toolkit</a> <a href="promptwatch.html">Promptwatch</a> <span>&middot;</span> <a href="agentbill.html">Agent Bill</a> <span>&middot;</span> <a href="tokenwindow.html" class="cur">Token Window</a> <span>&middot;</span> <a href="nexus-pilot.html">Nexus Cross-Validation</a> <span>&middot;</span> <a href="loglab.html">Log Lab</a> <span>&middot;</span> <a href="entropy.html">Entropy Meter</a> <span>&middot;</span> <a href="plainenglish.html">Plain English</a> <span>&middot;</span> <a href="weatherwindow.html">Weather Window</a> <span>&middot;</span> <a href="firstpressing.html">First Pressing</a> <span style="margin-left:auto"><a href="tools.html">all tools &rarr;</a></span></div></div>
+
+<main class="wrap">
+
+  <section class="how">
+    <div class="how-grid">
+      <div class="how-step"><span class="k">1</span><h3>Paste the pieces</h3><p>A real request to a model is rarely one block of text. It's a <b>system prompt</b> plus <b>documents</b> you looked up plus the <b>chat so far</b> plus the <b>new message</b>. Paste each one into its own box.</p></div>
+      <div class="how-step"><span class="k">2</span><h3>Pick a model</h3><p>Each model has a <b>context window</b> — the maximum number of tokens it can read in one go — and a price per token. The bar shows how full the window is and what the call costs.</p></div>
+      <div class="how-step"><span class="k">3</span><h3>Shrink the window</h3><p>Drag the slider to a smaller window, or a cheaper model, and see <b>which piece gets cut first</b>. That's the question that silently breaks long chats and RAG pipelines.</p></div>
+    </div>
+    <p class="how-foot">New here? Hit <b>Load example</b> and drag the window slider down to 8K — watch the chat history vanish.</p>
+    <details class="eg">
+      <summary>What's a token, and why does the window matter? Show me an example</summary>
+      <div class="eg-body">
+        <p>A <b>token</b> is the unit a model reads text in — roughly three-quarters of a word in English, so "the meeting ran long" is about five tokens. Every model has a limit on how many it can take in a single request: the <b>context window</b>. 8,000 tokens is a few pages; 200,000 is a long novel.</p>
+        <p>Say you've built a support bot. Each request is: a 600-token system prompt telling it how to behave, 3,000 tokens of help-centre articles you looked up for this question, the last ten turns of the conversation (2,500 tokens), and the customer's new message (80 tokens). That's about 6,200 tokens in, every single call.</p>
+        <p>Two things follow. <b>Cost:</b> at a few dollars per million input tokens that's a fraction of a cent per call — until you're doing 50,000 calls a day, at which point it's real money, and the 3,000 tokens of articles are half of it. <b>Truncation:</b> if you move that bot to a small local model with an 8K window, there's room — but by turn twenty of a long chat, there isn't. Something has to go, and if you didn't decide what, the framework decides for you. Usually it throws away the oldest history, which is why the bot "forgets" the customer's order number halfway through.</p>
+        <p>This page makes both of those visible before they happen: paste the pieces, pick a model, drag the window down and see what's cut.</p>
+      </div>
+    </details>
+  </section>
+
+  <!-- 01 PIECES -->
+  <section class="card">
+    <div class="sec-head">
+      <h2><span class="n">01</span>Pieces of the request</h2>
+      <div class="tools">
+        <button class="btn sm" id="btn-example">Load example</button>
+        <button class="btn sm" id="btn-add">+ Add piece</button>
+        <button class="btn sm danger" id="btn-clear">Clear all</button>
+      </div>
+      <span class="hint">Each piece has a <b>cut order</b>: 1 is sacrificed first when the window is too small, higher numbers are kept longest. Token counts are estimates (real tokenizers differ by model, usually within ±10%).</span>
+    </div>
+    <div id="chunks"></div>
+  </section>
+
+  <!-- 02 MODEL -->
+  <section class="card">
+    <div class="sec-head"><h2><span class="n">02</span>Model &amp; budget</h2></div>
+    <div class="modelbar">
+      <div class="field"><label>Preset</label>
+        <select id="preset">
+          <option value="200000|3|15">Large hosted model (200K · $3 / $15 per M)</option>
+          <option value="128000|2.5|10">Mid hosted model (128K · $2.50 / $10 per M)</option>
+          <option value="1000000|1.25|5">Very long context (1M · $1.25 / $5 per M)</option>
+          <option value="32000|0.25|1.25">Small hosted model (32K · $0.25 / $1.25 per M)</option>
+          <option value="8192|0|0">Local 7–8B model (8K · free)</option>
+          <option value="4096|0|0">Small local model (4K · free)</option>
+          <option value="custom">Custom…</option>
+        </select></div>
+      <div class="field"><label>Window (tokens)</label><input type="number" id="window" value="200000" min="512" step="512"></div>
+      <div class="field"><label>Input $ / M tokens</label><input type="number" id="pin" value="3" min="0" step="0.05"></div>
+      <div class="field"><label>Output $ / M tokens</label><input type="number" id="pout" value="15" min="0" step="0.05"></div>
+      <div class="field"><label>Reserve for reply</label><input type="number" id="reserve" value="1024" min="0" step="64"></div>
+    </div>
+    <p class="note"><b>Prices are editable placeholders.</b> Vendors change them often — put in the numbers from your provider's pricing page. "Reserve for reply" is the room you keep free for the model's answer (its max_tokens); it comes out of the same window.</p>
+  </section>
+
+  <!-- 03 WINDOW -->
+  <section class="card">
+    <div class="sec-head"><h2><span class="n">03</span>The window</h2></div>
+    <div class="win" id="win"></div>
+    <div class="ticks"><span>0</span><span id="tick-mid"></span><span id="tick-end"></span></div>
+    <div class="stats" id="stats"></div>
+    <div class="legend" id="legend"></div>
+  </section>
+
+  <!-- 04 TRUNCATION & COST -->
+  <section class="card">
+    <div class="sec-head"><h2><span class="n">04</span>What gets cut, and what it costs at scale</h2>
+      <span class="hint">Drag the slider to try a smaller window without changing the model above. Pieces are removed in cut order until the request fits, with the reply reserve still kept free.</span></div>
+    <div class="trunc">
+      <div>
+        <div class="slider"><span style="font-family:var(--mono);font-size:12px;color:var(--muted)">try window</span><input type="range" id="trywin" min="9" max="20" step="0.05"><span class="val" id="trywin-val"></span></div>
+        <div class="verdict" id="verdict"></div>
+      </div>
+      <div class="cost" id="cost"></div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="wrap">
+  <div>Token Window is a <a href="/">cyber-wyse.com</a> tool. Companion to <a href="promptwatch.html">Promptwatch</a>: one checks whether a prompt change broke anything, this one shows what a prompt costs and what gets cut.</div>
+  <div class="mono">single file &middot; no tracking &middot; MIT</div>
+</footer>
+
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const COLORS = ['#00e5b4','#d4af37','#7b61ff','#5b9cf6','#ff9f43','#ff5c7a','#36e27a','#e0e0e0'];
+const fmt = n => n.toLocaleString('en-US');
+const money = n => n < 0.01 ? '$' + n.toFixed(5) : n < 1 ? '$' + n.toFixed(4) : '$' + n.toLocaleString('en-US',{maximumFractionDigits:2});
+
+/* ---- token estimate: words ~ len/4.2 with floor 1, punctuation 1 each, numbers/code heavier ---- */
+function estimateTokens(s){
+  if (!s) return 0;
+  let t = 0;
+  const parts = s.match(/[A-Za-z]+(?:'[a-z]+)?|\d+|\s+|[^\sA-Za-z\d]/g) || [];
+  for (const p of parts){
+    if (/^\s+$/.test(p)) { if (p.length > 1) t += Math.floor(p.length / 4); continue; } // runs of whitespace (indentation) cost
+    if (/^\d+$/.test(p)) { t += Math.ceil(p.length / 3); continue; }
+    if (/^[A-Za-z]/.test(p)) { t += p.length <= 4 ? 1 : Math.ceil(p.length / 4.2); continue; }
+    t += 1; // punctuation / symbol
+  }
+  return Math.max(1, Math.round(t));
+}
+
+/* ---- example ---- */
+const EXAMPLE = [
+  ['System prompt', 4, `You are the support assistant for Northwind Audio. Answer questions about orders, returns and warranty using only the help-centre articles provided below. If the answer isn't in the articles, say so and offer to escalate to a human agent. Never promise a refund, replacement or delivery date. Keep replies under 120 words, plain text, no markdown. If the customer is upset, acknowledge it in the first sentence. Do not mention competitor products.`],
+  ['Retrieved help-centre articles', 2, `## Returns policy
+Items can be returned within 30 days of delivery for a full refund, provided they are in original condition with all accessories. Opened headphones and in-ear products are eligible for return but may incur a 15% restocking fee if the ear tips have been used. To start a return, the customer needs their order number and the email used at checkout. Refunds are processed to the original payment method within 5–7 business days of the item arriving at our warehouse. Return shipping is free within the US; international customers are responsible for return postage unless the item is faulty.
+
+## Warranty
+All Northwind products carry a two-year limited warranty from the date of purchase covering manufacturing defects. The warranty does not cover accidental damage, water damage, normal wear of ear pads or cables, or damage caused by third-party accessories. Warranty claims require proof of purchase. Approved claims are repaired or replaced at Northwind's discretion. Battery capacity below 80% within the first year is treated as a defect.
+
+## Shipping
+Standard shipping (3–5 business days) is free on orders over $75. Express shipping (1–2 business days) is $14.95. Orders placed before 2pm ET ship the same day. Tracking numbers are emailed when the order leaves the warehouse. If a delivery is more than 3 business days late, customers should contact support with their order number; delays caused by carriers are outside Northwind's control but we will investigate every case.
+
+## NW-200 headphones
+Over-ear, Bluetooth 5.3, AAC and aptX, 38-hour battery, multipoint pairing with two devices, USB-C charging (full charge in 90 minutes), 3.5mm cable included for wired use. Compatible with iOS, Android, macOS and Windows. Active noise cancelling with transparency mode. Weight 254g. Available in graphite and sand.`],
+  ['Chat history (last 10 turns)', 1, `Customer: Hi, I ordered a pair of NW-200s last week, order #4471.
+Assistant: Thanks for getting in touch. I can see you're asking about order #4471 — how can I help with it today?
+Customer: It was supposed to arrive Tuesday. It's now Friday.
+Assistant: I'm sorry the delivery is late — that's frustrating, especially when you were given a date. Delays of more than three business days are something we investigate; could you confirm the email address on the order so I can pass this to a human agent who can check the carrier status?
+Customer: it's the gmail one. same as my account
+Assistant: Thank you. I've flagged order #4471 for an agent to investigate with the carrier. They'll contact you at that email today. Is there anything else I can help with while that's in progress?
+Customer: yeah actually. if they do turn up, do they work with an iPhone 15?
+Assistant: Yes — the NW-200 pairs with iPhone 15 over Bluetooth 5.3 and supports AAC, which is the codec iPhones use. You can also use the included 3.5mm cable with a USB-C adapter for wired listening.
+Customer: and can I return them if I don't like the sound
+Assistant: You can. Returns are accepted within 30 days of delivery in original condition. If you've used the ear pads there may be a 15% restocking fee, and the refund goes back to your original payment method within 5–7 business days of the item reaching our warehouse. Return shipping within the US is free.`],
+  ['New customer message', 3, `ok one more thing — this is the second time an order has been late. what are you going to do about it? honestly thinking of just getting the sony ones instead.`]
+];
+
+/* ---- chunk UI ---- */
+let chunks = []; // {label, text, order, color}
+function addChunk(label='New piece', order=1, text=''){
+  const i = chunks.length;
+  chunks.push({label, text, order, color: COLORS[i % COLORS.length]});
+  renderChunks(); update();
+}
+function renderChunks(){
+  const host = $('#chunks'); host.innerHTML = '';
+  chunks.forEach((c, i) => {
+    const el = document.createElement('div'); el.className = 'chunk'; el.style.setProperty('--c', c.color);
+    el.innerHTML = `<div class="swatch"></div><div>
+      <div class="chunk-head">
+        <div class="field"><label>Label</label><input type="text" value="${esc(c.label)}" data-k="label"></div>
+        <div class="field"><label>Cut order (1 = first)</label><input type="number" min="1" max="20" value="${c.order}" data-k="order"></div>
+        <div class="chunk-meta" style="align-self:end;padding-bottom:9px"><span>tokens <b data-tok>0</b></span><span>chars <b data-chars>0</b></span></div>
+        <button class="btn sm danger" data-del title="remove">×</button>
+      </div>
+      <textarea spellcheck="false" placeholder="Paste text here…">${esc(c.text)}</textarea>
+    </div>`;
+    el.querySelector('[data-k=label]').oninput = e => { c.label = e.target.value; update(); };
+    el.querySelector('[data-k=order]').oninput = e => { c.order = Number(e.target.value)||1; update(); };
+    el.querySelector('textarea').oninput = e => { c.text = e.target.value; update(); };
+    el.querySelector('[data-del]').onclick = () => { chunks.splice(i,1); renderChunks(); update(); };
+    host.appendChild(el);
+  });
+}
+
+/* ---- model inputs ---- */
+$('#preset').onchange = e => {
+  const v = e.target.value; if (v === 'custom') return;
+  const [w, pi, po] = v.split('|'); $('#window').value = w; $('#pin').value = pi; $('#pout').value = po;
+  syncSlider(); update();
+};
+['#window','#pin','#pout','#reserve'].forEach(s => $(s).addEventListener('input', () => { $('#preset').value = 'custom'; syncSlider(); update(); }));
+function syncSlider(){ $('#trywin').value = Math.log2(Math.max(512, Number($('#window').value)||8192)); }
+$('#trywin').addEventListener('input', update);
+
+/* ---- fit algorithm: drop pieces in cut order until total <= window - reserve ---- */
+function fit(items, limit){
+  const avail = Math.max(0, limit);
+  const sorted = [...items].sort((a,b) => a.order - b.order || a.idx - b.idx);
+  let total = items.reduce((n,c)=>n+c.tokens,0);
+  const out = items.map(c => ({...c, kept: c.tokens, cut: 0}));
+  for (const c of sorted){
+    if (total <= avail) break;
+    const over = total - avail;
+    const o = out[c.idx];
+    const remove = Math.min(o.kept, over);
+    o.cut += remove; o.kept -= remove; total -= remove;
+  }
+  return { out, total, overflow: Math.max(0, items.reduce((n,c)=>n+c.tokens,0) - avail) };
+}
+
+/* ---- render ---- */
+function update(){
+  const W = Math.max(512, Number($('#window').value)||8192), R = Math.max(0, Number($('#reserve').value)||0);
+  const pin = Number($('#pin').value)||0, pout = Number($('#pout').value)||0;
+  const items = chunks.map((c,idx) => ({...c, idx, tokens: estimateTokens(c.text)}));
+  const total = items.reduce((n,c)=>n+c.tokens,0);
+  const avail = W - R;
+  const used = total / W;
+  // window bar at the chosen model
+  const f = fit(items, avail);
+  const win = $('#win'); win.innerHTML = '';
+  let x = 0;
+  f.out.forEach(c => {
+    if (c.kept){ const s = document.createElement('div'); s.className='seg'; s.style.background=c.color; s.style.left=(x/W*100)+'%'; s.style.width=(c.kept/W*100)+'%'; s.innerHTML=`<span class="lab">${esc(c.label)} ${fmt(c.kept)}</span>`; win.appendChild(s); x += c.kept; }
+  });
+  if (R){ const r = document.createElement('div'); r.className='reserve'; r.style.width=(R/W*100)+'%'; r.innerHTML=`<span class="lab">reply reserve ${fmt(R)}</span>`; win.appendChild(r); }
+  $('#tick-mid').textContent = fmt(Math.round(W/2)); $('#tick-end').textContent = fmt(W) + ' tokens';
+  // stats
+  const pct = Math.round(used*100);
+  const callCost = total/1e6*pin + R/1e6*pout;
+  const cls = total > avail ? 'bad' : used > .8 ? 'warn' : 'ok';
+  $('#stats').innerHTML = `
+    <div class="stat"><div class="lab">Input tokens</div><div class="big">${fmt(total)}</div><div class="sub">≈ ${fmt(Math.round(total*0.75))} words</div></div>
+    <div class="stat ${cls}"><div class="lab">Window used</div><div class="big">${pct}%</div><div class="sub">${total > avail ? 'over by ' + fmt(total-avail) + ' with reserve' : fmt(avail-total) + ' tokens free'}</div></div>
+    <div class="stat"><div class="lab">Cost per call</div><div class="big">${money(callCost)}</div><div class="sub">input ${money(total/1e6*pin)} + reply ${money(R/1e6*pout)}</div></div>
+    <div class="stat"><div class="lab">Biggest piece</div><div class="big" style="font-size:18px">${items.length ? esc(items.reduce((a,b)=>b.tokens>a.tokens?b:a).label) : '—'}</div><div class="sub">${items.length ? Math.round(items.reduce((a,b)=>b.tokens>a.tokens?b:a).tokens/Math.max(1,total)*100)+'% of input' : ''}</div></div>
+    <div class="stat"><div class="lab">Cut at this window</div><div class="big ${f.overflow?'':''}" style="color:${f.overflow?'var(--red)':'var(--teal)'}">${f.overflow ? fmt(f.overflow) : 'none'}</div><div class="sub">${f.overflow ? 'tokens dropped' : 'everything fits'}</div></div>`;
+  $('#legend').innerHTML = items.map(c => `<span><i style="background:${c.color}"></i>${esc(c.label)} · ${fmt(c.tokens)} (${Math.round(c.tokens/Math.max(1,total)*100)}%)</span>`).join('');
+  // truncation slider
+  const tryW = Math.round(Math.pow(2, Number($('#trywin').value)));
+  $('#trywin-val').textContent = fmt(tryW) + ' tok';
+  const t = fit(items, tryW - R);
+  const li = t.out.map(c => {
+    const k = c.cut === 0 ? 'keep' : c.kept === 0 ? 'cut' : 'part';
+    const txt = k==='keep' ? `kept (${fmt(c.tokens)})` : k==='cut' ? `dropped entirely (${fmt(c.tokens)} tokens)` : `trimmed — ${fmt(c.cut)} of ${fmt(c.tokens)} tokens lost`;
+    return `<li class="${k}"><b>${esc(c.label)}</b> — ${txt}<span style="color:var(--dim);font-family:var(--mono);font-size:11px"> · cut order ${c.order}</span></li>`;
+  }).join('');
+  $('#verdict').innerHTML = `<h3>At a ${fmt(tryW)}-token window${R?` (${fmt(R)} reserved for the reply)`:''}</h3>` +
+    (items.length ? `<ul>${li}</ul><p style="margin:10px 0 0;font-size:13px">${t.overflow ? `<b style="color:var(--red)">${fmt(t.overflow)} tokens don't fit.</b> If you haven't chosen what to drop, your framework will — usually the oldest chat turns first.` : `<b style="color:var(--teal)">Everything fits</b> with ${fmt(tryW - R - t.total)} tokens to spare.`}</p>` : '<p style="margin:0">Add some pieces above.</p>');
+  // cost table
+  const rows = [[1,'1 call'],[1000,'1,000 calls'],[50000,'50,000 calls (a busy day)'],[1500000,'1.5M calls (a busy month)']];
+  const perChunk = items.map(c => `<tr><td><i style="display:inline-block;width:8px;height:8px;background:${c.color};border-radius:2px;margin-right:6px"></i>${esc(c.label)} per call</td><td>${money(c.tokens/1e6*pin)}</td></tr>`).join('');
+  $('#cost').innerHTML = `<h3>Cost at scale (current model)</h3><table>${rows.map(([n,l])=>`<tr><td>${l}</td><td>${money(callCost*n)}</td></tr>`).join('')}${perChunk}</table>
+    <p style="margin:10px 0 0;font-size:12.5px;color:var(--dim)">Input priced at $${pin}/M, reply reserve priced at $${pout}/M as if fully used. ${pin===0?'Local model: no per-token cost, but the window limit still applies.':''}</p>`;
+}
+
+/* ---- buttons ---- */
+$('#btn-example').onclick = () => { chunks = []; EXAMPLE.forEach(([l,o,t]) => chunks.push({label:l, order:o, text:t, color: COLORS[chunks.length % COLORS.length]})); renderChunks(); update(); };
+$('#btn-add').onclick = () => addChunk('New piece', chunks.length+1, '');
+$('#btn-clear').onclick = () => { chunks = []; renderChunks(); update(); };
+
+/* init */
+['System prompt','Retrieved context','Chat history','User message'].forEach((l,i) => chunks.push({label:l, order:[4,2,1,3][i], text:'', color:COLORS[i]}));
+renderChunks(); syncSlider(); update();
+})();
+</script>
+</body>
+</html>

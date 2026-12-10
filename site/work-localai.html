@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Local AI on Ubuntu — cyber-wyse</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Syne:wght@400;700;800&family=DM+Sans:wght@300;400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0c; --bg2: #101014; --bg3: #16161c;
+    --border: #2a2a38; --accent: #00e5b4; --accent2: #7b61ff; --accent3: #ff4d6d;
+    --text: #e8e8f0; --muted: #7070a0;
+    --mono: 'Share Tech Mono', monospace;
+    --display: 'Syne', sans-serif;
+    --body: 'DM Sans', sans-serif;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body { background: var(--bg); color: var(--text); font-family: var(--body); font-weight: 300; line-height: 1.7; overflow-x: hidden; }
+  body::before { content: ''; position: fixed; inset: 0; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E"); pointer-events: none; z-index: 9999; opacity: 0.4; }
+
+  nav { position: fixed; top: 0; left: 0; right: 0; z-index: 100; display: flex; align-items: center; justify-content: space-between; padding: 1.25rem 3rem; background: rgba(10,10,12,0.85); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); }
+  .nav-logo { font-family: var(--mono); font-size: 1.05rem; color: var(--accent); text-decoration: none; letter-spacing: 0.05em; }
+  .nav-logo span { color: var(--muted); }
+  .nav-links { display: flex; gap: 2.5rem; list-style: none; }
+  .nav-links a { font-family: var(--mono); font-size: 0.78rem; color: var(--muted); text-decoration: none; letter-spacing: 0.12em; text-transform: uppercase; transition: color 0.2s; }
+  .nav-links a:hover, .nav-links a.active { color: var(--accent); }
+
+  .page-hero { padding: 10rem 3rem 5rem; border-bottom: 1px solid var(--border); position: relative; }
+  .page-hero-bg { position: absolute; inset: 0; pointer-events: none; pointer-events: none; background-image: linear-gradient(rgba(0,229,180,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(0,229,180,0.03) 1px, transparent 1px); background-size: 60px 60px; mask-image: radial-gradient(ellipse 80% 100% at 20% 50%, black, transparent); }
+  .back-link { font-family: var(--mono); font-size: 0.7rem; color: var(--muted); text-decoration: none; letter-spacing: 0.12em; text-transform: uppercase; display: inline-flex; align-items: center; gap: 0.5rem; margin-bottom: 2rem; transition: color 0.2s; }
+  .back-link:hover { color: var(--accent); }
+  .page-label { font-family: var(--mono); font-size: 0.7rem; color: var(--accent); letter-spacing: 0.25em; text-transform: uppercase; margin-bottom: 1rem; }
+  .page-title { font-family: var(--display); font-size: clamp(2.5rem, 6vw, 5rem); font-weight: 800; letter-spacing: -0.02em; line-height: 1.0; }
+  .page-meta { display: flex; gap: 2rem; margin-top: 2rem; flex-wrap: wrap; }
+  .meta-item { font-family: var(--mono); font-size: 0.7rem; }
+  .meta-label { color: var(--muted); display: block; letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.25rem; }
+  .meta-value { color: var(--accent); }
+
+  .article { max-width: 800px; margin: 0 auto; padding: 5rem 3rem; }
+  .article + .article { border-top: 1px solid var(--border); }
+
+  h2 { font-family: var(--display); font-size: 1.7rem; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 1.25rem; }
+  h3 { font-family: var(--display); font-size: 1.15rem; font-weight: 700; margin-bottom: 0.75rem; margin-top: 2rem; }
+  p { color: var(--muted); margin-bottom: 1.25rem; font-size: 1rem; }
+  p strong { color: var(--text); font-weight: 400; }
+  .section-label { font-family: var(--mono); font-size: 0.7rem; color: var(--accent); letter-spacing: 0.2em; text-transform: uppercase; margin-bottom: 0.75rem; }
+
+  /* Step system */
+  .step { display: grid; grid-template-columns: auto 1fr; gap: 2rem; margin-bottom: 3rem; }
+  .step-num { font-family: var(--mono); font-size: 0.7rem; color: var(--accent); padding-top: 0.3rem; letter-spacing: 0.1em; white-space: nowrap; }
+  .step-body h3 { margin-top: 0; }
+  .step-body p { margin-bottom: 1rem; }
+
+  /* Code blocks */
+  .code-block { background: #0d0d0d; border: 1px solid #222; border-radius: 4px; overflow: hidden; margin: 1.25rem 0; }
+  .code-block-header { background: #1a1a1a; padding: 0.5rem 1rem; font-family: var(--mono); font-size: 0.6rem; color: #555; border-bottom: 1px solid #222; display: flex; justify-content: space-between; align-items: center; }
+  .code-block-header .lang { color: var(--accent); }
+  pre { padding: 1.25rem; overflow-x: auto; }
+  code { font-family: var(--mono); font-size: 0.78rem; line-height: 2; color: #ccc; display: block; }
+  .c-g { color: #28c840; } .c-y { color: #febc2e; } .c-t { color: var(--accent); }
+  .c-b { color: #5b9cf6; } .c-m { color: var(--muted); } .c-r { color: var(--accent3); }
+
+  .note-box { background: var(--bg2); border-left: 3px solid var(--accent); padding: 1.25rem 1.5rem; margin: 1.5rem 0; }
+  .note-box .note-label { font-family: var(--mono); font-size: 0.65rem; color: var(--accent); letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.5rem; }
+  .note-box p { margin: 0; font-size: 0.9rem; }
+
+  .warn-box { background: var(--bg2); border-left: 3px solid #febc2e; padding: 1.25rem 1.5rem; margin: 1.5rem 0; }
+  .warn-box .note-label { font-family: var(--mono); font-size: 0.65rem; color: #febc2e; letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.5rem; }
+  .warn-box p { margin: 0; font-size: 0.9rem; }
+
+  .success-box { background: var(--bg2); border-left: 3px solid #28c840; padding: 1.25rem 1.5rem; margin: 1.5rem 0; }
+  .success-box .note-label { font-family: var(--mono); font-size: 0.65rem; color: #28c840; letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.5rem; }
+  .success-box p { margin: 0; font-size: 0.9rem; }
+
+  .hw-spec { background: var(--bg2); border: 1px solid var(--border); padding: 1.5rem; margin: 1.5rem 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; }
+  .hw-item .hw-label { font-family: var(--mono); font-size: 0.65rem; color: var(--muted); letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.25rem; }
+  .hw-item .hw-value { font-family: var(--mono); font-size: 0.85rem; color: var(--text); }
+
+  .model-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1px; background: var(--border); border: 1px solid var(--border); margin: 1.5rem 0; }
+  .model-card { background: var(--bg2); padding: 1.5rem; }
+  .model-name { font-family: var(--mono); font-size: 0.9rem; color: var(--accent); margin-bottom: 0.4rem; }
+  .model-size { font-family: var(--mono); font-size: 0.7rem; color: var(--muted); margin-bottom: 0.6rem; }
+  .model-desc { font-size: 0.85rem; color: var(--muted); margin: 0; }
+
+  .nav-between { display: flex; justify-content: space-between; padding: 3rem; border-top: 1px solid var(--border); }
+  .btn { font-family: var(--mono); font-size: 0.78rem; letter-spacing: 0.12em; text-transform: uppercase; padding: 0.85rem 2rem; text-decoration: none; border: 1px solid; transition: all 0.2s; }
+  .btn-ghost { background: transparent; border-color: var(--border); color: var(--muted); }
+  .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+
+  footer { border-top: 1px solid var(--border); padding: 2.5rem 3rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; }
+  .footer-logo { font-family: var(--mono); font-size: 0.85rem; color: var(--accent); }
+  .footer-note { font-family: var(--mono); font-size: 0.65rem; color: var(--muted); letter-spacing: 0.1em; }
+
+  @media (max-width: 900px) {
+    nav { padding: 1rem 1.5rem; }
+    .page-hero { padding: 8rem 1.5rem 3rem; }
+    .article { padding: 3rem 1.5rem; }
+    .hw-spec { grid-template-columns: 1fr; }
+    .model-grid { grid-template-columns: 1fr; }
+    footer { padding: 2rem 1.5rem; }
+  }
+  @media (max-width: 600px) { .nav-links { display: none; } .step { grid-template-columns: 1fr; gap: 0.75rem; } }
+</style>
+</head>
+<body>
+
+<nav>
+  <a href="index.html" class="nav-logo">cyber<span>-</span>wyse</a>
+  <ul class="nav-links">
+    <li><a href="index.html">Home</a></li>
+    <li><a href="about.html">About</a></li>
+    <li><a href="work.html" class="active">Work</a></li>
+    <li><a href="tools.html">Tools</a></li>
+    <li><a href="credentials.html">Credentials</a></li>
+  </ul>
+</nav>
+
+<div class="page-hero">
+  <div class="page-hero-bg"></div>
+  <a href="work.html" class="back-link">← Back to Work</a>
+  <p class="page-label">// 02 / LOCAL AI &nbsp;·&nbsp; 16 Mar 2026</p>
+  <h1 class="page-title">Local LLMs on<br>Repurposed Hardware</h1>
+  <div class="page-meta">
+    <div class="meta-item"><span class="meta-label">OS</span><span class="meta-value">Ubuntu 24.04.4 LTS</span></div>
+    <div class="meta-item"><span class="meta-label">Runtime</span><span class="meta-value">Docker + Ollama</span></div>
+    <div class="meta-item"><span class="meta-label">Models</span><span class="meta-value">Mistral 7B · Qwen2.5</span></div>
+    <div class="meta-item"><span class="meta-label">GPU</span><span class="meta-value">GTX 1050 Ti (CUDA-accelerated)</span></div>
+  </div>
+</div>
+
+<!-- OVERVIEW -->
+<div class="article">
+  <p class="section-label">// the idea</p>
+  <h2>Your old laptop as a private AI server</h2>
+  <p>
+    There's a common assumption that running large language models locally requires expensive, top-of-the-line hardware. That's not quite right. A decent machine from a few years ago — with a CUDA-capable GPU — can run models like Mistral 7B and Qwen2.5 with genuinely useful performance.
+  </p>
+  <p>
+    This walkthrough documents exactly what was done to take an HP Omen gaming laptop, replace Windows with Ubuntu, get the NVIDIA drivers and CUDA toolkit properly configured, deploy Docker and Ollama, and pull down and run multiple LLMs — completely locally, no API keys, no cloud costs, full control over your data.
+  </p>
+  <p>
+    Every command is included. Every gotcha encountered along the way is noted.
+  </p>
+
+  <div class="hw-spec">
+    <div class="hw-item"><div class="hw-label">Machine</div><div class="hw-value">HP Omen (laptop)</div></div>
+    <div class="hw-item"><div class="hw-label">CPU</div><div class="hw-value">Intel Core i5-8300H × 8</div></div>
+    <div class="hw-item"><div class="hw-label">RAM</div><div class="hw-value">32GB</div></div>
+    <div class="hw-item"><div class="hw-label">GPU</div><div class="hw-value">NVIDIA GeForce GTX 1050 Ti</div></div>
+    <div class="hw-item"><div class="hw-label">Original OS</div><div class="hw-value">Windows (replaced)</div></div>
+    <div class="hw-item"><div class="hw-label">New OS</div><div class="hw-value">Ubuntu 24.04.4 LTS</div></div>
+    <div class="hw-item"><div class="hw-label">Container Runtime</div><div class="hw-value">Docker CE</div></div>
+    <div class="hw-item"><div class="hw-label">LLM Manager</div><div class="hw-value">Ollama (Docker image)</div></div>
+    <div class="hw-item"><div class="hw-label">Models Running</div><div class="hw-value">Mistral 7B, Qwen2.5 7B</div></div>
+    <div class="hw-item"><div class="hw-label">Inference</div><div class="hw-value">GPU-accelerated (CUDA)</div></div>
+  </div>
+
+  <div class="note-box">
+    <div class="note-label">Note</div>
+    <p>This guide assumes you're comfortable with basic terminal usage and understand that installing Ubuntu will wipe your existing Windows installation. Back up anything you need first.</p>
+  </div>
+</div>
+
+<!-- STEP 1 -->
+<div class="article">
+  <p class="section-label">// step by step</p>
+  <h2>The full walkthrough</h2>
+
+  <div class="step">
+    <div class="step-num">STEP 01</div>
+    <div class="step-body">
+      <h3>Install Ubuntu 24.04 LTS</h3>
+      <p>Download the Ubuntu 24.04 LTS ISO from <strong>ubuntu.com</strong>. Use a tool like <strong>Rufus</strong> (on another Windows machine) or <strong>Balena Etcher</strong> to create a bootable USB drive from the ISO.</p>
+      <p>Boot from the USB (usually F12 or F2 on startup to get to the boot menu — this varies by manufacturer). Select "Install Ubuntu" and follow the installer. Choose to erase the disk and install Ubuntu fresh. This replaces Windows entirely.</p>
+      <p>During installation, create a username and password. Make a note of both — you'll need them constantly.</p>
+      <div class="success-box">
+        <div class="note-label">After Installation</div>
+        <p>You should boot into a working Ubuntu 24.04 desktop. Connect to your Wi-Fi network before proceeding.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-num">STEP 02</div>
+    <div class="step-body">
+      <h3>Update the system</h3>
+      <p>Open a terminal (Ctrl+Alt+T) and run a full system update before installing anything else.</p>
+      <div class="code-block">
+        <div class="code-block-header"><span>terminal</span><span class="lang">bash</span></div>
+        <pre><code><span class="c-g">$</span> <span class="c-t">sudo apt update && sudo apt upgrade -y</span></code></pre>
+      </div>
+      <p>This will take a few minutes. Let it complete fully before moving on.</p>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-num">STEP 03</div>
+    <div class="step-body">
+      <h3>Install NVIDIA drivers</h3>
+      <p>Ubuntu can detect and recommend the right NVIDIA driver automatically. This is the safest approach — it picks the correct proprietary driver version for your card.</p>
+
+      <p><strong>First, check what Ubuntu recommends:</strong></p>
+      <div class="code-block">
+        <div class="code-block-header"><span>terminal</span><span class="lang">bash</span></div>
+        <pre><code><span class="c-g">$</span> <span class="c-t">ubuntu-drivers devices</span>
+<span class="c-y">== /sys/bus/pci/devices/0000:01:00.0 ==</span>
+<span class="c-b">vendor   : NVIDIA Corporation</span>
+<span class="c-b">model    : GP107M [GeForce GTX 1050 Ti Mobile]</span>
+<span class="c-b">driver   : nvidia-driver-535 - distro non-free recommended</span></code></pre>
+      </div>
+
+      <p><strong>Install the recommended driver:</strong></p>
+      <div class="code-block">
+        <div class="code-block-header"><span>terminal</span><span class="lang">bash</span></div>
+        <pre><code><span class="c-g">$</span> <span class="c-t">sudo ubuntu-drivers autoinstall</span>
+<span class="c-g">$</span> <span class="c-t">sudo reboot</span></code></pre>
+      </div>
+
+      <div class="note-box">
+        <div class="note-label">Reboot required</div>
+        <p>The driver won't be active until after a reboot. After restarting, open a terminal and continue from here.</p>
+      </div>
+
+      <p><strong>After rebooting, verify the driver is loaded:</strong></p>
+      <div class="code-block">
+        <div class="code-block-header"><span>terminal</span><span class="lang">bash</span></div>
+        <pre><code><span class="c-g">$</span> <span class="c-t">nvidia-smi</span>
+<span class="c-y">+-----------------------------------------------------------------------------+</span>
+<span class="c-y">| NVIDIA-SMI 535.xx    Driver Version: 535.xx    CUDA Version: 12.x          |</span>
+<span class="c-y">+-----------------------------------------------------------------------------+</span>
+<span class="c-b">| GeForce GTX 1050 Ti   ... 4096MiB  |</span>
+<span class="c-y">+-----------------------------------------------------------------------------+</span></code></pre>
+      </div>
+
+      <p>If <code style="font-family:var(--mono);font-size:0.8rem;color:var(--accent)">nvidia-smi</code> returns a table showing your GPU, driver version, and CUDA version — the driver is working. If you get "command not found" or an error, the driver installation didn't complete cleanly; try running <code style="font-family:var(--mono);font-size:0.8rem;color:var(--accent)">sudo apt install nvidia-driver-535</code> explicitly, then reboot again.</p>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-num">STEP 04</div>
+    <div class="step-body">
+      <h3>Install the NVIDIA Container Toolkit</h3>
+      <p>This is the bridge that lets Docker containers see and use your NVIDIA GPU. Without it, Ollama running inside Docker will fall back to CPU inference. This step is what makes the setup genuinely fast.</p>
+
+      <p><strong>Add the NVIDIA package repository:</strong></p>
+      <div class="code-block">
+        <div class="code-block-header"><span>terminal</span><span class="lang">bash</span></div>
+        <pre><code><span class="c-g">$</span> <span class="c-t">curl -fsSL https://nvidia.github.io/libnvidia-container/gpgkey \
+  | sudo gpg --dearmor -o /usr/share/keyrings/nvidia-container-toolkit-keyring.gpg</span>
+
+<span class="c-g">$</span> <span class="c-t">curl -s -L https://nvidia.github.io/libnvidia-container/stable/deb/nvidia-container-toolkit.list \
+  | sed 's#deb https://#deb [signed-by=/usr/share/keyrings/nvidia-container-toolkit-keyring.gpg] https://#g' \
+  | sudo tee /etc/apt/sources.list.d/nvidia-container-toolkit.list</span></code></pre>
+      </div>
+
+      <p><strong>Install the toolkit:</strong></p>
+      <div class="code-block">
+        <div class="code-block-header"><span>terminal</span><span class="lang">bash</span></div>
+        <pre><code><span class="c-g">$</span> <span class="c-t">sudo apt update</span>
+<span class="c-g">$</span> <span class="c-t">sudo apt install -y nvidia-container-toolkit</span></code></pre>
+      </div>
+
+      <p><strong>Configure Docker to use the NVIDIA runtime:</strong></p>
+      <div class="code-block">
+        <div class="code-block-header"><span>terminal</span><span class="lang">bash</span></div>
+        <pre><code><span class="c-g">$</span> <span class="c-t">sudo nvidia-ctk runtime configure --runtime=docker</span>
+<span class="c-g">$</span> <span class="c-t">sudo systemctl restart docker</span></code></pre>
+      </div>
+
+      <p><strong>Verify Docker can see the GPU:</strong></p>
+      <div class="code-block">
+        <div class="code-block-header"><span>terminal</span><span class="lang">bash</span></div>
+        <pre><code><span class="c-g">$</span> <span class="c-t">docker run --rm --gpus all nvidia/cuda:12.0-base-ubuntu22.04 nvidia-smi</span>
+<span class="c-y">+-----------------------------------------------------------------------------+</span>
+<span class="c-t">| GeForce GTX 1050 Ti ... CUDA 12.x  ✓                                       |</span>
+<span class="c-y">+-----------------------------------------------------------------------------+</span></code></pre>
+      </div>
+
+      <div class="success-box">
+        <div class="note-label">GPU access confirmed ✓</div>
+        <p>If <code style="font-family:var(--mono);font-size:0.8rem;color:#28c840">nvidia-smi</code> runs successfully inside the Docker container and shows your GTX 1050 Ti, the toolkit is wired up correctly. Ollama will use your GPU for inference automatically from this point.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-num">STEP 05</div>
+    <div class="step-body">
+      <h3>Install Docker</h3>
+      <p>Ubuntu's default repositories include Docker, but the version can be outdated. The cleanest approach is to install Docker CE (Community Edition) directly from Docker's official repository.</p>
+
+      <p><strong>First, install prerequisites:</strong></p>
+      <div class="code-block">
+        <div class="code-block-header"><span>terminal</span><span class="lang">bash</span></div>
+        <pre><code><span class="c-g">$</span> <span class="c-t">sudo apt install -y ca-certificates curl gnupg lsb-release</span></code></pre>
+      </div>
+
+      <p><strong>Add Docker's GPG key:</strong></p>
+      <div class="code-block">
+        <div class="code-block-header"><span>terminal</span><span class="lang">bash</span></div>
+        <pre><code><span class="c-g">$</span> <span class="c-t">sudo install -m 0755 -d /etc/apt/keyrings</span>
+<span class="c-g">$</span> <span class="c-t">curl -fsSL https://download.docker.com/linux/ubuntu/gpg \
+  | sudo gpg --dearmor -o /etc/apt/keyrings/docker.gpg</span>
+<span class="c-g">$</span> <span class="c-t">sudo chmod a+r /etc/apt/keyrings/docker.gpg</span></code></pre>
+      </div>
+
+      <p><strong>Add the Docker repository:</strong></p>
+      <div class="code-block">
+        <div class="code-block-header"><span>terminal</span><span class="lang">bash</span></div>
+        <pre><code><span class="c-g">$</span> <span class="c-t">echo \
+  "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.gpg] \
+  https://download.docker.com/linux/ubuntu \
+  $(lsb_release -cs) stable" \
+  | sudo tee /etc/apt/sources.list.d/docker.list > /dev/null</span></code></pre>
+      </div>
+
+      <p><strong>Install Docker:</strong></p>
+      <div class="code-block">
+        <div class="code-block-header"><span>terminal</span><span class="lang">bash</span></div>
+        <pre><code><span class="c-g">$</span> <span class="c-t">sudo apt update</span>
+<span class="c-g">$</span> <span class="c-t">sudo apt install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin</span></code></pre>
+      </div>
+
+      <p><strong>Add your user to the docker group</strong> (so you don't need sudo for every docker command):</p>
+      <div class="code-block">
+        <div class="code-block-header"><span>terminal</span><span class="lang">bash</span></div>
+        <pre><code><span class="c-g">$</span> <span class="c-t">sudo usermod -aG docker $USER</span>
+<span class="c-g">$</span> <span class="c-t">newgrp docker</span></code></pre>
+      </div>
+
+      <p><strong>Verify Docker is working:</strong></p>
+      <div class="code-block">
+        <div class="code-block-header"><span>terminal</span><span class="lang">bash</span></div>
+        <pre><code><span class="c-g">$</span> <span class="c-t">docker run hello-world</span>
+<span class="c-y">Hello from Docker!</span>
+<span class="c-y">This message shows that your installation appears to be working correctly.</span></code></pre>
+      </div>
+
+      <div class="success-box">
+        <div class="note-label">Docker is working ✓</div>
+        <p>If you see the "Hello from Docker!" message, you're good to proceed.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-num">STEP 06</div>
+    <div class="step-body">
+      <h3>Deploy Ollama via Docker — with GPU support</h3>
+      <p>Ollama is the layer that manages downloading, running, and interacting with LLMs. Running it inside Docker keeps everything contained and easy to update or remove. The <code style="font-family:var(--mono);font-size:0.8rem;color:var(--accent)">--gpus all</code> flag passes your GTX 1050 Ti through to the container for CUDA-accelerated inference.</p>
+
+      <p><strong>Pull and run the Ollama container:</strong></p>
+      <div class="code-block">
+        <div class="code-block-header"><span>terminal</span><span class="lang">bash</span></div>
+        <pre><code><span class="c-g">$</span> <span class="c-t">docker run -d \
+  --name ollama \
+  --gpus all \
+  -v ollama:/root/.ollama \
+  -p 11434:11434 \
+  --restart unless-stopped \
+  ollama/ollama</span></code></pre>
+      </div>
+
+      <p>Breaking this down:</p>
+      <p><code style="font-family:var(--mono);font-size:0.8rem;color:var(--accent)">-d</code> <span style="color:var(--muted)">— run in the background (detached)</span><br>
+      <code style="font-family:var(--mono);font-size:0.8rem;color:var(--accent)">--name ollama</code> <span style="color:var(--muted)">— give the container a name so we can reference it easily</span><br>
+      <code style="font-family:var(--mono);font-size:0.8rem;color:var(--accent)">--gpus all</code> <span style="color:var(--muted)">— pass all available NVIDIA GPUs into the container (requires the NVIDIA Container Toolkit from Step 04)</span><br>
+      <code style="font-family:var(--mono);font-size:0.8rem;color:var(--accent)">-v ollama:/root/.ollama</code> <span style="color:var(--muted)">— persist model files using a Docker volume (models survive container restarts)</span><br>
+      <code style="font-family:var(--mono);font-size:0.8rem;color:var(--accent)">-p 11434:11434</code> <span style="color:var(--muted)">— expose Ollama's API on port 11434</span><br>
+      <code style="font-family:var(--mono);font-size:0.8rem;color:var(--accent)">--restart unless-stopped</code> <span style="color:var(--muted)">— auto-restart on reboot</span></p>
+
+      <p><strong>Verify it's running and can see the GPU:</strong></p>
+      <div class="code-block">
+        <div class="code-block-header"><span>terminal</span><span class="lang">bash</span></div>
+        <pre><code><span class="c-g">$</span> <span class="c-t">docker ps</span>
+<span class="c-y">CONTAINER ID   IMAGE           STATUS          NAMES</span>
+<span class="c-b">a1b2c3d4e5f6   ollama/ollama   Up 2 minutes    ollama</span>
+
+<span class="c-g">$</span> <span class="c-t">docker exec -it ollama nvidia-smi</span>
+<span class="c-t">GeForce GTX 1050 Ti   ✓</span></code></pre>
+      </div>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-num">STEP 07</div>
+    <div class="step-body">
+      <h3>Pull your first model — Mistral 7B</h3>
+      <p>Now tell Ollama to download Mistral. Models are pulled on first request and stored in the Docker volume, so they persist across restarts.</p>
+      <div class="code-block">
+        <div class="code-block-header"><span>terminal</span><span class="lang">bash</span></div>
+        <pre><code><span class="c-g">$</span> <span class="c-t">docker exec -it ollama ollama pull mistral</span>
+<span class="c-y">pulling manifest</span>
+<span class="c-y">pulling 2af3b81862c6... ████████████████ 4.1 GB</span>
+<span class="c-t">success</span></code></pre>
+      </div>
+      <div class="warn-box">
+        <div class="note-label">Download size</div>
+        <p>Mistral 7B is approximately 4.1GB. This will take a while depending on your connection. Don't interrupt it.</p>
+      </div>
+
+      <p><strong>Test it immediately:</strong></p>
+      <div class="code-block">
+        <div class="code-block-header"><span>terminal</span><span class="lang">bash</span></div>
+        <pre><code><span class="c-g">$</span> <span class="c-t">docker exec -it ollama ollama run mistral</span>
+<span class="c-y">&gt;&gt;&gt; Send a message (/? for help)</span>
+<span class="c-b">&gt;</span> Hello! Can you confirm you're running locally?
+<span class="c-t">I'm running locally on your machine via Ollama. No internet connection
+required for inference — I'm entirely self-contained on your hardware.</span></code></pre>
+      </div>
+      <p>Press <strong>Ctrl+D</strong> or type <strong>/bye</strong> to exit the interactive session.</p>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-num">STEP 08</div>
+    <div class="step-body">
+      <h3>Pull Qwen2.5</h3>
+      <p>Qwen2.5 is a strong alternative — particularly good at reasoning and code tasks. Pull it the same way:</p>
+      <div class="code-block">
+        <div class="code-block-header"><span>terminal</span><span class="lang">bash</span></div>
+        <pre><code><span class="c-g">$</span> <span class="c-t">docker exec -it ollama ollama pull qwen2.5</span>
+<span class="c-y">pulling manifest</span>
+<span class="c-y">pulling 8b5... ████████████████ 4.7 GB</span>
+<span class="c-t">success</span></code></pre>
+      </div>
+      <div class="code-block">
+        <div class="code-block-header"><span>terminal</span><span class="lang">bash</span></div>
+        <pre><code><span class="c-g">$</span> <span class="c-t">docker exec -it ollama ollama run qwen2.5</span></code></pre>
+      </div>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-num">STEP 09</div>
+    <div class="step-body">
+      <h3>Check what's installed and manage models</h3>
+      <div class="code-block">
+        <div class="code-block-header"><span>terminal</span><span class="lang">bash</span></div>
+        <pre><code><span class="c-g">$</span> <span class="c-t">docker exec -it ollama ollama list</span>
+<span class="c-y">NAME              ID              SIZE    MODIFIED</span>
+<span class="c-b">mistral:latest    2ae6f6dd7a3d    4.1 GB  2 minutes ago</span>
+<span class="c-b">qwen2.5:latest    845dbda0ea48    4.7 GB  1 minute ago</span></code></pre>
+      </div>
+      <p>To remove a model you don't want (to free up disk space):</p>
+      <div class="code-block">
+        <div class="code-block-header"><span>terminal</span><span class="lang">bash</span></div>
+        <pre><code><span class="c-g">$</span> <span class="c-t">docker exec -it ollama ollama rm mistral</span></code></pre>
+      </div>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-num">STEP 10</div>
+    <div class="step-body">
+      <h3>Use the REST API (optional — for integrations)</h3>
+      <p>Ollama exposes a simple HTTP API on port 11434. You can call it from any other application on your machine — or from another machine on your local network if you open the port.</p>
+      <div class="code-block">
+        <div class="code-block-header"><span>terminal</span><span class="lang">bash</span></div>
+        <pre><code><span class="c-g">$</span> <span class="c-t">curl http://localhost:11434/api/generate -d '{</span>
+  <span class="c-y">"model": "mistral",</span>
+  <span class="c-y">"prompt": "What is Docker in one sentence?",</span>
+  <span class="c-y">"stream": false</span>
+<span class="c-t">}'</span></code></pre>
+      </div>
+      <p>This returns a JSON response with the model's reply. Useful if you want to build tools that talk to your local models.</p>
+    </div>
+  </div>
+</div>
+
+<!-- MODELS -->
+<div class="article">
+  <p class="section-label">// the models</p>
+  <h2>What's running and why</h2>
+  <div class="model-grid">
+    <div class="model-card">
+      <div class="model-name">Mistral 7B</div>
+      <div class="model-size">~4.1GB download</div>
+      <p class="model-desc">Excellent general-purpose model. Strong at conversation, summarisation, coding help, and writing. A great first choice for local deployment — fast enough on CPU for practical use.</p>
+    </div>
+    <div class="model-card">
+      <div class="model-name">Qwen2.5 7B</div>
+      <div class="model-size">~4.7GB download</div>
+      <p class="model-desc">Alibaba's model. Particularly strong at reasoning tasks, code generation, and structured outputs. Worth running alongside Mistral for comparison — different strengths.</p>
+    </div>
+  </div>
+  <p>Both run with CUDA acceleration via the GTX 1050 Ti. Response speed is comfortably practical — fast enough for real daily use across writing, coding, and reasoning tasks.</p>
+</div>
+
+<!-- WHAT IT PROVES -->
+<div class="article">
+  <p class="section-label">// what this demonstrates</p>
+  <h2>Why this matters</h2>
+  <p>
+    The point isn't just that it works — it's what it represents. <strong>You don't need a subscription, an API key, or cloud infrastructure to run capable AI models.</strong> A gaming laptop that's a few years old, an afternoon, and some terminal commands is enough.
+  </p>
+  <p>
+    The GTX 1050 Ti is not a cutting-edge GPU — it's a mobile card from 2017 with 4GB of VRAM. Running 7B parameter models on it via CUDA is genuinely fast enough for practical use: conversational responses, code assistance, summarisation, and more. The combination of 32GB system RAM and GPU acceleration means the models stay loaded and respond without constant reloading.
+  </p>
+  <p>
+    For privacy, this means your prompts and responses never leave your machine. For cost, it means zero ongoing charges for inference. For understanding, it means you get a real sense of how these systems are deployed, not just consumed as a black-box service.
+  </p>
+  <p>
+    As a next step, a lightweight web UI like <strong>Open WebUI</strong> can be deployed as another Docker container to give you a full chat interface that connects directly to your local Ollama instance — making it feel very close to using a cloud product, running entirely on your own hardware.
+  </p>
+</div>
+
+<div class="nav-between">
+  <a href="work-rag.html" class="btn btn-ghost">← Newer: Personal AI Dev Assistant</a>
+  <a href="work-wysedsp.html" class="btn btn-ghost">Older: WyseDSP Plugin Suite →</a>
+</div>
+
+<footer>
+  <div class="footer-logo">cyber-wyse.com</div>
+  <div class="footer-note">// building in the open — AI-assisted, human-driven</div>
+</footer>
+
+</body>
+</html>

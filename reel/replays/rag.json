@@ -1,0 +1,83 @@
+{
+"title": "eamon@ai-rig: ~",
+"badge": "replayed from the build log",
+"steps": [
+{
+"cmd": "sudo systemctl edit ollama"
+},
+{
+"file": "override.conf",
+"lines": [
+"[Service]",
+"Environment=\"OLLAMA_HOST=0.0.0.0\""
+],
+"kind": "ini",
+"ms": 45
+},
+{
+"cmd": "sudo systemctl daemon-reload"
+},
+{
+"cmd": "sudo systemctl restart ollama"
+},
+{
+"comment": "# Verify it's listening on 0.0.0.0, not 127.0.0.1"
+},
+{
+"cmd": "ss -tlnp | grep 11434"
+},
+{
+"out": [
+"LISTEN  0.0.0.0:11434"
+],
+"ms": 40,
+"after": 350
+},
+{
+"cmd": "ollama pull deepseek-coder"
+},
+{
+"out": [
+"pulling manifest",
+"pulling \u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588 3.8 GB",
+"success"
+],
+"ms": 40,
+"after": 350
+},
+{
+"file": "system prompt \u00b7 WyseDSP Coder",
+"lines": [
+"You are an expert JUCE/C++ audio plugin development assistant",
+"for the WyseDSP plugin suite. You have access to documentation",
+"covering GREC Amp, GREC Mini, Bass Amp, and Drummer plugins,",
+"plus the full project source code. Always reference the provided",
+"documentation and code when answering questions. When helping",
+"with code, follow JUCE best practices and the conventions already",
+"established in the codebase."
+],
+"kind": "txt",
+"ms": 40
+},
+{
+"comment": "# questions asked of the indexed codebase"
+},
+{
+"out": [
+"What classes or files relate to compression in the codebase?",
+"What member variables does WyseDSPGRECAudioProcessor use?",
+"What parameters does the compressor expose?"
+],
+"ms": 120,
+"after": 400
+},
+{
+"img": "term/rag-img0.png",
+"cap": "Open WebUI \u00b7 WyseDSP Coder answering from the Drummer manual",
+"ms": 6500,
+"zoom": 1.12,
+"dx": -2,
+"dy": -2
+}
+]
+}

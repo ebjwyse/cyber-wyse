@@ -1,0 +1,75 @@
+{
+"title": "eamon@ai-rig: ~/ai-stack",
+"badge": "replayed from the build log",
+"steps": [
+{
+"file": "Caddyfile",
+"lines": [
+"# local TLS via an internal CA \u2014 trust it once with `caddy trust`",
+"ai.local {",
+"    tls internal",
+"",
+"    # security headers applied to every response",
+"    header {",
+"        Strict-Transport-Security \"max-age=31536000; includeSubDomains\"",
+"        X-Content-Type-Options    \"nosniff\"",
+"        X-Frame-Options           \"DENY\"",
+"        Referrer-Policy           \"no-referrer\"",
+"        Content-Security-Policy   \"default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'\"",
+"        -Server",
+"    }",
+"",
+"\u2026"
+],
+"kind": "txt",
+"ms": 35
+},
+{
+"file": "docker-compose.yml \u00b7 networks",
+"lines": [
+"networks:",
+"  frontend:            # only Caddy sits here, faces the host",
+"    driver: bridge",
+"  backend:             # app services talk to each other here only",
+"    driver: bridge",
+"    internal: true   # no route to the outside world"
+],
+"kind": "yaml",
+"ms": 45
+},
+{
+"cmd": "docker exec crowdsec cscli metrics"
+},
+{
+"cmd": "docker exec crowdsec cscli decisions list   # active bans"
+},
+{
+"cmd": "docker exec crowdsec cscli alerts list       # what's been seen"
+},
+{
+"cmd": "docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \\\n    aquasec/trivy:latest image \\\n    --severity HIGH,CRITICAL \\\n    open-webui/open-webui:latest",
+"cps": 70
+},
+{
+"cmd": "sudo ufw default deny incoming"
+},
+{
+"cmd": "sudo ufw default allow outgoing"
+},
+{
+"cmd": "sudo ufw allow 443/tcp          # the Caddy front door, nothing else"
+},
+{
+"cmd": "sudo ufw allow from 192.168.1.0/24 to any port 22  # SSH, LAN only"
+},
+{
+"cmd": "sudo ufw enable"
+},
+{
+"cmd": "sudo ufw status verbose"
+},
+{
+"wait": 400
+}
+]
+}

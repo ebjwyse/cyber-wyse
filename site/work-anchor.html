@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Anchor — the Plan Is the Source of Truth — cyber-wyse</title>
+<meta name="description" content="Anchor is a project management tool where the schedule, budget, risk read, board and every client message are drawn from one live plan. AI drafts, a person signs off. In testing.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Syne:wght@400;700;800&family=DM+Sans:wght@300;400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0c; --bg2: #101014; --bg3: #16161c;
+    --border: #2a2a38; --accent: #00e5b4; --accent2: #7b61ff; --accent3: #ff4d6d; --gold: #d4af37;
+    --text: #e8e8f0; --muted: #7070a0;
+    --mono: 'Share Tech Mono', monospace;
+    --display: 'Syne', sans-serif;
+    --body: 'DM Sans', sans-serif;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body { background: var(--bg); color: var(--text); font-family: var(--body); font-weight: 300; line-height: 1.7; overflow-x: hidden; }
+  body::before { content: ''; position: fixed; inset: 0; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E"); pointer-events: none; z-index: 9999; opacity: 0.4; }
+
+  nav { position: fixed; top: 0; left: 0; right: 0; z-index: 100; display: flex; align-items: center; justify-content: space-between; padding: 1.25rem 3rem; background: rgba(10,10,12,0.85); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); }
+  .nav-logo { font-family: var(--mono); font-size: 1.05rem; color: var(--accent); text-decoration: none; letter-spacing: 0.05em; }
+  .nav-logo span { color: var(--muted); }
+  .nav-links { display: flex; gap: 2.5rem; list-style: none; }
+  .nav-links a { font-family: var(--mono); font-size: 0.78rem; color: var(--muted); text-decoration: none; letter-spacing: 0.12em; text-transform: uppercase; transition: color 0.2s; }
+  .nav-links a:hover, .nav-links a.active { color: var(--accent); }
+
+  .page-hero { padding: 10rem 3rem 5rem; border-bottom: 1px solid var(--border); position: relative; }
+  .page-hero-bg { position: absolute; inset: 0; pointer-events: none; background-image: linear-gradient(rgba(0,229,180,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(0,229,180,0.03) 1px, transparent 1px); background-size: 60px 60px; mask-image: radial-gradient(ellipse 80% 100% at 20% 50%, black, transparent); }
+  .back-link { font-family: var(--mono); font-size: 0.7rem; color: var(--muted); text-decoration: none; letter-spacing: 0.12em; text-transform: uppercase; display: inline-flex; align-items: center; gap: 0.5rem; margin-bottom: 2rem; transition: color 0.2s; position: relative; }
+  .back-link:hover { color: var(--accent); }
+  .page-label { font-family: var(--mono); font-size: 0.7rem; color: var(--accent); letter-spacing: 0.25em; text-transform: uppercase; margin-bottom: 1rem; }
+  .page-title { font-family: var(--display); font-size: clamp(2.5rem, 6vw, 5rem); font-weight: 800; letter-spacing: -0.02em; line-height: 1.0; }
+  .page-meta { display: flex; gap: 2rem; margin-top: 2rem; flex-wrap: wrap; }
+  .meta-item { font-family: var(--mono); font-size: 0.7rem; }
+  .meta-label { color: var(--muted); display: block; letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.25rem; }
+  .meta-value { color: var(--accent); }
+  .meta-value.gold { color: var(--gold); }
+
+  .article { max-width: 800px; margin: 0 auto; padding: 5rem 3rem; }
+  .article + .article { border-top: 1px solid var(--border); }
+  .article[id] { scroll-margin-top: 4rem; }
+
+  h2 { font-family: var(--display); font-size: 1.7rem; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 1.25rem; }
+  h3 { font-family: var(--display); font-size: 1.15rem; font-weight: 700; margin-bottom: 0.75rem; margin-top: 2rem; }
+  p { color: var(--muted); margin-bottom: 1.25rem; font-size: 1rem; }
+  p strong { color: var(--text); font-weight: 400; }
+  a.inline { color: var(--accent); text-decoration: none; border-bottom: 1px solid rgba(0,229,180,0.3); }
+  a.inline:hover { border-bottom-color: var(--accent); }
+  .section-label { font-family: var(--mono); font-size: 0.7rem; color: var(--accent); letter-spacing: 0.2em; text-transform: uppercase; margin-bottom: 0.75rem; }
+  .ic { font-family: var(--mono); font-size: 0.8rem; color: var(--accent); }
+  .ic.gold { color: var(--gold); }
+
+  .step { display: grid; grid-template-columns: auto 1fr; gap: 2rem; margin-bottom: 1.75rem; }
+  .step-num { font-family: var(--mono); font-size: 0.7rem; color: var(--accent); padding-top: 0.3rem; letter-spacing: 0.1em; white-space: nowrap; }
+  .step-body h3 { margin-top: 0; }
+  .step-body p { margin-bottom: 0; }
+
+  .code-block { background: #0d0d0d; border: 1px solid #222; border-radius: 4px; overflow: hidden; margin: 1.25rem 0; }
+  .code-block-header { background: #1a1a1a; padding: 0.5rem 1rem; font-family: var(--mono); font-size: 0.6rem; color: #555; border-bottom: 1px solid #222; display: flex; justify-content: space-between; align-items: center; }
+  .code-block-header .lang { color: var(--accent); }
+  pre { padding: 1.25rem; overflow-x: auto; }
+  code { font-family: var(--mono); font-size: 0.78rem; line-height: 2; color: #ccc; display: block; }
+  .c-g { color: #28c840; } .c-y { color: #febc2e; } .c-t { color: var(--accent); }
+  .c-b { color: #5b9cf6; } .c-m { color: var(--muted); } .c-r { color: var(--accent3); } .c-gold { color: var(--gold); }
+
+  .note-box { background: var(--bg2); border-left: 3px solid var(--accent); padding: 1.25rem 1.5rem; margin: 1.5rem 0; }
+  .note-box .note-label { font-family: var(--mono); font-size: 0.65rem; color: var(--accent); letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.5rem; }
+  .note-box p { margin: 0; font-size: 0.9rem; }
+  .warn-box { background: var(--bg2); border-left: 3px solid var(--gold); padding: 1.25rem 1.5rem; margin: 1.5rem 0; }
+  .warn-box .note-label { font-family: var(--mono); font-size: 0.65rem; color: var(--gold); letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.5rem; }
+  .warn-box p { margin: 0; font-size: 0.9rem; }
+
+  .btn { font-family: var(--mono); font-size: 0.78rem; letter-spacing: 0.12em; text-transform: uppercase; padding: 0.85rem 2rem; text-decoration: none; border: 1px solid; transition: all 0.2s; white-space: nowrap; display: inline-block; }
+  .btn-ghost { background: transparent; border-color: var(--border); color: var(--muted); }
+  .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+
+  .feature-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1px; background: var(--border); border: 1px solid var(--border); margin: 1.5rem 0; }
+  .feature-grid.three { grid-template-columns: repeat(3, 1fr); }
+  .feature { background: var(--bg2); padding: 1.5rem; }
+  .feature-name { font-family: var(--mono); font-size: 0.85rem; color: var(--accent); margin-bottom: 0.5rem; }
+  .feature-name.gold { color: var(--gold); } .feature-name.red { color: var(--accent3); }
+  .feature p { font-size: 0.88rem; margin: 0; }
+
+  .hw-spec { background: var(--bg2); border: 1px solid var(--border); padding: 1.5rem; margin: 1.5rem 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; }
+  .hw-item .hw-label { font-family: var(--mono); font-size: 0.65rem; color: var(--muted); letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.25rem; }
+  .hw-item .hw-value { font-family: var(--mono); font-size: 0.85rem; color: var(--text); }
+
+  /* section jump bar */
+  .tab-bar { display: flex; flex-wrap: wrap; gap: 1px; background: var(--border); border: 1px solid var(--border); margin-top: 2rem; }
+  .tab-bar a { flex: 1 1 auto; background: var(--bg2); font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); text-decoration: none; padding: 0.8rem 1rem; text-align: center; transition: color 0.2s; white-space: nowrap; }
+  .tab-bar a:hover { color: var(--accent); }
+  .tab-bar a span { color: var(--gold); margin-right: 0.5rem; }
+
+  /* screenshots */
+  .shots { display: grid; gap: 1.25rem; margin: 1.75rem 0 0; }
+  .shots.two { grid-template-columns: repeat(2, 1fr); }
+  .shots.three { grid-template-columns: repeat(3, 1fr); }
+  figure { margin: 0; }
+  .shot { display: block; width: 100%; padding: 0; border: 1px solid var(--border); background: var(--bg2); cursor: zoom-in; transition: border-color 0.2s; overflow: hidden; border-radius: 4px; }
+  .shot:hover, .shot:focus-visible { border-color: var(--accent); outline: none; }
+  .shot img { display: block; width: 100%; height: auto; }
+  figcaption { font-family: var(--mono); font-size: 0.68rem; color: var(--muted); letter-spacing: 0.06em; margin-top: 0.6rem; line-height: 1.6; }
+  figcaption b { color: var(--text); font-weight: 400; }
+
+  .lb { position: fixed; inset: 0; background: rgba(5,5,7,0.95); display: none; flex-direction: column; align-items: center; justify-content: center; z-index: 10000; padding: 1.5rem; cursor: zoom-out; }
+  .lb.open { display: flex; }
+  .lb img { max-width: 100%; max-height: calc(100vh - 110px); border: 1px solid var(--border); }
+  .lb .cap { font-family: var(--mono); font-size: 0.78rem; color: var(--text); margin-top: 0.9rem; text-align: center; }
+  .lb .hint { font-family: var(--mono); font-size: 0.62rem; color: var(--muted); margin-top: 0.4rem; letter-spacing: 0.15em; }
+
+  .nav-between { display: flex; justify-content: space-between; padding: 3rem; border-top: 1px solid var(--border); gap: 1rem; flex-wrap: wrap; }
+  footer { border-top: 1px solid var(--border); padding: 2.5rem 3rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; }
+  .footer-logo { font-family: var(--mono); font-size: 0.85rem; color: var(--accent); }
+  .footer-note { font-family: var(--mono); font-size: 0.65rem; color: var(--muted); letter-spacing: 0.1em; }
+
+  @media (max-width: 900px) {
+    nav { padding: 1rem 1.5rem; }
+    .page-hero { padding: 8rem 1.5rem 3rem; }
+    .article { padding: 3rem 1.5rem; }
+    .hw-spec, .feature-grid, .feature-grid.three, .shots.two, .shots.three { grid-template-columns: 1fr; }
+    footer { padding: 2rem 1.5rem; }
+  }
+  @media (max-width: 600px) { .nav-links { display: none; } .step { grid-template-columns: 1fr; gap: 0.5rem; } }
+</style>
+</head>
+<body>
+
+<nav>
+  <a href="index.html" class="nav-logo">cyber<span>-</span>wyse</a>
+  <ul class="nav-links">
+    <li><a href="index.html">Home</a></li>
+    <li><a href="about.html">About</a></li>
+    <li><a href="work.html" class="active">Work</a></li>
+    <li><a href="tools.html">Tools</a></li>
+    <li><a href="credentials.html">Credentials</a></li>
+  </ul>
+</nav>
+
+<div class="page-hero">
+  <div class="page-hero-bg"></div>
+  <a href="work.html" class="back-link">← Back to Work</a>
+  <p class="page-label">// 26 / PROJECT MANAGEMENT &nbsp;·&nbsp; 10 Nov 2026</p>
+  <h1 class="page-title">Anchor — the Plan Is<br>the Source of Truth</h1>
+  <div class="page-meta">
+    <div class="meta-item"><span class="meta-label">Type</span><span class="meta-value">Web app · project management</span></div>
+    <div class="meta-item"><span class="meta-label">Stack</span><span class="meta-value">Single HTML file · React</span></div>
+    <div class="meta-item"><span class="meta-label">AI</span><span class="meta-value">Drafts · a person signs off</span></div>
+    <div class="meta-item"><span class="meta-label">Status</span><span class="meta-value gold">In testing · no public link yet</span></div>
+  </div>
+</div>
+
+<div class="article">
+  <p class="section-label">// the idea</p>
+  <h2>Most of a producer's week is translation.</h2>
+  <p>
+    The plan says one thing. The client needs to hear it one way, the executive another, the dev team a third. The status report is a rewrite of the schedule. The risk register is a rewrite of what everyone already suspects. <strong>Each rewrite is a chance for the story and the plan to drift apart.</strong>
+  </p>
+  <p>
+    <strong>Anchor keeps a single plan and derives everything else from it.</strong> Each project carries its own context: brief, team, rates, phase. Change a task and the finish date, the burn-down, the allocation heatmap, the risk list and the next status update all move together.
+  </p>
+
+  <figure class="shots">
+    <button class="shot" data-cap="Board — 22 tasks across To Do, In Progress, Blocked and Done">
+      <img src="img/anchor/anchor-board.png" alt="Anchor board view showing task cards in To Do, In Progress, Blocked and Done columns" width="963" height="826">
+    </button>
+    <figcaption><b>The board.</b> Every card comes from the plan. Click any screenshot to enlarge.</figcaption>
+  </figure>
+
+  <div class="feature-grid three">
+    <div class="feature"><div class="feature-name">AI drafts</div><p>Briefs, schedules, budgets, risk registers, status digests and replies are drafted from the project's own context. Drafts are marked in teal and labelled for review.</p></div>
+    <div class="feature"><div class="feature-name gold">A person decides</div><p>A draft joins the project when someone accepts it. Acceptance and sign-off are marked in gold, so it is clear which words a human stood behind.</p></div>
+    <div class="feature"><div class="feature-name red">Assumptions stay visible</div><p>Where the brief is silent, the draft says so. Guesses are tagged <span class="ic gold">[ASSUMED]</span>, logged, and counted as risk until confirmed.</p></div>
+  </div>
+
+  <div class="tab-bar">
+    <a href="#scope"><span>01</span>Scope</a>
+    <a href="#plan"><span>02</span>Plan</a>
+    <a href="#board"><span>03</span>Board</a>
+    <a href="#respond"><span>04</span>Respond</a>
+    <a href="#updates"><span>05</span>Updates</a>
+    <a href="#artefacts"><span>06</span>Artefacts</a>
+  </div>
+</div>
+
+<div class="article" id="scope">
+  <p class="section-label">// 01 · scope, brief and context</p>
+  <h2>Context that feeds every draft</h2>
+  <p>
+    Each project starts with its phase (Intake through to Hypercare), a brief and working notes: who the stakeholders are, which dates are immovable, where the unknowns sit. That context is passed to everything Anchor drafts later, which is why a reply written in week eight still knows who the sponsor is.
+  </p>
+  <div class="step"><div class="step-num">A</div><div class="step-body"><h3>Briefs as reusable documents</h3><p>Upload, paste, or generate one from notes. Accepts .txt, .md, .docx and text-based PDF. A client brief becomes a creative brief in one step, with PDF and Word export.</p></div></div>
+  <div class="step"><div class="step-num">B</div><div class="step-body"><h3>Named team</h3><p>People are given roles, then assigned to tasks, so load is tracked per person and not just per discipline.</p></div></div>
+  <div class="step"><div class="step-num">C</div><div class="step-body"><h3>Rate card</h3><p>Day rate and hours per day for each role, in dollars, pounds or euros. The card belongs to the project; it can be imported, or saved as the default for future projects. The budget is calculated from it.</p></div></div>
+  <div class="shots three">
+    <figure>
+      <button class="shot" data-cap="Projects — each project carries its own context">
+        <img loading="lazy" src="img/anchor/anchor-projects.png" alt="Projects screen with a project card for the example build" width="710" height="265">
+      </button>
+      <figcaption><b>Projects.</b> One card per project.</figcaption>
+    </figure>
+    <figure>
+      <button class="shot" data-cap="Scope — phase, brief, notes and the brief library">
+        <img loading="lazy" src="img/anchor/anchor-scope-context.png" alt="Project context panel with phase, brief, notes and an uploaded client brief" width="957" height="825">
+      </button>
+      <figcaption><b>Project context.</b> Phase, brief, notes, briefs.</figcaption>
+    </figure>
+    <figure>
+      <button class="shot" data-cap="Scope — named team and rate card">
+        <img loading="lazy" src="img/anchor/anchor-scope-team-rates.png" alt="Team list with roles and a rate card table of day rates" width="959" height="832">
+      </button>
+      <figcaption><b>Team and rate card.</b></figcaption>
+    </figure>
+  </div>
+</div>
+
+<div class="article" id="plan">
+  <p class="section-label">// 02 · plan</p>
+  <h2>A schedule that tells you where it will break</h2>
+  <p>
+    The plan is versioned. It opens on a baseline with its finish date and milestone status, followed by the Gantt: <strong>gold bars are the critical path</strong>, teal bars are everything else, and a dot marks any task the risk read has flagged.
+  </p>
+  <p>
+    Below the schedule is the part a static Gantt never gives you: a <strong>predictive risk read</strong>. Each task is scored on plain, checkable reasons, such as being on the critical path, depending on something unconfirmed, or belonging to someone who is over-allocated that week.
+  </p>
+  <div class="code-block">
+    <div class="code-block-header"><span>predictive risk</span><span class="lang">what's most exposed right now</span></div>
+    <pre><code><span class="c-r">HIGH  </span>  Chat backend &amp; session service
+        on the critical path — any slip moves the finish date
+        Devin Park is over-allocated (320%) in W50
+<span class="c-gold">MEDIUM</span>  Discovery review &amp; sign-off
+        on the critical path — any slip moves the finish date
+        depends on "Content model &amp; migration audit [ASSUMED scope]", which is unconfirmed
+
+<span class="c-m">totals</span>  <span class="c-r">4 high</span> · <span class="c-gold">14 medium</span> · 2 low</code></pre>
+  </div>
+  <div class="feature-grid">
+    <div class="feature"><div class="feature-name">Scenario sandbox</div><p>Try a change without committing it: scale a task's effort, add a resource, drop a task, shift the start, or scale everything.</p></div>
+    <div class="feature"><div class="feature-name">Burn-down</div><p>Effort-days and budget remaining, each plotted against the ideal line.</p></div>
+    <div class="feature"><div class="feature-name">Resourcing and budget</div><p>Hours, days, rate and cost by role, totalled. Below it, a weekly heatmap per person: each cell is a percentage of a five-day week, and anything over 100% turns red.</p></div>
+    <div class="feature"><div class="feature-name">Record a change</div><p>Log a slipped or cut task and re-plan. That creates a new version, so the baseline is never overwritten.</p></div>
+  </div>
+  <p>The schedule, the budget and a full project pack export as CSV, PDF or Word.</p>
+  <figure class="shots">
+    <button class="shot" data-cap="Plan — baseline, milestones and Gantt schedule">
+      <img loading="lazy" src="img/anchor/anchor-plan-schedule.png" alt="Plan view with baseline finish date, milestones and a Gantt chart" width="979" height="833">
+    </button>
+    <figcaption><b>Current plan and schedule.</b> Baseline, milestones and the Gantt.</figcaption>
+  </figure>
+  <div class="shots three">
+    <figure>
+      <button class="shot" data-cap="Plan — predictive risk: what's most exposed right now">
+        <img loading="lazy" src="img/anchor/anchor-plan-risk.png" alt="Predictive risk list with high and medium risk tasks and the reasons for each" width="958" height="832">
+      </button>
+      <figcaption><b>Predictive risk.</b> Ranked, with reasons.</figcaption>
+    </figure>
+    <figure>
+      <button class="shot" data-cap="Plan — scenario sandbox, burn-down and resourcing">
+        <img loading="lazy" src="img/anchor/anchor-plan-burndown.png" alt="Scenario sandbox, effort and budget burn-down charts and a resourcing table" width="968" height="807">
+      </button>
+      <figcaption><b>Sandbox and burn-down.</b></figcaption>
+    </figure>
+    <figure>
+      <button class="shot" data-cap="Plan — weekly allocation, export and re-plan">
+        <img loading="lazy" src="img/anchor/anchor-plan-allocation-export.png" alt="Weekly allocation heatmap with over-allocated cells in red, export options and a record-a-change control" width="984" height="730">
+      </button>
+      <figcaption><b>Allocation, export, re-plan.</b></figcaption>
+    </figure>
+  </div>
+</div>
+
+<div class="article" id="board">
+  <p class="section-label">// 03 · board</p>
+  <h2>The same tasks, as work in motion</h2>
+  <p>
+    The board is a second view of the same plan. Cards sit in To Do, In Progress, Blocked and Done, carrying task type, phase, owner and a critical-path marker. Filter by type or by person.
+  </p>
+  <p>
+    <strong>Done is not the same as signed off.</strong> Finished work can carry an explicit sign-off, and the header counts the two separately. <strong>Blocked is a column</strong>, so a blocker is visible to everyone instead of sitting in someone's inbox.
+  </p>
+  <figure class="shots">
+    <button class="shot" data-cap="Board — status of 22 tasks, with sign-off and blocked counts">
+      <img loading="lazy" src="img/anchor/anchor-board.png" alt="Board with four status columns and sign-off buttons on completed cards" width="963" height="826">
+    </button>
+    <figcaption><b>Board.</b> Gold marks critical-path cards and human sign-off.</figcaption>
+  </figure>
+</div>
+
+<div class="article" id="respond">
+  <p class="section-label">// 04 · respond</p>
+  <h2>Something went wrong. Now what do you say?</h2>
+  <p>
+    Describe a situation, risk or blocker in a sentence or two and choose who needs to hear about it: client, stakeholder, executive, dev team, QA, design or strategy. Each audience has its own register. For a client that means external, warm and confident, with one clear ask.
+  </p>
+  <p>
+    Anchor first gives you <strong>the read</strong>: what the situation means for this project, a short list of options with the trade-off of each, and a recommended play. Then it drafts the message.
+  </p>
+  <div class="step"><div class="step-num">A</div><div class="step-body"><h3>Options before words</h3><p>You see the choices and what each one costs before any message is written.</p></div></div>
+  <div class="step"><div class="step-num">B</div><div class="step-body"><h3>One situation, different messages</h3><p>The client hears the ask and the deadline. The designer hears what to hold and what to keep moving.</p></div></div>
+  <div class="step"><div class="step-num">C</div><div class="step-body"><h3>It doesn't invent facts</h3><p>Missing names and dates are left as marked placeholders for you to fill in.</p></div></div>
+  <div class="step"><div class="step-num">D</div><div class="step-body"><h3>It shows its sources</h3><p>Each read lists the project context and briefs that informed it, and draws on earlier, similar situations as precedents. Then copy, redraft or accept.</p></div></div>
+  <div class="shots two">
+    <figure>
+      <button class="shot" data-cap="Respond — the read: situation, options and trade-offs">
+        <img loading="lazy" src="img/anchor/anchor-respond-read.png" alt="Respond view with a described situation, audience selector and a list of options with trade-offs" width="958" height="834">
+      </button>
+      <figcaption><b>The read.</b> Options, each with its trade-off.</figcaption>
+    </figure>
+    <figure>
+      <button class="shot" data-cap="Respond — recommended play and client draft">
+        <img loading="lazy" src="img/anchor/anchor-respond-draft-client.png" alt="Recommended play followed by a drafted client message with copy, redraft and accept buttons" width="967" height="770">
+      </button>
+      <figcaption><b>Client draft.</b> Recommended play, then the message.</figcaption>
+    </figure>
+    <figure>
+      <button class="shot" data-cap="Respond — the same situation drafted for a stakeholder">
+        <img loading="lazy" src="img/anchor/anchor-respond-draft-stakeholder.png" alt="The same situation drafted for a stakeholder audience" width="975" height="692">
+      </button>
+      <figcaption><b>Stakeholder draft.</b> Same facts, more direct.</figcaption>
+    </figure>
+    <figure>
+      <button class="shot" data-cap="Respond — the same situation drafted for the design team">
+        <img loading="lazy" src="img/anchor/anchor-respond-draft-design.png" alt="The same situation drafted as an internal note to the designer" width="956" height="811">
+      </button>
+      <figcaption><b>Design draft.</b> Internal, practical, specific.</figcaption>
+    </figure>
+  </div>
+</div>
+
+<div class="article" id="updates">
+  <p class="section-label">// 05 · updates</p>
+  <h2>Status reports written from the plan</h2>
+  <p>
+    The <strong>status digest</strong> turns the live plan into an update for a chosen audience: what is progressing, what is at risk, and the one thing you need from the reader. It reads from the current schedule and risk read, so it can't describe a project healthier than the one on the Plan tab.
+  </p>
+  <p>
+    <strong>Meeting notes → plan</strong> runs the other way. Paste notes from a call and Anchor reads them against the current plan and pulls out what changes: tasks to add, drop or re-estimate, plus new risks and the decisions captured.
+  </p>
+  <div class="shots two">
+    <figure>
+      <button class="shot" data-cap="Updates — client status digest generated from the live plan">
+        <img loading="lazy" src="img/anchor/anchor-updates-digest.png" alt="Updates view showing a drafted client status digest with progress, risk and an ask" width="963" height="799">
+      </button>
+      <figcaption><b>Status digest.</b> Progress, risk, one ask.</figcaption>
+    </figure>
+    <figure>
+      <button class="shot" data-cap="Updates — meeting notes to plan">
+        <img loading="lazy" src="img/anchor/anchor-updates-meeting-notes.png" alt="Meeting notes to plan mode with a box for pasting call notes" width="610" height="340">
+      </button>
+      <figcaption><b>Meeting notes → plan.</b> Notes in, changes out.</figcaption>
+    </figure>
+  </div>
+</div>
+
+<div class="article" id="artefacts">
+  <p class="section-label">// 06 · artefacts</p>
+  <h2>The documents a project needs, in order</h2>
+  <p>Four artefacts, each built from the one before it, so the chain from brief to risk stays intact:</p>
+  <div class="code-block">
+    <div class="code-block-header"><span>artefacts</span><span class="lang">each feeds the next</span></div>
+    <pre><code><span class="c-t">brief</span>    <span class="c-gold">→</span> work breakdown   <span class="c-m">phase / deliverable / task</span>
+<span class="c-t">tasks</span>    <span class="c-gold">→</span> schedule         <span class="c-m">dated plan + Mermaid Gantt</span>
+<span class="c-t">schedule</span> <span class="c-gold">→</span> budget           <span class="c-m">costed estimate + scenarios</span>
+<span class="c-t">plan</span>     <span class="c-gold">→</span> risk register    <span class="c-m">scored risks + mitigations</span></code></pre>
+  </div>
+  <p>
+    A drafted schedule opens with its <strong>assumptions log</strong>. If the brief never gave a start date, the draft says so and flags the one it chose. Accept a draft and it becomes part of the project. Redraft and it tries again.
+  </p>
+  <p>Anchor has dark and light themes. Both are shown here.</p>
+  <div class="shots two">
+    <figure>
+      <button class="shot" data-cap="Artefacts — drafted schedule with assumptions log (dark theme)">
+        <img loading="lazy" src="img/anchor/anchor-artefacts-dark.png" alt="Artefacts view in dark theme with four artefact cards and a drafted schedule with an assumptions log" width="981" height="830">
+      </button>
+      <figcaption><b>Artefacts, dark.</b> Schedule and assumptions.</figcaption>
+    </figure>
+    <figure>
+      <button class="shot" data-cap="Artefacts — the same view in the light theme">
+        <img loading="lazy" src="img/anchor/anchor-artefacts-light.png" alt="The same artefacts view in the light theme" width="962" height="821">
+      </button>
+      <figcaption><b>Artefacts, light.</b> The same view.</figcaption>
+    </figure>
+  </div>
+</div>
+
+<div class="article">
+  <p class="section-label">// status</p>
+  <h2>In testing</h2>
+  <p>
+    Anchor Project Manager is a single-file React app from Wyse Labs. It is in testing ahead of release. The screenshots on this page use the built-in example project: a fictional client, team and CMS build.
+  </p>
+  <div class="hw-spec">
+    <div class="hw-item"><div class="hw-label">Build</div><div class="hw-value">Testing</div></div>
+    <div class="hw-item"><div class="hw-label">Sections</div><div class="hw-value">6 per project</div></div>
+    <div class="hw-item"><div class="hw-label">Exports</div><div class="hw-value">CSV · PDF · Word</div></div>
+    <div class="hw-item"><div class="hw-label">Themes</div><div class="hw-value">Dark · light</div></div>
+  </div>
+  <div class="warn-box"><div class="note-label">Not yet public</div><p>There is no public link yet. This page will be updated when there is.</p></div>
+</div>
+
+<div class="nav-between">
+  <span></span>
+  <a href="work-firstpressing.html" class="btn btn-ghost">Older: First Pressing →</a>
+</div>
+
+<footer>
+  <div class="footer-logo">cyber-wyse.com</div>
+  <div class="footer-note">// building in the open — AI-assisted, human-driven</div>
+</footer>
+
+<div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Screenshot viewer">
+  <img id="lbimg" alt="">
+  <div class="cap" id="lbcap"></div>
+  <div class="hint">CLICK OR ESC TO CLOSE · ← → TO BROWSE</div>
+</div>
+
+<script>
+(function(){
+  var shots=[].slice.call(document.querySelectorAll('.shot')),
+      lb=document.getElementById('lb'),img=document.getElementById('lbimg'),
+      cap=document.getElementById('lbcap'),cur=-1,last=null;
+  function show(i){
+    cur=(i+shots.length)%shots.length;
+    var s=shots[cur],im=s.querySelector('img');
+    img.src=im.src;img.alt=im.alt;cap.textContent=s.getAttribute('data-cap')||'';
+    lb.classList.add('open');
+  }
+  function close(){lb.classList.remove('open');if(last)last.focus();}
+  shots.forEach(function(s,i){s.addEventListener('click',function(){last=s;show(i);});});
+  lb.addEventListener('click',close);
+  document.addEventListener('keydown',function(e){
+    if(!lb.classList.contains('open'))return;
+    if(e.key==='Escape')close();
+    else if(e.key==='ArrowRight')show(cur+1);
+    else if(e.key==='ArrowLeft')show(cur-1);
+  });
+})();
+</script>
+</body>
+</html>

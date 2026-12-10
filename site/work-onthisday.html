@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>On This Day in History &#8212; cyber-wyse</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400&family=Share+Tech+Mono&family=Syne:wght@700;800&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #0a0a0c; --bg2: #101014; --bg3: #16161c;
+    --border: #2a2a38; --accent: #00e5b4; --accent2: #7b61ff; --accent3: #ff4d6d;
+    --gold: #d4af37; --gold-bright: #f4c950;
+    --text: #e8e8f0; --muted: #7070a0;
+    --mono: 'Share Tech Mono', monospace;
+    --display: 'Syne', sans-serif;
+    --body: 'DM Sans', sans-serif;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body { background: var(--bg); color: var(--text); font-family: var(--body); font-weight: 300; line-height: 1.7; overflow-x: hidden; }
+  body::before { content: ''; position: fixed; inset: 0; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E"); pointer-events: none; z-index: 9999; opacity: 0.4; }
+
+  nav { position: fixed; top: 0; left: 0; right: 0; z-index: 100; display: flex; align-items: center; justify-content: space-between; padding: 1.25rem 3rem; background: rgba(10,10,12,0.85); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); }
+  .nav-logo { font-family: var(--mono); font-size: 1.05rem; color: var(--accent); text-decoration: none; letter-spacing: 0.05em; }
+  .nav-logo span { color: var(--muted); }
+  .nav-links { display: flex; gap: 2.5rem; list-style: none; }
+  .nav-links a { font-family: var(--mono); font-size: 0.78rem; color: var(--muted); text-decoration: none; letter-spacing: 0.12em; text-transform: uppercase; transition: color 0.2s; }
+  .nav-links a:hover, .nav-links a.active { color: var(--accent); }
+
+  .article-hero { padding: 10rem 3rem 4rem; border-bottom: 1px solid var(--border); position: relative; }
+  .article-hero-bg { position: absolute; inset: 0; background-image: linear-gradient(rgba(0,229,180,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(0,229,180,0.03) 1px, transparent 1px); background-size: 60px 60px; mask-image: radial-gradient(ellipse 80% 100% at 20% 50%, black, transparent); }
+  .article-hero-inner { max-width: 900px; margin: 0 auto; position: relative; }
+  .back-link { font-family: var(--mono); font-size: 0.7rem; color: var(--muted); letter-spacing: 0.12em; text-transform: uppercase; text-decoration: none; margin-bottom: 2rem; display: inline-block; transition: color 0.2s; }
+  .back-link:hover { color: var(--accent); }
+  .article-label { font-family: var(--mono); font-size: 0.7rem; color: var(--accent); letter-spacing: 0.25em; text-transform: uppercase; margin-bottom: 1rem; }
+  .article-title { font-family: var(--display); font-size: clamp(2.5rem, 6vw, 4.5rem); font-weight: 800; letter-spacing: -0.02em; line-height: 1.0; }
+  .article-title em { color: var(--accent); font-style: normal; }
+  .article-sub { max-width: 620px; color: var(--muted); margin-top: 1.5rem; font-size: 1.05rem; }
+
+  .meta-bar { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 1px; background: var(--border); border: 1px solid var(--border); margin-top: 3rem; }
+  .meta-cell { background: var(--bg2); padding: 1rem 1.25rem; }
+  .meta-label { font-family: var(--mono); font-size: 0.6rem; color: var(--muted); letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.4rem; }
+  .meta-value { font-family: var(--mono); font-size: 0.82rem; color: var(--text); }
+  .meta-value a { color: var(--accent); text-decoration: none; }
+  .meta-value a:hover { color: var(--gold); }
+
+  .hero-figure { margin-top: 3rem; border: 1px solid var(--border); background: var(--bg2); }
+  .hero-figure img { display: block; width: 100%; height: auto; }
+  .hero-figure figcaption { font-family: var(--mono); font-size: 0.65rem; color: var(--muted); letter-spacing: 0.08em; padding: 0.8rem 1.2rem; border-top: 1px solid var(--border); }
+
+  .article-body { max-width: 800px; margin: 0 auto; padding: 5rem 3rem; }
+  .section { margin-bottom: 4rem; }
+  .section:last-child { margin-bottom: 0; }
+  .section-label { font-family: var(--mono); font-size: 0.7rem; color: var(--accent); letter-spacing: 0.25em; text-transform: uppercase; margin-bottom: 1rem; }
+  .section h2 { font-family: var(--display); font-size: 2rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; margin-bottom: 1.5rem; }
+  .section p { color: var(--muted); margin-bottom: 1.2rem; font-size: 1rem; line-height: 1.75; }
+  .section p:last-child { margin-bottom: 0; }
+  .section p strong { color: var(--text); font-weight: 400; }
+  .section a { color: var(--accent); text-decoration: none; }
+  .section a:hover { color: var(--gold); }
+
+  .pipeline { background: #0d0d0d; border: 1px solid #222; border-left: 3px solid var(--accent); padding: 1.4rem 1.6rem; margin: 1.5rem 0 2rem; font-family: var(--mono); font-size: 0.78rem; line-height: 1.95; color: #7070a0; overflow-x: auto; }
+  .pipeline .c-t { color: var(--accent); }
+  .pipeline .c-w { color: #ccc; }
+  .pipeline .c-d { color: #555; }
+  .pipeline .c-g { color: var(--gold); }
+
+  .stack-list { list-style: none; padding: 0; margin: 1.5rem 0; }
+  .stack-list li { padding: 1rem 0; border-bottom: 1px solid var(--border); display: grid; grid-template-columns: 200px 1fr; gap: 1.5rem; align-items: baseline; }
+  .stack-list li:last-child { border-bottom: none; }
+  .stack-name { font-family: var(--mono); font-size: 0.82rem; color: var(--accent); letter-spacing: 0.05em; }
+  .stack-desc { color: var(--muted); font-size: 0.95rem; }
+
+  .callout { background: var(--bg2); border: 1px solid var(--border); border-left: 3px solid var(--accent); padding: 1.4rem 1.6rem; margin: 1.8rem 0; }
+  .callout-label { font-family: var(--mono); font-size: 0.62rem; color: var(--accent); letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.6rem; }
+  .callout p { color: var(--muted); margin: 0; font-size: 0.95rem; line-height: 1.75; }
+  .callout p.quote { font-family: var(--body); font-size: 1rem; color: var(--text); font-style: italic; }
+
+  .cta-bar { border-top: 1px solid var(--border); padding: 3rem; text-align: center; }
+  .visit-btn { font-family: var(--mono); font-size: 0.78rem; letter-spacing: 0.12em; text-transform: uppercase; padding: 0.9rem 2.2rem; background: var(--accent); color: #000; border: 1px solid var(--accent); text-decoration: none; transition: all 0.2s; display: inline-block; }
+  .visit-btn:hover { background: transparent; color: var(--accent); }
+
+  footer { border-top: 1px solid var(--border); padding: 2.5rem 3rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; }
+  .footer-logo { font-family: var(--mono); font-size: 0.85rem; color: var(--accent); }
+  .footer-note { font-family: var(--mono); font-size: 0.65rem; color: var(--muted); letter-spacing: 0.1em; }
+
+  @media (max-width: 900px) {
+    nav { padding: 1rem 1.5rem; }
+    .article-hero { padding: 8rem 1.5rem 3rem; }
+    .article-body { padding: 3rem 1.5rem; }
+    .stack-list li { grid-template-columns: 1fr; gap: 0.3rem; }
+    footer { padding: 2rem 1.5rem; }
+  }
+  @media (max-width: 600px) { .nav-links { display: none; } }
+</style>
+</head>
+<body>
+
+<nav>
+  <a href="index.html" class="nav-logo">cyber<span>-wyse</span></a>
+  <ul class="nav-links">
+    <li><a href="index.html">Home</a></li>
+    <li><a href="about.html">About</a></li>
+    <li><a href="work.html" class="active">Work</a></li>
+    <li><a href="tools.html">Tools</a></li>
+    <li><a href="credentials.html">Credentials</a></li>
+  </ul>
+</nav>
+
+<section class="article-hero">
+  <div class="article-hero-bg"></div>
+  <div class="article-hero-inner">
+    <a href="work.html" class="back-link">&#8592; Back to work</a>
+    <p class="article-label">// 10 / On This Day &nbsp;&middot;&nbsp; May 2026</p>
+    <h1 class="article-title">On This Day<br><em>in History</em></h1>
+    <p class="article-sub">Pick any date back to 1900 and the page assembles a layered snapshot. The calendar day brings the famous people born on it across all of history, plus the news and sport that actually happened that day. The month brings the chart-toppers in the US and UK. The year brings the top films and tech. A closing paragraph in the voice of a quiet historian pulls the threads together. No accounts, no sign-ups, just a date in and a page out.</p>
+
+    <div class="meta-bar">
+      <div class="meta-cell"><div class="meta-label">Live at</div><div class="meta-value"><a href="onthisday/">cyber-wyse.com/onthisday</a></div></div>
+      <div class="meta-cell"><div class="meta-label">Stack</div><div class="meta-value">PHP &middot; Claude API &middot; Wikipedia</div></div>
+      <div class="meta-cell"><div class="meta-label">Model</div><div class="meta-value">Claude Sonnet 4.6</div></div>
+      <div class="meta-cell"><div class="meta-label">Backend</div><div class="meta-value">GoDaddy PHP, on-demand</div></div>
+      <div class="meta-cell"><div class="meta-label">Data</div><div class="meta-value">Wikipedia + Billboard</div></div>
+      <div class="meta-cell"><div class="meta-label">Cost / page</div><div class="meta-value">~$0.03 (then free)</div></div>
+    </div>
+
+    <figure class="hero-figure">
+      <img src="card_onthisday.png" alt="The On This Day picker at cyber-wyse.com/onthisday" />
+      <figcaption>// cyber-wyse.com/onthisday &nbsp;&middot;&nbsp; the front door</figcaption>
+    </figure>
+  </div>
+</section>
+
+<article class="article-body">
+
+  <div class="section">
+    <p class="section-label">// the idea</p>
+    <h2>One page. Three timeframes.</h2>
+    <p>The premise: pick a date &#8212; your birthday, your kid's birthday, the day you got married, an idle Wednesday in 1972 &#8212; and get a single page that describes what the world was like around then. Not just one slice. Three.</p>
+    <p>The <strong>calendar day</strong> gives you the famous people born on it across all of history (split into 'alive by your chosen date' and 'born later, same calendar day' &#8212; so a 1970 lookup sees Carole King first and Michael B. Jordan in the second list), plus the news and sport that actually happened on that exact date. The <strong>month</strong> gives you the chart-toppers across the US and UK. The <strong>year</strong> gives you the top films and notable games/tech releases. And a closing paragraph in the voice of a quiet historian pulls all the threads together.</p>
+    <p>The layered framing is on purpose. Each section uses the timeframe its data honestly supports rather than pretending every piece of trivia is day-exact. The interesting question was whether AI plus a handful of free public datasets could pull that scatter together into one coherent page, for any date, on demand, for fractions of a cent.</p>
+  </div>
+
+  <div class="section">
+    <p class="section-label">// the architecture</p>
+    <h2>A small PHP file doing real work</h2>
+    <p>The whole back end is one PHP file on the same GoDaddy hosting as the rest of cyber-wyse. No new accounts, no Node servers, no Cloudflare Workers. When a visitor picks a date, the page calls <code>api.php</code>, which orchestrates four data sources in parallel:</p>
+
+    <div class="pipeline">
+<span class="c-w">visitor picks date</span>  <span class="c-d">&#8594;</span>  <span class="c-w">cyber-wyse.com/onthisday/?date=1985-05-27</span>
+                              <span class="c-d">&#8595;</span>
+                       <span class="c-t">api.php</span>
+                              <span class="c-d">&#8595;</span>
+   <span class="c-d">&#9484;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9488;</span>
+   <span class="c-d">&#9474;</span>  <span class="c-w">Wikipedia "on this day" API</span>  &#8594;  <span class="c-g">births + events</span>      <span class="c-d">&#9474;</span>
+   <span class="c-d">&#9474;</span>  <span class="c-w">Billboard JSON dataset</span>       &#8594;  <span class="c-g">US #1 singles by week</span>  <span class="c-d">&#9474;</span>
+   <span class="c-d">&#9474;</span>  <span class="c-w">Claude (Sonnet 4.6)</span>          &#8594;  <span class="c-g">UK charts, films, tech</span>  <span class="c-d">&#9474;</span>
+   <span class="c-d">&#9474;</span>  <span class="c-w">Claude (Sonnet 4.6)</span>          &#8594;  <span class="c-g">The Scene paragraph</span>    <span class="c-d">&#9474;</span>
+   <span class="c-d">&#9492;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9496;</span>
+                              <span class="c-d">&#8595;</span>
+              <span class="c-w">cache/YYYY-MM-DD.json</span>  <span class="c-d">&#8592;</span>  <span class="c-t">saved forever</span>
+                              <span class="c-d">&#8595;</span>
+                        <span class="c-w">page renders</span>
+    </div>
+
+    <p>Subsequent visits to the same date skip everything and serve the cached JSON in milliseconds, free of charge. A typical date generates once at a cost of around three cents, then lives forever in the cache.</p>
+  </div>
+
+  <div class="section">
+    <p class="section-label">// the data sources</p>
+    <h2>Real data, where it exists</h2>
+    <p>The accuracy of the page depends on where each piece of information comes from. Wherever a clean public API exists, the data comes from there directly &#8212; not from a language model's memory.</p>
+
+    <ul class="stack-list">
+      <li>
+        <span class="stack-name">Wikipedia REST API</span>
+        <span class="stack-desc">The <code>feed/onthisday/births</code> and <code>feed/onthisday/events</code> endpoints return Wikipedia's own ranked lists of notable people born and major events on any calendar date. Free, no auth required, beautifully clean JSON.</span>
+      </li>
+      <li>
+        <span class="stack-name">Billboard Hot 100</span>
+        <span class="stack-desc">The <a href="https://github.com/mhollingshead/billboard-hot-100" target="_blank" rel="noopener">mhollingshead/billboard-hot-100</a> repository keeps a JSON file for every weekly Hot 100 chart from August 1958 to present. The script pulls each chart in the user's chosen month and consolidates consecutive weeks where the same single held #1.</span>
+      </li>
+      <li>
+        <span class="stack-name">Claude Sonnet 4.6</span>
+        <span class="stack-desc">For sections without a clean dataset &#8212; UK Singles, US and UK Albums, top films of the year, notable games and tech releases &#8212; Claude is asked for month-scoped or year-scoped lists. This works far better than asking for "the #1 on this exact week", which Claude is prone to getting wrong; month-level recall is much stronger.</span>
+      </li>
+      <li>
+        <span class="stack-name">The Scene paragraph</span>
+        <span class="stack-desc">Once every other section is filled with verified facts, Claude writes a 70-110 word closing paragraph pulling the disparate threads into a coherent sense of the moment. It only has to write &#8212; not remember &#8212; which is the part it does well.</span>
+      </li>
+    </ul>
+
+    <div class="callout">
+      <div class="callout-label">// what changed during the build</div>
+      <p>The first version asked Claude for everything, including specific weekly chart positions. The results were plausible but routinely wrong &#8212; Claude would confidently put a song at #1 the wrong week, or invent a film that didn't actually top the box office. Switching the music section to real Billboard data, and the births to the Wikipedia API, was the moment the page went from charming-but-untrustworthy to genuinely useful.</p>
+    </div>
+  </div>
+
+  <div class="section">
+    <p class="section-label">// the births trick</p>
+    <h2>Born by, and born later</h2>
+    <p>The "famous birthdays" section is split into two lists. The first &#8212; <strong>Born on this day</strong> &#8212; shows people born on the exact calendar date who were already alive when the chosen date arrived. The second &#8212; <strong>Born later on this date</strong> &#8212; shows people who share the same calendar day but were born after the chosen year.</p>
+    <p>So for 9 February 1970, the first list gives you Carole King, Joe Pesci, Mia Farrow and Alice Walker. The second list gives you Michael B. Jordan, Tom Hiddleston and Charlie Day &#8212; people who share that calendar birthday but hadn't been born yet on the chosen date.</p>
+    <p>It's a small distinction but it sidesteps the "your birthday twin is younger than you" paradox that most on-this-day sites just shrug at. Both lists are useful: one tells you who shared the world on that day, the other tells you who shares your calendar.</p>
+  </div>
+
+  <div class="section">
+    <p class="section-label">// the deploy story</p>
+    <h2>The simplest possible setup</h2>
+    <p>The hard constraint was that I wasn't willing to spin up new infrastructure for this. No Cloudflare Workers (no new accounts). No Python scripts (none of my hosting runs scripts). Everything had to live on the GoDaddy shared hosting cyber-wyse already pays for.</p>
+    <p>This turns out to be enough. PHP with cURL is enabled by default on GoDaddy. The whole project deploys as five files dropped into a folder &#8212; <code>index.html</code>, <code>style.css</code>, <code>app.js</code>, <code>api.php</code>, and a <code>config.php</code> with the API key &#8212; plus an auto-created <code>cache/</code> directory. No build step, no framework, no migration. Editing the model or rate limit is one line in <code>config.php</code>.</p>
+  </div>
+
+  <div class="section">
+    <p class="section-label">// what it costs to run</p>
+    <h2>A few cents per unique date, then nothing</h2>
+    <p>Each new date the site generates costs around three cents in Claude API spend &#8212; one Sonnet 4.6 call processing the pre-fetched authoritative data and writing the bits Claude is responsible for. The Wikipedia and Billboard calls are free.</p>
+    <p>Every cached date thereafter is served from the JSON file at zero cost. A modest-traffic year, where visitors look up maybe 1,000 unique dates, costs around $25 in API spend. There's a rate limit of 30 new generations per IP per hour, which means no one can run up a bill by hammering the picker.</p>
+  </div>
+
+  <div class="section">
+    <p class="section-label">// what's next</p>
+    <h2>Things to layer in later</h2>
+    <p>The current scope is deliberately tight. There's room to grow if it earns it: a proper print-broadsheet PDF for downloading as a gift, more granular weekly film data for post-1980 dates where it exists, a "this year" overview page collecting the most-viewed dates from a given decade, and possibly a small premium tier offering personalised printed posters.</p>
+    <p>For now the page does what it should: pick a date, get a layered snapshot, share or print it if you want, no friction in either direction.</p>
+  </div>
+
+</article>
+
+<div class="cta-bar">
+  <a href="onthisday/" class="visit-btn">Open the live picker &#8594;</a>
+</div>
+
+<footer>
+  <span class="footer-logo">cyber-wyse</span>
+  <span class="footer-note">// building in the open &#8212; AI-assisted, human-driven</span>
+</footer>
+
+</body>
+</html>

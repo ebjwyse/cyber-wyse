@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Perplexity-Style AI Search — Local — cyber-wyse</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400&family=Share+Tech+Mono&family=Syne:wght@700;800&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg:#0a0a0c; --bg2:#101014; --bg3:#16161c;
+    --border:#2a2a38; --accent:#00e5b4; --accent2:#7b61ff; --accent3:#ff4d6d;
+    --text:#e8e8f0; --muted:#7070a0;
+    --mono:'Share Tech Mono',monospace;
+    --display:'Syne',sans-serif;
+    --body:'DM Sans',sans-serif;
+  }
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+  html{scroll-behavior:smooth;}
+  body{background:var(--bg);color:var(--text);font-family:var(--body);font-weight:300;line-height:1.7;overflow-x:hidden;}
+  body::before{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");pointer-events:none;z-index:9999;opacity:0.4;}
+  nav{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:1.25rem 3rem;background:rgba(10,10,12,0.85);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);}
+  .nav-logo{font-family:var(--mono);font-size:1.05rem;color:var(--accent);text-decoration:none;letter-spacing:0.05em;}
+  .nav-logo span{color:var(--muted);}
+  .nav-links{display:flex;gap:2.5rem;list-style:none;}
+  .nav-links a{font-family:var(--mono);font-size:0.78rem;color:var(--muted);text-decoration:none;letter-spacing:0.12em;text-transform:uppercase;transition:color 0.2s;}
+  .nav-links a:hover,.nav-links a.active{color:var(--accent);}
+  .page-hero{padding:10rem 3rem 5rem;border-bottom:1px solid var(--border);position:relative;}
+  .page-hero-bg{position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(rgba(0,229,180,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(0,229,180,0.03) 1px,transparent 1px);background-size:60px 60px;mask-image:radial-gradient(ellipse 80% 100% at 20% 50%,black,transparent);}
+  .back-link{font-family:var(--mono);font-size:0.7rem;color:var(--muted);text-decoration:none;letter-spacing:0.12em;text-transform:uppercase;display:inline-flex;align-items:center;gap:0.5rem;margin-bottom:2rem;transition:color 0.2s;}
+  .back-link:hover{color:var(--accent);}
+  .page-label{font-family:var(--mono);font-size:0.7rem;color:var(--accent);letter-spacing:0.25em;text-transform:uppercase;margin-bottom:1rem;}
+  .page-title{font-family:var(--display);font-size:clamp(2.5rem,6vw,5rem);font-weight:800;letter-spacing:-0.02em;line-height:1.0;}
+  .page-meta{display:flex;gap:2rem;margin-top:2rem;flex-wrap:wrap;}
+  .meta-item{font-family:var(--mono);font-size:0.7rem;}
+  .meta-label{color:var(--muted);display:block;letter-spacing:0.15em;text-transform:uppercase;margin-bottom:0.25rem;}
+  .meta-value{color:var(--accent);}
+  .article{max-width:800px;margin:0 auto;padding:5rem 3rem;}
+  .article+.article{border-top:1px solid var(--border);}
+  h2{font-family:var(--display);font-size:1.7rem;font-weight:800;letter-spacing:-0.02em;margin-bottom:1.25rem;}
+  h3{font-family:var(--display);font-size:1.15rem;font-weight:700;margin-bottom:0.75rem;margin-top:2rem;}
+  p{color:var(--muted);margin-bottom:1.25rem;font-size:1rem;}
+  p strong{color:var(--text);font-weight:400;}
+  .section-label{font-family:var(--mono);font-size:0.7rem;color:var(--accent);letter-spacing:0.2em;text-transform:uppercase;margin-bottom:0.75rem;}
+  .step{display:grid;grid-template-columns:auto 1fr;gap:2rem;margin-bottom:3rem;}
+  .step-num{font-family:var(--mono);font-size:0.7rem;color:var(--accent);padding-top:0.3rem;letter-spacing:0.1em;white-space:nowrap;}
+  .step-body h3{margin-top:0;}
+  .step-body p{margin-bottom:1rem;}
+  .code-block{background:#0d0d0d;border:1px solid #222;border-radius:4px;overflow:hidden;margin:1.25rem 0;}
+  .code-block-header{background:#1a1a1a;padding:0.5rem 1rem;font-family:var(--mono);font-size:0.6rem;color:#555;border-bottom:1px solid #222;display:flex;justify-content:space-between;align-items:center;}
+  .code-block-header .lang{color:var(--accent);}
+  pre{padding:1.25rem;overflow-x:auto;}
+  code{font-family:var(--mono);font-size:0.78rem;line-height:2;color:#ccc;display:block;}
+  .c-g{color:#28c840;}.c-y{color:#febc2e;}.c-t{color:var(--accent);}.c-b{color:#5b9cf6;}.c-m{color:var(--muted);}.c-r{color:var(--accent3);}
+  .note-box{background:var(--bg2);border-left:3px solid var(--accent);padding:1.25rem 1.5rem;margin:1.5rem 0;}
+  .note-box .note-label{font-family:var(--mono);font-size:0.65rem;color:var(--accent);letter-spacing:0.15em;text-transform:uppercase;margin-bottom:0.5rem;}
+  .note-box p{margin:0;font-size:0.9rem;}
+  .success-box{background:var(--bg2);border-left:3px solid #28c840;padding:1.25rem 1.5rem;margin:1.5rem 0;}
+  .success-box .note-label{font-family:var(--mono);font-size:0.65rem;color:#28c840;letter-spacing:0.15em;text-transform:uppercase;margin-bottom:0.5rem;}
+  .success-box p{margin:0;font-size:0.9rem;}
+  .example-panel{background:var(--bg2);border:1px solid var(--border);border-radius:4px;overflow:hidden;margin:1.5rem 0;}
+  .example-panel-header{background:var(--bg3);padding:0.6rem 1rem;font-family:var(--mono);font-size:0.65rem;color:var(--muted);border-bottom:1px solid var(--border);letter-spacing:0.1em;text-transform:uppercase;}
+  .example-panel-body{padding:1.25rem;}
+  .example-section{font-family:var(--mono);font-size:0.65rem;color:var(--accent);letter-spacing:0.15em;text-transform:uppercase;margin:1rem 0 0.5rem;}
+  .example-section:first-child{margin-top:0;}
+  .example-item{font-size:0.85rem;color:var(--muted);padding:0.35rem 0;border-bottom:1px solid var(--border);}
+  .example-item:last-child{border-bottom:none;}
+  .example-answer{font-style:italic;color:var(--text);padding:1rem;background:rgba(0,229,180,0.04);border-left:3px solid var(--accent);margin-top:0.75rem;font-size:0.9rem;line-height:1.7;}
+  .dl-block{border:1px solid var(--border);background:var(--bg2);padding:1.5rem 2rem;margin:2rem 0;display:flex;align-items:center;justify-content:space-between;gap:2rem;flex-wrap:wrap;}
+  .dl-info strong{font-family:var(--mono);font-size:0.9rem;color:var(--text);font-weight:400;display:block;margin-bottom:0.3rem;}
+  .dl-info span{font-family:var(--mono);font-size:0.65rem;color:var(--muted);}
+  .btn{font-family:var(--mono);font-size:0.78rem;letter-spacing:0.12em;text-transform:uppercase;padding:0.85rem 2rem;text-decoration:none;border:1px solid;transition:all 0.2s;}
+  .btn-ghost{background:transparent;border-color:var(--border);color:var(--muted);}
+  .btn-ghost:hover{border-color:var(--accent);color:var(--accent);}
+  .btn-accent{background:transparent;border-color:var(--accent);color:var(--accent);}
+  .btn-accent:hover{background:rgba(0,229,180,0.08);}
+  .nav-between{display:flex;justify-content:space-between;padding:3rem;border-top:1px solid var(--border);}
+  footer{border-top:1px solid var(--border);padding:2.5rem 3rem;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;}
+  .footer-logo{font-family:var(--mono);font-size:0.85rem;color:var(--accent);}
+  .footer-note{font-family:var(--mono);font-size:0.65rem;color:var(--muted);letter-spacing:0.1em;}
+  @media(max-width:900px){nav{padding:1rem 1.5rem;}.page-hero{padding:8rem 1.5rem 3rem;}.article{padding:3rem 1.5rem;}footer{padding:2rem 1.5rem;}}
+  @media(max-width:600px){.nav-links{display:none;}.step{grid-template-columns:1fr;gap:0.75rem;}}
+</style>
+</head>
+<body>
+
+<nav>
+  <a href="index.html" class="nav-logo">cyber<span>-wyse</span></a>
+  <ul class="nav-links">
+    <li><a href="index.html">Home</a></li>
+    <li><a href="about.html">About</a></li>
+    <li><a href="work.html" class="active">Work</a></li>
+    <li><a href="tools.html">Tools</a></li>
+    <li><a href="credentials.html">Credentials</a></li>
+  </ul>
+</nav>
+
+<section class="page-hero">
+  <div class="page-hero-bg"></div>
+  <a href="work.html" class="back-link">&#8592; Back to Work</a>
+  <p class="page-label">// 08 / Local AI Stack &nbsp;·&nbsp; 17 Apr 2026</p>
+  <h1 class="page-title">Perplexity-Style<br>AI Search — Local</h1>
+  <div class="page-meta">
+    <div class="meta-item"><span class="meta-label">Stack</span><span class="meta-value">FastAPI · Ollama · SearXNG · MeiliSearch</span></div>
+    <div class="meta-item"><span class="meta-label">Model</span><span class="meta-value">qwen2.5-coder:7b</span></div>
+    <div class="meta-item"><span class="meta-label">Cloud cost</span><span class="meta-value">£0</span></div>
+    <div class="meta-item"><span class="meta-label">Requires</span><span class="meta-value"><a href="work-localai-stack.html" style="color:var(--accent)">Part 1 — Installation &amp; Setup</a></span></div>
+  </div>
+</section>
+
+<div class="article">
+  <p class="section-label">// the architecture</p>
+  <h2>One query, three sources, one answer</h2>
+  <p>With all three services from <a href="work-localai-stack.html" style="color:var(--accent)">Part 1</a> running, a single question fans out to SearXNG for live web results and MeiliSearch for local document chunks, then both are combined and sent to Ollama to synthesise a grounded answer.</p>
+  <div class="code-block">
+    <div class="code-block-header"><span class="lang">flow</span></div>
+    <pre><code>User query
+    <span class="c-m">│</span>
+    <span class="c-m">├──</span> <span class="c-t">SearXNG</span>      <span class="c-m">──►</span> web results (title, url, snippet × 10)
+    <span class="c-m">│</span>
+    <span class="c-m">├──</span> <span class="c-t">MeiliSearch</span>  <span class="c-m">──►</span> local doc chunks (content, path × 5)
+    <span class="c-m">│</span>
+    <span class="c-m">└──</span> <span class="c-t">Ollama</span>       <span class="c-m">◄──</span> combined context + original query
+             <span class="c-m">│</span>
+             <span class="c-m">└──►</span> <span class="c-g">synthesised answer with source citations</span></code></pre>
+  </div>
+  <p>The model never guesses — it's grounded in what was actually retrieved. Web results give it current information; local docs give it project-specific context. That combination is what makes this genuinely useful rather than a toy demo.</p>
+</div>
+
+<div class="article">
+  <p class="section-label">// implementation</p>
+  <h2>The FastAPI search endpoint</h2>
+
+  <div class="step">
+    <div class="step-num">STEP 01</div>
+    <div class="step-body">
+      <h3>Install dependencies</h3>
+      <div class="code-block">
+        <div class="code-block-header"><span class="lang">bash</span></div>
+        <pre><code>pip install fastapi uvicorn httpx meilisearch ollama --break-system-packages</code></pre>
+      </div>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-num">STEP 02</div>
+    <div class="step-body">
+      <h3>The search endpoint</h3>
+      <div class="code-block">
+        <div class="code-block-header"><span class="lang">python</span><span>~/ai-stack/main.py</span></div>
+        <pre><code><span class="c-b">from</span> fastapi <span class="c-b">import</span> FastAPI
+<span class="c-b">import</span> httpx, meilisearch, ollama
+
+app   = FastAPI()
+meili = meilisearch.Client(<span class="c-y">"http://localhost:7700"</span>, <span class="c-y">"your-key"</span>)
+
+<span class="c-t">@app.get</span>(<span class="c-y">"/search"</span>)
+<span class="c-b">async def</span> <span class="c-t">search</span>(q: str):
+
+    <span class="c-m"># 1 — web results from SearXNG</span>
+    <span class="c-b">async with</span> httpx.AsyncClient() <span class="c-b">as</span> c:
+        web_resp = <span class="c-b">await</span> c.get(<span class="c-y">"http://localhost:8080/search"</span>,
+            params={<span class="c-y">"q"</span>: q, <span class="c-y">"format"</span>: <span class="c-y">"json"</span>}, timeout=10)
+    web_hits = web_resp.json().get(<span class="c-y">"results"</span>, [])[:5]
+
+    <span class="c-m"># 2 — local doc results from MeiliSearch</span>
+    local_hits = meili.index(<span class="c-y">"documents"</span>).search(q, {<span class="c-y">"limit"</span>: 3})[<span class="c-y">"hits"</span>]
+
+    <span class="c-m"># 3 — build combined context</span>
+    context  = <span class="c-y">"WEB RESULTS:\n"</span>
+    context += <span class="c-y">""</span>.join(f<span class="c-y">"- {r['title']}: {r.get('content','')}\n"</span> <span class="c-b">for</span> r <span class="c-b">in</span> web_hits)
+    context += <span class="c-y">"\nLOCAL DOCS:\n"</span>
+    context += <span class="c-y">""</span>.join(f<span class="c-y">"- {r['title']} ({r['filename']}): {r['content'][:300]}\n"</span>
+                       <span class="c-b">for</span> r <span class="c-b">in</span> local_hits)
+
+    <span class="c-m"># 4 — ask Ollama to synthesise an answer</span>
+    prompt   = f<span class="c-y">"Using these sources, answer: {q}\n\n{context}"</span>
+    response = ollama.chat(model=<span class="c-y">"qwen2.5-coder:7b"</span>,
+                           messages=[{<span class="c-y">"role"</span>: <span class="c-y">"user"</span>, <span class="c-y">"content"</span>: prompt}])
+
+    <span class="c-b">return</span> {<span class="c-y">"answer"</span>: response[<span class="c-y">"message"</span>][<span class="c-y">"content"</span>],
+            <span class="c-y">"web"</span>: web_hits, <span class="c-y">"local"</span>: local_hits}</code></pre>
+      </div>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-num">STEP 03</div>
+    <div class="step-body">
+      <h3>Run it</h3>
+      <div class="code-block">
+        <div class="code-block-header"><span class="lang">bash</span></div>
+        <pre><code>uvicorn main:app --reload --port 8000</code></pre>
+      </div>
+      <div class="note-box">
+        <div class="note-label">Usage</div>
+        <p>Query via <strong>http://localhost:8000/search?q=your+question</strong> or browse the auto-generated API docs at <strong>http://localhost:8000/docs</strong></p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="article">
+  <p class="section-label">// in action</p>
+  <h2>Example combined query</h2>
+  <p>Query: <em style="color:var(--text)">"How do I implement a brickwall limiter in JUCE?"</em> — showing how web results and local project docs combine into a grounded, specific answer.</p>
+
+  <div class="example-panel">
+    <div class="example-panel-header">Live query result</div>
+    <div class="example-panel-body">
+      <div class="example-section">Web results — SearXNG</div>
+      <div class="example-item">JUCE DSP Module Docs — LookAheadLimiter class reference @ juce.com</div>
+      <div class="example-item">JUCE Forum — Brickwall limiter implementation discussion</div>
+      <div class="example-item">KVR Audio — Best practices for brick-wall limiting in plugins</div>
+      <div class="example-section">Local doc results — MeiliSearch</div>
+      <div class="example-item">grecamp_dsp_notes.md — "...limiter stage after the power amp simulation uses a simple peak follower with 0.1ms attack..."</div>
+      <div class="example-item">plugin_architecture.md — "...output gain stage followed by a soft-clip function to prevent inter-sample peaks..."</div>
+      <div class="example-section">Ollama synthesised answer</div>
+      <div class="example-answer">To implement a brickwall limiter in JUCE, the recommended approach is to use <code style="font-family:var(--mono);font-size:0.85em;background:rgba(255,255,255,0.07);padding:0.1em 0.35em;">dsp::LookAheadLimiter</code> from the JUCE DSP module. Set a lookahead of 2–5ms to allow gain reduction to anticipate peaks. Your own notes (grecamp_dsp_notes.md) document a peak follower approach with 0.1ms attack that works well for the power amp simulation stage. Combine with a soft-clip function at the output to handle inter-sample peaks. Sources: juce.com DSP docs, KVR Audio forum, your local GRECAmp notes.</div>
+    </div>
+  </div>
+
+  <div class="dl-block">
+    <div class="dl-info">
+      <strong>local_ai_stack_guide.pdf</strong>
+      <span>Full guide — installation, configuration &amp; search endpoint · v1.0 · Apr 2026</span>
+    </div>
+    <a href="local_ai_stack_guide.pdf" class="btn btn-accent">Download PDF</a>
+  </div>
+</div>
+
+<div class="nav-between">
+  <a href="work-localai-stack.html" class="btn btn-ghost">&#8592; Part 1: Installation &amp; Setup</a>
+  <a href="work-nexus.html" class="btn btn-ghost">Older: The Nexus Proposal &#8594;</a>
+</div>
+
+<footer>
+  <span class="footer-logo">cyber-wyse</span>
+  <span class="footer-note">// building in the open — AI-assisted, human-driven</span>
+</footer>
+</body>
+</html>

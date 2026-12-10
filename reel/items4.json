@@ -1,0 +1,427 @@
+[
+ {
+  "slug": "handoff",
+  "area": "agents",
+  "num": "32",
+  "date": "07 Dec 2026",
+  "head": "Handoff",
+  "sub": "Two Agents, One Job, and the Rules Between Them",
+  "url": "handoff.html",
+  "actions": [
+   {
+    "click": "[data-scn=overreach]"
+   },
+   {
+    "check": "#autoask"
+   },
+   {
+    "click": "#run"
+   },
+   {
+    "waitFor": "() => window.LAST"
+   }
+  ],
+  "from": ".lanes"
+ },
+ {
+  "slug": "agentbill",
+  "area": "agents",
+  "num": "31",
+  "date": "07 Dec 2026",
+  "head": "Agent Bill",
+  "sub": "What Did That Run Cost, and Which Steps Were Worth It?",
+  "url": "agentbill.html",
+  "actions": [],
+  "from": "#score"
+ },
+ {
+  "slug": "agentlive",
+  "area": "agents",
+  "num": "28",
+  "date": "03 Dec 2026",
+  "head": "Agent Replay Live",
+  "sub": "Meta\u2019s Open Model, Behind the Rules",
+  "url": "agentlive.html",
+  "actions": [
+   {
+    "click": "[data-scn=sloppy]"
+   },
+   {
+    "check": "#autoask"
+   },
+   {
+    "click": "#run"
+   },
+   {
+    "waitFor": "() => window.LAST"
+   }
+  ],
+  "from": "#log"
+ },
+ {
+  "slug": "agentreplay",
+  "area": "agents",
+  "num": "27",
+  "date": "03 Dec 2026",
+  "head": "Agent Replay",
+  "sub": "Which Actions Would the Rules Have Stopped?",
+  "url": "agentreplay.html",
+  "actions": [
+   {
+    "click": "[data-sample=bad]"
+   },
+   {
+    "click": "#run"
+   },
+   {
+    "wait": 600
+   }
+  ],
+  "from": ".grid"
+ },
+ {
+  "slug": "anchor",
+  "area": "agents",
+  "num": "26",
+  "date": "10 Nov 2026",
+  "head": "Anchor",
+  "sub": "The Plan Is the Source of Truth",
+  "url": "work-anchor.html",
+  "actions": [],
+  "from": ".article"
+ },
+ {
+  "slug": "building-an-agent",
+  "area": "agents",
+  "num": "17",
+  "date": "23 Jun 2026",
+  "head": "Building an AI Agent",
+  "sub": "From the Loop to the Security Boundary",
+  "url": "work-building-an-agent.html",
+  "actions": [],
+  "from": ".article"
+ },
+ {
+  "slug": "ai-pm",
+  "area": "agents",
+  "num": "13",
+  "date": "04 Jun 2026",
+  "head": "The Producer\u2019s Co-Pilot",
+  "sub": "Running Real PM Work with AI",
+  "url": "work-ai-pm.html",
+  "actions": [],
+  "from": ".article"
+ },
+ {
+  "slug": "evalsheet",
+  "area": "trust",
+  "num": "34",
+  "date": "07 Dec 2026",
+  "head": "Eval Sheet",
+  "sub": "Turn a Prompt Into the Tests It Should Have Had",
+  "url": "evalsheet.html",
+  "actions": [
+   {
+    "click": "#gen"
+   },
+   {
+    "waitFor": "() => document.querySelectorAll('#cases li').length > 0"
+   }
+  ],
+  "from": ".grid"
+ },
+ {
+  "slug": "memoryaudit",
+  "area": "trust",
+  "num": "33",
+  "date": "07 Dec 2026",
+  "head": "Memory Audit",
+  "sub": "What Does It Remember, and Did You Say It?",
+  "url": "memoryaudit.html",
+  "actions": [
+   {
+    "eval": "() => localStorage.clear()"
+   },
+   {
+    "click": "[data-play=moving]"
+   },
+   {
+    "waitFor": "() => document.querySelectorAll('#chat .m').length >= 6"
+   },
+   {
+    "wait": 400
+   }
+  ],
+  "from": ".grid"
+ },
+ {
+  "slug": "nexus2",
+  "area": "trust",
+  "num": "29",
+  "date": "03 Dec 2026",
+  "head": "Nexus v2",
+  "sub": "Two Models Answer Blind. A Third Says Whether to Trust It.",
+  "url": "nexus2.html",
+  "actions": [
+   {
+    "fill": [
+     "#claim",
+     "How many litres are in a UK imperial gallon?"
+    ]
+   },
+   {
+    "click": "#run"
+   },
+   {
+    "waitFor": "() => /Shaky|Consistent|Conflict/.test(document.body.innerText)"
+   },
+   {
+    "wait": 500
+   }
+  ],
+  "from": "#band"
+ },
+ {
+  "slug": "plainenglish",
+  "area": "trust",
+  "num": "23",
+  "date": "30 Oct 2026",
+  "head": "Plain English",
+  "sub": "What Does This Letter Actually Say?",
+  "url": "work-plainenglish.html",
+  "actions": [],
+  "from": ".article"
+ },
+ {
+  "slug": "tokenwindow",
+  "area": "trust",
+  "num": "20",
+  "date": "28 Oct 2026",
+  "head": "Token Window",
+  "sub": "What a Prompt Costs, and What Gets Cut",
+  "url": "tokenwindow.html",
+  "actions": [
+   {
+    "click": "#btn-example"
+   },
+   {
+    "wait": 500
+   }
+  ],
+  "from": "h2, .panel"
+ },
+ {
+  "slug": "promptwatch",
+  "area": "trust",
+  "num": "19",
+  "date": "28 Oct 2026",
+  "head": "Promptwatch",
+  "sub": "A Regression Harness for Prompts",
+  "url": "promptwatch.html",
+  "actions": [
+   {
+    "click": "#btn-example"
+   },
+   {
+    "wait": 500
+   }
+  ],
+  "from": ".diff, #diff, main"
+ },
+ {
+  "slug": "toolguard",
+  "area": "security",
+  "num": "30",
+  "date": "07 Dec 2026",
+  "head": "Tool Guard",
+  "sub": "Is This Tool Result Giving My Agent Orders?",
+  "url": "toolguard.html",
+  "actions": [
+   {
+    "click": "#bait"
+   },
+   {
+    "waitFor": "() => window.LAST"
+   }
+  ],
+  "from": "#findings"
+ },
+ {
+  "slug": "loglab",
+  "area": "security",
+  "num": "22",
+  "date": "28 Oct 2026",
+  "head": "Log Lab",
+  "sub": "Paste Logs, Click to Filter, Take the Query",
+  "url": "loglab.html",
+  "actions": [
+   {
+    "click": "[data-sample=nginx]"
+   },
+   {
+    "wait": 600
+   }
+  ],
+  "from": "textarea"
+ },
+ {
+  "slug": "entropy",
+  "area": "security",
+  "num": "21",
+  "date": "28 Oct 2026",
+  "head": "Entropy Meter",
+  "sub": "How Strong Is This, Really?",
+  "url": "entropy.html",
+  "actions": [
+   {
+    "type": [
+     "#pw",
+     "Summer2024!"
+    ]
+   },
+   {
+    "wait": 600
+   }
+  ],
+  "from": "#pw"
+ },
+ {
+  "slug": "redteam-rag",
+  "area": "security",
+  "num": "12",
+  "date": "02 Jun 2026",
+  "head": "Red-Teaming Your Own RAG Pipeline",
+  "sub": "",
+  "url": "work-redteam-rag.html",
+  "actions": [],
+  "from": ".article"
+ },
+ {
+  "slug": "hardening",
+  "area": "security",
+  "num": "11",
+  "date": "02 Jun 2026",
+  "head": "Hardening the Local AI Stack",
+  "sub": "",
+  "url": "work-hardening.html",
+  "actions": [],
+  "from": ".article"
+ },
+ {
+  "slug": "search",
+  "area": "local",
+  "num": "08",
+  "date": "17 Apr 2026",
+  "head": "Perplexity-Style AI Search",
+  "sub": "On Local Hardware",
+  "url": "work-search.html",
+  "actions": [],
+  "from": ".article"
+ },
+ {
+  "slug": "localai-stack",
+  "area": "local",
+  "num": "07",
+  "date": "17 Apr 2026",
+  "head": "Local AI Stack",
+  "sub": "Installation & Setup",
+  "url": "work-localai-stack.html",
+  "actions": [],
+  "from": ".article"
+ },
+ {
+  "slug": "ui",
+  "area": "local",
+  "num": "05",
+  "date": "23 Mar 2026",
+  "head": "A Custom AI Chat Interface",
+  "sub": "",
+  "url": "work-ui.html",
+  "actions": [],
+  "from": ".article"
+ },
+ {
+  "slug": "rag",
+  "area": "local",
+  "num": "03",
+  "date": "20 Mar 2026",
+  "head": "Building a Personal AI Dev Assistant",
+  "sub": "",
+  "url": "work-rag.html",
+  "actions": [],
+  "from": ".article"
+ },
+ {
+  "slug": "localai",
+  "area": "local",
+  "num": "02",
+  "date": "16 Mar 2026",
+  "head": "Local LLMs on Repurposed Hardware",
+  "sub": "",
+  "url": "work-localai.html",
+  "actions": [],
+  "from": ".article"
+ },
+ {
+  "slug": "firstpressing",
+  "area": "builds",
+  "num": "25",
+  "date": "02 Nov 2026",
+  "head": "First Pressing",
+  "sub": "A Career as a Shape",
+  "url": "work-firstpressing.html",
+  "actions": [],
+  "from": ".article"
+ },
+ {
+  "slug": "rust",
+  "area": "builds",
+  "num": "18",
+  "date": "30 Jun 2026",
+  "head": "Rust",
+  "sub": "An Adaptive Platformer",
+  "url": "rust.html",
+  "actions": [
+   {
+    "click": "#start-btn"
+   },
+   {
+    "wait": 2500
+   }
+  ],
+  "from": "canvas"
+ },
+ {
+  "slug": "lighterman",
+  "area": "builds",
+  "num": "16",
+  "date": "22 Jun 2026",
+  "head": "The Parser That Listens",
+  "sub": "An Adaptive Text Adventure",
+  "url": "work-lighterman.html",
+  "actions": [],
+  "from": ".article"
+ },
+ {
+  "slug": "adaptive-shmup",
+  "area": "builds",
+  "num": "15",
+  "date": "16 Jun 2026",
+  "head": "Smarter Than 1981",
+  "sub": "An Adaptive Shoot-\u2019Em-Up",
+  "url": "work-adaptive-shmup.html",
+  "actions": [],
+  "from": ".article"
+ },
+ {
+  "slug": "wysedsp",
+  "area": "builds",
+  "num": "01",
+  "date": "16 Mar 2026",
+  "head": "WyseDSP Plugin Suite",
+  "sub": "",
+  "url": "work-wysedsp.html",
+  "actions": [],
+  "from": ".article"
+ }
+]

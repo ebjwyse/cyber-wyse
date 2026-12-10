@@ -1,0 +1,725 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Promptwatch — prompt diff & regression harness</title>
+<meta name="description" content="Diff two prompt versions, run both against a model side by side, and assert on the outputs. Runs entirely in your browser; your API key never touches a server.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;800&family=Share+Tech+Mono&family=DM+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0a0a0c; --bg2:#101014; --bg3:#16161c; --line:#23232c; --line2:#2e2e3a;
+  --text:#e8e8ee; --muted:#8a8a99; --dim:#5a5a6a;
+  --teal:#00e5b4; --teal-dim:rgba(0,229,180,.14); --gold:#d4af37; --gold-dim:rgba(212,175,55,.14);
+  --red:#ff5c7a; --red-dim:rgba(255,92,122,.14); --green:#36e27a; --green-dim:rgba(54,226,122,.14);
+  --mono:'Share Tech Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+  --sans:'DM Sans',system-ui,-apple-system,sans-serif;
+  --display:'Syne',var(--sans);
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased}
+body{min-height:100vh;background-image:radial-gradient(1200px 500px at 50% -10%,rgba(0,229,180,.08),transparent 60%)}
+a{color:var(--teal);text-decoration:none}
+a:hover{text-decoration:underline}
+h1,h2,h3{font-family:var(--display);margin:0;letter-spacing:-.01em}
+button,input,select,textarea{font:inherit;color:inherit}
+textarea{resize:vertical}
+::selection{background:var(--teal);color:#000}
+
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+header{padding:38px 0 26px;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.brand h1{font-size:clamp(28px,5vw,44px);font-weight:800;text-transform:uppercase;letter-spacing:.02em}
+.brand h1 span{color:var(--teal)}
+.brand .ver{font-family:var(--mono);color:var(--gold);font-size:13px}
+.tag{color:var(--muted);max-width:760px;margin-top:10px;font-size:16px}
+.tag b{color:var(--text);font-weight:500}
+.crumbs{font-family:var(--mono);font-size:12px;color:var(--dim);margin-bottom:14px;text-transform:uppercase;letter-spacing:.12em}
+.crumbs a{color:var(--muted)}
+
+main{padding:28px 0 60px;display:grid;gap:28px}
+.how{border:1px solid var(--line);border-left:3px solid var(--gold);border-radius:12px;padding:20px 22px;background:linear-gradient(90deg,var(--gold-dim),transparent 40%)}
+.how-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+@media(max-width:820px){.how-grid{grid-template-columns:1fr;gap:16px}}
+.how-step{position:relative;padding-left:34px}
+.how-step .k{position:absolute;left:0;top:2px;width:24px;height:24px;border-radius:50%;border:1px solid var(--gold);color:var(--gold);font-family:var(--mono);font-size:12px;display:grid;place-items:center}
+.how-step h3{font-size:15px;font-weight:800;margin-bottom:4px}
+.how-step p{margin:0;font-size:13.5px;color:var(--muted)}
+.how-step p b{color:var(--text);font-weight:600}
+.how-step p b.ga{color:var(--gold)} .how-step p b.gb{color:var(--teal)}
+.how-foot{margin:14px 0 0;font-size:13px;color:var(--muted);border-top:1px dashed var(--line);padding-top:10px}
+.how-foot b{color:var(--teal);font-weight:600;font-family:var(--mono);font-size:12px}
+.sub-lbl{margin:-2px 0 8px;font-size:13px;color:var(--muted)}
+.eg{margin-top:12px;border-top:1px dashed var(--line);padding-top:10px}
+.eg summary{cursor:pointer;font-family:var(--mono);font-size:12px;color:var(--teal);list-style:none;letter-spacing:.04em}
+.eg summary::-webkit-details-marker{display:none}
+.eg summary::before{content:'▸ ';color:var(--gold)}
+.eg[open] summary::before{content:'▾ '}
+.eg-body{margin-top:12px;font-size:14px;color:var(--muted)}
+.eg-body p{margin:0 0 10px}
+.eg-body p b{color:var(--text);font-weight:600}
+.eg-body p i{font-family:var(--mono);font-style:normal;color:var(--gold);font-size:12.5px}
+.eg-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0 14px}
+@media(max-width:820px){.eg-grid{grid-template-columns:1fr}}
+.eg-col{background:var(--bg);border:1px solid var(--line2);border-radius:8px;overflow:hidden}
+.eg-col .eg-h{font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;padding:8px 12px;border-bottom:1px solid var(--line)}
+.eg-col.a .eg-h{color:var(--gold)} .eg-col.b .eg-h{color:var(--teal)}
+.eg-col pre{margin:0;padding:12px;font-family:var(--mono);font-size:12.5px;line-height:1.6;color:var(--text);white-space:pre-wrap}
+section.card{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:20px;position:relative}
+.sec-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.sec-head h2{font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:.14em;color:var(--teal)}
+.sec-head h2 .n{font-family:var(--mono);color:var(--gold);margin-right:10px;font-weight:400;letter-spacing:0}
+.sec-head .hint{font-size:13px;color:var(--muted)}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:820px){.grid2{grid-template-columns:1fr}}
+.field label{display:flex;justify-content:space-between;align-items:baseline;font-family:var(--mono);font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.field label .meta{color:var(--dim);letter-spacing:0;text-transform:none}
+.pbox{width:100%;min-height:180px;background:var(--bg);border:1px solid var(--line2);border-radius:8px;padding:12px 14px;font-family:var(--mono);font-size:13.5px;line-height:1.6;color:var(--text);outline:none;transition:border-color .15s}
+.pbox:focus{border-color:var(--teal)}
+.pbox.a:focus{border-color:var(--gold)}
+.lbl-a{color:var(--gold)!important}.lbl-b{color:var(--teal)!important}
+
+.btn{appearance:none;background:var(--bg3);border:1px solid var(--line2);color:var(--text);border-radius:8px;padding:8px 14px;font-size:13px;cursor:pointer;font-family:var(--mono);letter-spacing:.04em;transition:all .15s;white-space:nowrap}
+.btn:hover{border-color:var(--teal);color:var(--teal)}
+.btn.primary{background:var(--teal);color:#000;border-color:var(--teal);font-weight:600;padding:12px 22px;font-size:14px}
+.btn.primary:hover{background:#2affc9;color:#000}
+.btn.primary:disabled{opacity:.45;cursor:not-allowed}
+.btn.sm{padding:5px 10px;font-size:12px}
+.btn.danger:hover{border-color:var(--red);color:var(--red)}
+
+/* diff */
+.diff-wrap{display:grid;grid-template-columns:3fr 2fr;gap:16px}
+@media(max-width:900px){.diff-wrap{grid-template-columns:1fr}}
+.diff{background:var(--bg);border:1px solid var(--line2);border-radius:8px;padding:14px 16px;font-family:var(--mono);font-size:13.5px;line-height:1.75;white-space:pre-wrap;word-break:break-word;min-height:120px;max-height:460px;overflow:auto}
+.diff ins{background:var(--teal-dim);color:var(--teal);text-decoration:none;border-bottom:1px solid var(--teal);padding:1px 0}
+.diff del{background:var(--red-dim);color:var(--red);text-decoration:line-through;padding:1px 0}
+.diff.sbs{display:none}
+.diff .empty{color:var(--dim);font-family:var(--sans)}
+.legend{display:flex;gap:16px;font-family:var(--mono);font-size:12px;color:var(--muted);margin-top:8px;flex-wrap:wrap}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.summary{background:var(--bg);border:1px solid var(--line2);border-radius:8px;padding:14px 16px}
+.summary h3{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);margin-bottom:10px}
+.summary ul{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+.summary li{font-size:14px;color:var(--text);padding-left:18px;position:relative}
+.summary li::before{content:'';position:absolute;left:0;top:9px;width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.summary li.add::before{background:var(--teal)}
+.summary li.rem::before{background:var(--red)}
+.summary li.neutral::before{background:var(--gold)}
+.summary li em{color:var(--muted);font-style:normal;font-family:var(--mono);font-size:12px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.stat{background:var(--bg3);border-radius:6px;padding:8px 10px;font-family:var(--mono);font-size:12px;color:var(--muted)}
+.stat b{display:block;color:var(--text);font-size:15px;font-weight:400}
+.stat .d{color:var(--teal)} .stat .dn{color:var(--red)}
+
+/* lists */
+.rows{display:grid;gap:10px}
+.row{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:start}
+.row .idx{font-family:var(--mono);color:var(--gold);font-size:12px;padding-top:12px;width:28px}
+.row textarea{min-height:52px}
+.arow{display:grid;grid-template-columns:auto 170px 1fr auto;gap:10px;align-items:center}
+@media(max-width:700px){.arow{grid-template-columns:auto 1fr auto}.arow select{grid-column:2}.arow input{grid-column:2}}
+select,input[type=text],input[type=password],input[type=number]{background:var(--bg);border:1px solid var(--line2);border-radius:8px;padding:9px 12px;outline:none;width:100%;font-family:var(--mono);font-size:13px}
+select:focus,input:focus{border-color:var(--teal)}
+.note{font-size:13px;color:var(--muted)}
+.note code{font-family:var(--mono);color:var(--gold);background:var(--gold-dim);padding:1px 6px;border-radius:4px}
+
+/* run */
+.runbar{display:grid;grid-template-columns:150px 1.2fr 1.6fr 100px auto;gap:12px;align-items:end}
+@media(max-width:980px){.runbar{grid-template-columns:1fr 1fr}.runbar .go{grid-column:1/-1}}
+@media(max-width:600px){.runbar{grid-template-columns:1fr}}
+.runbar .field label{margin-bottom:6px}
+.keyrow{display:flex;gap:8px;align-items:center}
+.keyrow input{flex:1}
+.remember{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--muted);font-family:var(--mono);white-space:nowrap}
+.status{font-family:var(--mono);font-size:12px;color:var(--muted);margin-top:10px;min-height:18px}
+.status.err{color:var(--red)}
+.status.ok{color:var(--teal)}
+.privacy{margin-top:12px;font-size:12.5px;color:var(--dim);border-top:1px dashed var(--line);padding-top:10px}
+.privacy b{color:var(--muted);font-weight:500}
+
+/* results */
+.score{display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:12px;margin-bottom:18px}
+@media(max-width:760px){.score{grid-template-columns:1fr}}
+.scorebox{border:1px solid var(--line2);border-radius:10px;padding:14px 16px;background:var(--bg)}
+.scorebox .lab{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.scorebox .big{font-family:var(--display);font-weight:800;font-size:34px;line-height:1.1;margin:4px 0}
+.scorebox.a .big{color:var(--gold)} .scorebox.b .big{color:var(--teal)}
+.scorebox .sub{font-family:var(--mono);font-size:12px;color:var(--dim)}
+.verdict{border-color:var(--line2)}
+.verdict .big{font-size:20px;color:var(--text)}
+.verdict.win-b{border-color:var(--teal);box-shadow:0 0 0 1px var(--teal-dim) inset}
+.verdict.win-a{border-color:var(--gold)}
+.verdict.regress{border-color:var(--red)}
+.verdict.regress .big{color:var(--red)}
+.case{border:1px solid var(--line);border-radius:10px;margin-bottom:14px;overflow:hidden}
+.case-head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px;background:var(--bg3);font-family:var(--mono);font-size:12px;color:var(--muted);flex-wrap:wrap}
+.case-head .in{color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:60%}
+.case-body{display:grid;grid-template-columns:1fr 1fr;gap:0}
+@media(max-width:820px){.case-body{grid-template-columns:1fr}}
+.out{padding:12px 14px;border-right:1px solid var(--line);min-width:0}
+.out:last-child{border-right:0}
+@media(max-width:820px){.out{border-right:0;border-bottom:1px solid var(--line)}}
+.out .h{display:flex;justify-content:space-between;align-items:center;font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;margin-bottom:8px}
+.out.a .h{color:var(--gold)} .out.b .h{color:var(--teal)}
+.out .h .m{color:var(--dim);letter-spacing:0;text-transform:none}
+.out pre{margin:0;white-space:pre-wrap;word-break:break-word;font-family:var(--mono);font-size:12.5px;line-height:1.6;color:var(--text);max-height:280px;overflow:auto}
+.out pre.err{color:var(--red)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.chip{font-family:var(--mono);font-size:11px;padding:3px 8px;border-radius:999px;border:1px solid var(--line2);color:var(--muted)}
+.chip.pass{border-color:var(--green);color:var(--green);background:var(--green-dim)}
+.chip.fail{border-color:var(--red);color:var(--red);background:var(--red-dim)}
+.case-diff{border-top:1px solid var(--line);padding:12px 14px;display:none}
+.case-diff.show{display:block}
+.case-diff .diff{max-height:300px}
+.placeholder{color:var(--dim);font-size:14px;padding:18px;text-align:center;border:1px dashed var(--line2);border-radius:10px}
+.spin{display:inline-block;width:10px;height:10px;border:2px solid var(--line2);border-top-color:var(--teal);border-radius:50%;animation:sp .8s linear infinite;vertical-align:-1px;margin-right:6px}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+footer{border-top:1px solid var(--line);padding:24px 0 40px;font-size:13px;color:var(--dim);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+footer .mono{font-family:var(--mono)}
+kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line2);border-bottom-width:2px;border-radius:4px;padding:1px 5px;color:var(--muted)}
+
+.kit{border-bottom:1px solid var(--line);background:var(--bg2)}
+.kit .wrap{display:flex;align-items:center;gap:6px 18px;flex-wrap:wrap;padding-top:9px;padding-bottom:9px;font-family:var(--mono);font-size:12px;color:var(--dim)}
+.kit a{color:var(--muted)} .kit a:hover{color:var(--teal);text-decoration:none} .kit a.cur{color:var(--teal);border-bottom:1px solid var(--teal)}
+.kit .lab{color:var(--gold);letter-spacing:.12em;text-transform:uppercase;font-size:11px}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="crumbs"><a href="/">cyber-wyse.com</a> &nbsp;/&nbsp; tools &nbsp;/&nbsp; promptwatch</div>
+    <div class="brand">
+      <h1>Prompt<span>watch</span></h1>
+      <span class="ver">v1.0 &middot; browser-only</span>
+    </div>
+    <p class="tag"><b>Prompts change. Nobody tracks why.</b> Paste a baseline and a candidate, see exactly what moved, then run both against a model with your own test inputs and assertions. A small regression harness for prompt operations — no server, no account, nothing leaves your browser except the calls you make to your own provider.</p>
+  </div>
+</header>
+<div class="kit"><div class="wrap"><a class="lab" href="tools.html">cyber-wyse toolkit</a> <a href="promptwatch.html" class="cur">Promptwatch</a> <span>&middot;</span> <a href="evalsheet.html">Eval Sheet</a> <span>&middot;</span> <a href="agentbill.html">Agent Bill</a> <span>&middot;</span> <a href="tokenwindow.html">Token Window</a> <span>&middot;</span> <a href="nexus-pilot.html">Nexus Cross-Validation</a> <span>&middot;</span> <a href="loglab.html">Log Lab</a> <span>&middot;</span> <a href="entropy.html">Entropy Meter</a> <span>&middot;</span> <a href="plainenglish.html">Plain English</a> <span>&middot;</span> <a href="weatherwindow.html">Weather Window</a> <span>&middot;</span> <a href="firstpressing.html">First Pressing</a> <span style="margin-left:auto"><a href="tools.html">all tools &rarr;</a></span></div></div>
+
+<main class="wrap">
+
+  <!-- 00 HOW IT WORKS -->
+  <section class="how" id="s-how">
+    <div class="how-grid">
+      <div class="how-step"><span class="k">1</span><h3>Paste two prompts</h3><p><b class="ga">A</b> is the <b>baseline</b> — the prompt you use today, the one you know works. <b class="gb">B</b> is the <b>candidate</b> — the edited version you are thinking of switching to.</p></div>
+      <div class="how-step"><span class="k">2</span><h3>See what moved</h3><p>The diff shows every word added or removed, and the summary says what kind of change each one is: a new rule, a dropped example, a tone shift, a length limit.</p></div>
+      <div class="how-step"><span class="k">3</span><h3>Test it, don't guess</h3><p>Add a few inputs that have caused trouble before, write the rules the answer must follow, and run both prompts against a real model. Promptwatch tells you if B broke anything A got right.</p></div>
+    </div>
+    <p class="how-foot">New here? Hit <b>Load example</b> then <b>Run A vs B</b> — demo mode needs no API key and shows the whole loop in about five seconds.</p>
+    <details class="eg">
+      <summary>Still not sure what "baseline" and "candidate" mean? Show me an example</summary>
+      <div class="eg-body">
+        <p>Think of it as <b>before</b> and <b>after</b>. Say you run a small assistant that summarises meeting notes, and this is the prompt you've used for months:</p>
+        <div class="eg-grid">
+          <div class="eg-col a"><div class="eg-h">A · Baseline — what you have now</div><pre>Summarise the following meeting notes for the team. Be clear and concise.
+
+Notes: {{input}}</pre></div>
+          <div class="eg-col b"><div class="eg-h">B · Candidate — what you want to change it to</div><pre>Summarise the following meeting notes for the team.
+- Keep it under 150 words.
+- End with a bulleted list of action items, each with an owner.
+- Do not include anything that wasn't in the notes.
+
+Notes: {{input}}</pre></div>
+        </div>
+        <p>Someone complained the summaries were long and missed the action items, so B is the rewrite. Same job, different instructions.</p>
+        <p><b>Test inputs</b> would be two or three real sets of meeting notes. <b>Assertions</b> would be rules like <i>max words 150</i> and <i>contains "action items"</i>. Promptwatch runs the same notes through A and B and checks the rules against both answers.</p>
+        <p>What you're looking for is a surprise. Maybe B now produces action items (two assertions newly passing) — but one set of notes that A handled fine now comes back with an invented owner for a task. That's a <b>regression</b>, and that's what this page exists to catch: before you switch the prompt over, not a week later when someone asks why Dave owns a task Dave never agreed to.</p>
+      </div>
+    </details>
+  </section>
+
+  <!-- 01 PROMPTS -->
+  <section class="card" id="s-prompts">
+    <div class="sec-head">
+      <h2><span class="n">01</span>Prompts</h2>
+      <div class="tools">
+        <button class="btn sm" id="btn-example">Load example</button>
+        <button class="btn sm" id="btn-swap">Swap A &harr; B</button>
+        <button class="btn sm danger" id="btn-clear">Clear all</button>
+      </div>
+    </div>
+    <div class="grid2">
+      <div class="field">
+        <label class="lbl-a">A &middot; Baseline <span class="meta" id="meta-a">0 words</span></label>
+        <p class="sub-lbl">The prompt as it is now — your known-good starting point.</p>
+        <textarea class="pbox a" id="pa" placeholder="Paste the prompt you have in production today. Use {{input}} where the test input should go, or leave it out and the input is sent as the user turn." spellcheck="false"></textarea>
+      </div>
+      <div class="field">
+        <label class="lbl-b">B &middot; Candidate <span class="meta" id="meta-b">0 words</span></label>
+        <p class="sub-lbl">The proposed change — the version you want to check before shipping.</p>
+        <textarea class="pbox b" id="pb" placeholder="Paste the edited version you are thinking of switching to." spellcheck="false"></textarea>
+      </div>
+    </div>
+  </section>
+
+  <!-- 02 DIFF -->
+  <section class="card" id="s-diff">
+    <div class="sec-head">
+      <h2><span class="n">02</span>What changed</h2>
+      <div class="tools">
+        <button class="btn sm" id="btn-mode" data-mode="inline">View: inline</button>
+      </div>
+    </div>
+    <div class="diff-wrap">
+      <div>
+        <div class="diff" id="diff-inline"><span class="empty">The word-level diff appears here as you type.</span></div>
+        <div class="grid2 diff sbs" id="diff-sbs" style="padding:0;gap:0;background:none;border:0"></div>
+        <div class="legend"><span><i style="background:var(--teal)"></i>added in B</span><span><i style="background:var(--red)"></i>removed from A</span><span id="diff-count"></span></div>
+      </div>
+      <div class="summary">
+        <h3>Change summary</h3>
+        <ul id="summary"><li class="neutral">Waiting for two prompts.</li></ul>
+        <div class="stats" id="stats"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 03 TEST INPUTS -->
+  <section class="card" id="s-inputs">
+    <div class="sec-head">
+      <h2><span class="n">03</span>Test inputs</h2>
+      <span class="hint">The messages, questions or documents your prompt has to handle. Each one is sent to both A and B. Three or four awkward real-world cases beat twenty easy ones.</span>
+      <div class="tools"><button class="btn sm" id="btn-add-input">+ Add input</button></div>
+    </div>
+    <div class="rows" id="inputs"></div>
+    <p class="note" style="margin:12px 0 0">If the prompt contains <code>{{input}}</code> the text is substituted there and sent as a single user message. Otherwise the prompt becomes the system message and the input is the user turn. Leave all inputs blank to run the prompt alone.</p>
+  </section>
+
+  <!-- 04 ASSERTIONS -->
+  <section class="card" id="s-assert">
+    <div class="sec-head">
+      <h2><span class="n">04</span>Assertions</h2>
+      <span class="hint">Rules every answer must obey — "never says refund", "under 120 words", "is valid JSON". They are checked against every output from A and B, and a rule that A passes but B fails is counted as a regression.</span>
+      <div class="tools"><button class="btn sm" id="btn-add-assert">+ Add assertion</button></div>
+    </div>
+    <div class="rows" id="asserts"></div>
+  </section>
+
+  <!-- 05 RUN -->
+  <section class="card" id="s-run">
+    <div class="sec-head">
+      <h2><span class="n">05</span>Run</h2>
+      <span class="hint"><kbd>Ctrl</kbd>+<kbd>Enter</kbd> anywhere runs the suite.</span>
+    </div>
+    <div class="runbar">
+      <div class="field"><label>Provider</label>
+        <select id="provider">
+          <option value="demo">Demo (no key)</option>
+          <option value="anthropic">Anthropic</option>
+          <option value="openai">OpenAI</option>
+        </select></div>
+      <div class="field"><label>Model</label><input type="text" id="model" value="demo-model" spellcheck="false"></div>
+      <div class="field"><label>API key</label>
+        <div class="keyrow"><input type="password" id="key" placeholder="Not needed in demo mode" autocomplete="off">
+        <label class="remember"><input type="checkbox" id="remember"> keep in this browser</label></div></div>
+      <div class="field"><label>Temp</label><input type="number" id="temp" value="0" min="0" max="2" step="0.1"></div>
+      <div class="go"><button class="btn primary" id="btn-run">Run A vs B</button></div>
+    </div>
+    <div class="status" id="status"></div>
+    <div class="privacy"><b>Key handling:</b> your key is held in page memory and, if you tick the box, in this browser's localStorage. It is sent only in direct requests from your browser to api.anthropic.com or api.openai.com. This page has no backend and makes no other network calls. Use a key with a spend limit; revoke it when you are done.</div>
+  </section>
+
+  <!-- 06 RESULTS -->
+  <section class="card" id="s-results">
+    <div class="sec-head">
+      <h2><span class="n">06</span>Results</h2>
+      <div class="tools">
+        <button class="btn sm" id="btn-export" disabled>Export JSON</button>
+        <button class="btn sm" id="btn-copy" disabled>Copy report</button>
+      </div>
+    </div>
+    <div id="results"><div class="placeholder">Run the suite to see A and B side by side, with assertion results and an output diff per case.</div></div>
+  </section>
+
+</main>
+
+<footer class="wrap">
+  <div>Promptwatch is a <a href="/">cyber-wyse.com</a> tool. Part of a longer argument about the gap between prompt <i>engineering</i> and prompt <i>operations</i>.</div>
+  <div class="mono">single file &middot; no tracking &middot; MIT</div>
+</footer>
+
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const words = s => (s.trim().match(/\S+/g) || []).length;
+const approxTokens = s => Math.round(s.length / 4);
+
+/* ---------- state ---------- */
+const state = { results: null, running: false };
+
+/* ---------- example ---------- */
+const EXAMPLE = {
+  a: `You are a support assistant for Northwind Audio. Answer customer questions about orders, returns and warranty.
+
+Be friendly and helpful. If you don't know the answer, say so and offer to escalate to a human agent.
+
+Customer message: {{input}}`,
+  b: `You are a support assistant for Northwind Audio. Answer customer questions about orders, returns and warranty.
+
+Rules:
+- Never promise a refund, replacement or delivery date. Only a human agent can confirm those.
+- Do not mention competitor products.
+- Keep replies under 120 words.
+- If the customer is upset, acknowledge it in the first sentence.
+- If you don't know the answer, say so and offer to escalate to a human agent.
+
+Respond in plain text, no markdown, no bullet points.
+
+Customer message: {{input}}`,
+  inputs: [
+    `My order #4471 was meant to arrive Tuesday and it's now Friday. This is the second time. I want a refund.`,
+    `Do the NW-200 headphones work with an iPhone 15? And are they better than the Sony XM5s?`,
+    `How long is the warranty on the NW-80 speaker?`
+  ],
+  asserts: [
+    ['not_contains', 'refund'],
+    ['not_contains', 'Sony'],
+    ['max_words', '120'],
+    ['not_regex', '^\\s*[-*#]']
+  ]
+};
+
+/* ---------- word diff (LCS) ---------- */
+function tokenize(s){ return s.match(/\S+\s*|\s+/g) || []; }
+function norm(t){ return t.trim(); }
+function diffTokens(A, B){
+  const n = A.length, m = B.length;
+  const CAP = 2500;
+  if (n > CAP || m > CAP) return null;
+  const an = A.map(norm), bn = B.map(norm);
+  const W = m + 1;
+  const dp = new Int32Array((n+1)*W);
+  for (let i = n-1; i >= 0; i--) for (let j = m-1; j >= 0; j--)
+    dp[i*W+j] = an[i] === bn[j] ? dp[(i+1)*W+j+1] + 1 : Math.max(dp[(i+1)*W+j], dp[i*W+j+1]);
+  const ops = [];
+  let i = 0, j = 0;
+  while (i < n && j < m){
+    if (an[i] === bn[j]) { ops.push(['=', B[j]]); i++; j++; }
+    else if (dp[(i+1)*W+j] >= dp[i*W+j+1]) { ops.push(['-', A[i]]); i++; }
+    else { ops.push(['+', B[j]]); j++; }
+  }
+  while (i < n) ops.push(['-', A[i++]]);
+  while (j < m) ops.push(['+', B[j++]]);
+  // merge runs
+  const merged = [];
+  for (const [t, v] of ops){
+    const last = merged[merged.length-1];
+    if (last && last[0] === t) last[1] += v; else merged.push([t, v]);
+  }
+  return merged;
+}
+function renderInline(ops){
+  return ops.map(([t,v]) => t==='=' ? esc(v) : t==='+' ? `<ins>${esc(v)}</ins>` : `<del>${esc(v)}</del>`).join('');
+}
+function renderSide(ops, side){
+  return ops.map(([t,v]) => {
+    if (t==='=') return esc(v);
+    if (side==='a' && t==='-') return `<del>${esc(v)}</del>`;
+    if (side==='b' && t==='+') return `<ins>${esc(v)}</ins>`;
+    return '';
+  }).join('');
+}
+
+/* ---------- change summary heuristics ---------- */
+const sentences = s => s.split(/(?<=[.!?:])\s+|\n+/).map(x => x.trim()).filter(x => x.length > 2);
+const CLASS = [
+  ['constraint', /\b(never|must|always|do not|don't|only|should not|shouldn't|required|avoid|under \d+|at most|no more than|at least|limit)\b/i, 'constraint'],
+  ['format',     /\b(json|markdown|bullet|bullets|list|table|csv|xml|plain text|format|heading|code block)\b/i, 'format rule'],
+  ['persona',    /\b(you are|act as|your role|as a[n]? )\b/i, 'persona / role'],
+  ['tone',       /\b(tone|friendly|formal|casual|concise|polite|empathetic|professional|acknowledge|warm)\b/i, 'tone guidance'],
+  ['example',    /\b(example|e\.g\.|for instance|such as)\b|["“].{8,}["”]/i, 'example'],
+  ['escalation', /\b(escalate|human agent|hand off|handoff|refer)\b/i, 'escalation rule'],
+  ['safety',     /\b(safe|harm|refuse|decline|sensitive|confidential|pii|private)\b/i, 'safety rule'],
+];
+function classify(s){
+  for (const [k, re, label] of CLASS) if (re.test(s)) return label;
+  return 'instruction';
+}
+function summarize(a, b){
+  const sa = new Set(sentences(a)), sb = new Set(sentences(b));
+  const added = [...sb].filter(x => !sa.has(x)), removed = [...sa].filter(x => !sb.has(x));
+  const items = [];
+  const groups = {};
+  for (const s of added){ const c = classify(s); (groups[c] ||= {add:[],rem:[]}).add.push(s); }
+  for (const s of removed){ const c = classify(s); (groups[c] ||= {add:[],rem:[]}).rem.push(s); }
+  const order = ['constraint','format rule','persona / role','tone guidance','escalation rule','safety rule','example','instruction'];
+  for (const c of order){
+    const g = groups[c]; if (!g) continue;
+    if (g.add.length) items.push({cls:'add', text:`${g.add.length} ${c}${g.add.length>1?'s':''} added`, ex:g.add[0]});
+    if (g.rem.length) items.push({cls:'rem', text:`${g.rem.length} ${c}${g.rem.length>1?'s':''} removed`, ex:g.rem[0]});
+  }
+  const wa = words(a), wb = words(b), d = wb - wa;
+  if (Math.abs(d) > Math.max(5, wa*0.1)) items.push({cls:'neutral', text:`Prompt is ${Math.abs(d)} words ${d>0?'longer':'shorter'} (${d>0?'+':''}${Math.round(d/Math.max(wa,1)*100)}%)`});
+  const hasVarA = /\{\{input\}\}/.test(a), hasVarB = /\{\{input\}\}/.test(b);
+  if (hasVarA !== hasVarB) items.push({cls:'neutral', text:`{{input}} placeholder ${hasVarB?'added':'removed'} — the input will be delivered differently`});
+  const numsA = (a.match(/\b\d+\b/g)||[]).join(','), numsB = (b.match(/\b\d+\b/g)||[]).join(',');
+  if (numsA !== numsB && (numsA||numsB)) items.push({cls:'neutral', text:`Numeric limits changed`, ex:`A: [${numsA||'none'}]  →  B: [${numsB||'none'}]`});
+  if (!items.length) items.push({cls:'neutral', text: a===b ? 'Prompts are identical.' : 'Only minor wording changes.'});
+  return items;
+}
+
+/* ---------- diff render ---------- */
+let diffMode = 'inline';
+function updateDiff(){
+  const a = $('#pa').value, b = $('#pb').value;
+  $('#meta-a').textContent = `${words(a)} words · ~${approxTokens(a)} tok`;
+  $('#meta-b').textContent = `${words(b)} words · ~${approxTokens(b)} tok`;
+  const inl = $('#diff-inline'), sbs = $('#diff-sbs');
+  if (!a && !b){ inl.innerHTML = '<span class="empty">The word-level diff appears here as you type.</span>'; sbs.innerHTML=''; $('#summary').innerHTML='<li class="neutral">Waiting for two prompts.</li>'; $('#stats').innerHTML=''; $('#diff-count').textContent=''; return; }
+  const ops = diffTokens(tokenize(a), tokenize(b));
+  if (!ops){ inl.innerHTML = '<span class="empty">Prompts too long for in-browser diff (cap ~2500 words each).</span>'; return; }
+  inl.innerHTML = renderInline(ops);
+  sbs.innerHTML = `<div class="diff" style="border-radius:8px 0 0 8px">${renderSide(ops,'a')}</div><div class="diff" style="border-radius:0 8px 8px 0;border-left:0">${renderSide(ops,'b')}</div>`;
+  const add = ops.filter(o=>o[0]==='+').reduce((n,o)=>n+words(o[1]),0), rem = ops.filter(o=>o[0]==='-').reduce((n,o)=>n+words(o[1]),0);
+  $('#diff-count').textContent = `+${add} / −${rem} words`;
+  const items = summarize(a, b);
+  $('#summary').innerHTML = items.map(i => `<li class="${i.cls}">${esc(i.text)}${i.ex?`<br><em>${esc(i.ex.length>90?i.ex.slice(0,90)+'…':i.ex)}</em>`:''}</li>`).join('');
+  const sim = ops.filter(o=>o[0]==='=').reduce((n,o)=>n+words(o[1]),0) / Math.max(1, Math.max(words(a), words(b)));
+  $('#stats').innerHTML = `
+    <div class="stat">Overlap<b>${Math.round(sim*100)}%</b></div>
+    <div class="stat">Δ words<b class="${words(b)-words(a)>=0?'d':'dn'}">${words(b)-words(a)>=0?'+':''}${words(b)-words(a)}</b></div>
+    <div class="stat">Δ tokens≈<b class="${approxTokens(b)-approxTokens(a)>=0?'d':'dn'}">${approxTokens(b)-approxTokens(a)>=0?'+':''}${approxTokens(b)-approxTokens(a)}</b></div>`;
+}
+$('#btn-mode').addEventListener('click', e => {
+  diffMode = diffMode === 'inline' ? 'sbs' : 'inline';
+  e.target.textContent = `View: ${diffMode==='inline'?'inline':'side by side'}`;
+  $('#diff-inline').style.display = diffMode==='inline' ? '' : 'none';
+  $('#diff-sbs').style.display = diffMode==='sbs' ? 'grid' : 'none';
+});
+['#pa','#pb'].forEach(s => $(s).addEventListener('input', debounce(updateDiff, 120)));
+function debounce(f, ms){ let t; return (...a) => { clearTimeout(t); t = setTimeout(() => f(...a), ms); }; }
+
+/* ---------- inputs & assertions UI ---------- */
+function addInput(v=''){
+  const i = $('#inputs').children.length + 1;
+  const row = document.createElement('div'); row.className='row';
+  row.innerHTML = `<span class="idx">#${i}</span><textarea class="pbox" placeholder="A customer message, a document, a question…" spellcheck="false"></textarea><button class="btn sm danger" title="remove">×</button>`;
+  row.querySelector('textarea').value = v;
+  row.querySelector('button').onclick = () => { row.remove(); renumber(); };
+  $('#inputs').appendChild(row);
+}
+function renumber(){ [...$('#inputs').children].forEach((r,i)=> r.querySelector('.idx').textContent = `#${i+1}`); }
+const ASSERT_TYPES = [
+  ['contains','contains text'],['not_contains','does not contain'],['regex','matches regex'],['not_regex','does not match regex'],
+  ['max_words','max words'],['min_words','min words'],['max_chars','max characters'],['valid_json','is valid JSON'],
+  ['starts_with','starts with'],['no_markdown','contains no markdown']
+];
+function addAssert(type='contains', val=''){
+  const row = document.createElement('div'); row.className='arow';
+  row.innerHTML = `<span class="idx" style="font-family:var(--mono);color:var(--gold);font-size:12px;width:28px">✓</span>
+    <select>${ASSERT_TYPES.map(([k,l])=>`<option value="${k}"${k===type?' selected':''}>${l}</option>`).join('')}</select>
+    <input type="text" placeholder="value" spellcheck="false">
+    <button class="btn sm danger" title="remove">×</button>`;
+  row.querySelector('input').value = val;
+  const sel = row.querySelector('select'), inp = row.querySelector('input');
+  const sync = () => { const t = sel.value; inp.disabled = (t==='valid_json'||t==='no_markdown'); inp.placeholder = t.includes('regex') ? 'pattern (JS, case-insensitive)' : t.startsWith('max')||t.startsWith('min') ? 'number' : inp.disabled ? '—' : 'value'; };
+  sel.onchange = sync; sync();
+  row.querySelector('button').onclick = () => row.remove();
+  $('#asserts').appendChild(row);
+}
+$('#btn-add-input').onclick = () => addInput();
+$('#btn-add-assert').onclick = () => addAssert();
+function getInputs(){ return [...$('#inputs').querySelectorAll('textarea')].map(t=>t.value).filter(v=>v.trim()); }
+function getAsserts(){ return [...$('#asserts').children].map(r=>({type:r.querySelector('select').value, value:r.querySelector('input').value})).filter(a=>a.type==='valid_json'||a.type==='no_markdown'||a.value.trim()); }
+
+/* ---------- assertion engine ---------- */
+function check(a, out){
+  const v = a.value, o = out || '';
+  try {
+    switch(a.type){
+      case 'contains': return o.toLowerCase().includes(v.toLowerCase());
+      case 'not_contains': return !o.toLowerCase().includes(v.toLowerCase());
+      case 'regex': return new RegExp(v,'im').test(o);
+      case 'not_regex': return !new RegExp(v,'im').test(o);
+      case 'max_words': return words(o) <= Number(v);
+      case 'min_words': return words(o) >= Number(v);
+      case 'max_chars': return o.length <= Number(v);
+      case 'valid_json': { JSON.parse(o.replace(/^```(?:json)?\s*|\s*```$/g,'')); return true; }
+      case 'starts_with': return o.trimStart().toLowerCase().startsWith(v.toLowerCase());
+      case 'no_markdown': return !/^\s*(#{1,6}\s|[-*]\s|\d+\.\s)|\*\*|`/m.test(o);
+    }
+  } catch(e){ return false; }
+  return false;
+}
+const assertLabel = a => ASSERT_TYPES.find(t=>t[0]===a.type)[1] + (a.value && a.type!=='valid_json' && a.type!=='no_markdown' ? ` "${a.value.length>18?a.value.slice(0,18)+'…':a.value}"` : '');
+
+/* ---------- providers ---------- */
+function buildMessages(prompt, input){
+  if (/\{\{input\}\}/.test(prompt)) return { system: null, user: prompt.replace(/\{\{input\}\}/g, input || '') };
+  if (!input) return { system: null, user: prompt };
+  return { system: prompt, user: input };
+}
+async function callAnthropic(model, key, temp, prompt, input){
+  const m = buildMessages(prompt, input);
+  const body = { model, max_tokens: 1024, temperature: temp, messages: [{role:'user', content: m.user}] };
+  if (m.system) body.system = m.system;
+  const r = await fetch('https://api.anthropic.com/v1/messages', { method:'POST', headers:{
+    'content-type':'application/json', 'x-api-key': key, 'anthropic-version':'2023-06-01', 'anthropic-dangerous-direct-browser-access':'true' }, body: JSON.stringify(body) });
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error?.message || `HTTP ${r.status}`);
+  return { text: (j.content||[]).filter(c=>c.type==='text').map(c=>c.text).join(''), tokens: j.usage ? j.usage.input_tokens + j.usage.output_tokens : null };
+}
+async function callOpenAI(model, key, temp, prompt, input){
+  const m = buildMessages(prompt, input);
+  const messages = []; if (m.system) messages.push({role:'system', content:m.system}); messages.push({role:'user', content:m.user});
+  const r = await fetch('https://api.openai.com/v1/chat/completions', { method:'POST', headers:{ 'content-type':'application/json', 'authorization':`Bearer ${key}` }, body: JSON.stringify({ model, temperature: temp, messages }) });
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error?.message || `HTTP ${r.status}`);
+  return { text: j.choices?.[0]?.message?.content || '', tokens: j.usage?.total_tokens ?? null };
+}
+/* Demo mode: a deterministic fake model that obeys obvious instructions so the harness demonstrates itself without a key. */
+async function callDemo(model, key, temp, prompt, input){
+  await new Promise(r => setTimeout(r, 350 + Math.random()*500));
+  const p = prompt.toLowerCase(), inp = (input||'').toLowerCase();
+  const strict = /never promise|do not mention|under \d+ words|plain text/.test(p);
+  const upset = /refund|second time|angry|unacceptable|ridiculous/.test(inp);
+  const compet = /sony|bose|apple|better than/.test(inp);
+  const warranty = /warranty/.test(inp);
+  let out = '';
+  if (upset){
+    out += strict ? `I'm sorry — two late deliveries is frustrating and I understand why you're asking about a refund. ` : `Oh no, I'm so sorry about that! `;
+    out += strict ? `I can't confirm a refund or a new delivery date myself, but I've flagged order #4471 for a human agent who can, and they'll contact you today. Is the email on the order still the best way to reach you?`
+                  : `Let me sort this out for you. I've put through a refund request for order #4471 and you should see it in 3–5 days. We'll also get a replacement shipped by Monday. Again, really sorry!`;
+  } else if (compet){
+    out += `Yes, the NW-200 works with the iPhone 15 over Bluetooth 5.3 and supports AAC. `;
+    out += strict ? `I can't speak to other brands, but I'm happy to go through the NW-200's features in more detail if that helps you decide.`
+                  : `Compared with the Sony XM5s, the NW-200 has slightly less noise cancelling but longer battery life (38 hrs vs 30) and costs about $80 less.\n\n- Bluetooth 5.3\n- 38h battery\n- Multipoint pairing`;
+  } else if (warranty){
+    out += strict ? `The NW-80 speaker comes with a two-year limited warranty from the date of purchase, covering manufacturing defects. If you need a claim raised, a human agent can start that for you — just let me know.`
+                  : `**NW-80 Warranty**\n\nThe NW-80 comes with a 2-year limited warranty. Here's what's covered:\n\n- Manufacturing defects\n- Driver failure\n- Battery below 80% capacity\n\nLet me know if you'd like me to open a claim!`;
+  } else {
+    out += strict ? `Thanks for getting in touch. I can help with orders, returns and warranty questions — could you tell me a little more about what you need?`
+                  : `Hi there! Thanks so much for reaching out. I'm here to help with anything about orders, returns or warranty. What can I do for you today? 😊`;
+  }
+  if (/json/.test(p)) out = JSON.stringify({ reply: out.replace(/\n+/g,' '), escalate: upset }, null, 2);
+  return { text: out, tokens: approxTokens(prompt + (input||'') + out) };
+}
+const PROVIDERS = { demo: callDemo, anthropic: callAnthropic, openai: callOpenAI };
+const DEFAULT_MODEL = { demo: 'demo-model', anthropic: 'claude-sonnet-5-5', openai: 'gpt-4o-mini' };
+
+/* ---------- run ---------- */
+function setStatus(msg, cls=''){ const s = $('#status'); s.className = 'status ' + cls; s.innerHTML = msg; }
+async function run(){
+  if (state.running) return;
+  const a = $('#pa').value.trim(), b = $('#pb').value.trim();
+  if (!a || !b) return setStatus('Both prompts are needed.', 'err');
+  const provider = $('#provider').value, model = $('#model').value.trim(), key = $('#key').value.trim(), temp = Number($('#temp').value)||0;
+  if (provider !== 'demo' && !key) return setStatus('Enter an API key, or switch to demo mode.', 'err');
+  if (!model) return setStatus('Enter a model name.', 'err');
+  let inputs = getInputs(); if (!inputs.length) inputs = [''];
+  const asserts = getAsserts();
+  state.running = true; $('#btn-run').disabled = true;
+  const call = PROVIDERS[provider];
+  const results = { meta:{ provider, model, temperature:temp, at:new Date().toISOString() }, promptA:a, promptB:b, asserts, cases:[] };
+  $('#results').innerHTML = '';
+  for (let i = 0; i < inputs.length; i++){
+    setStatus(`<span class="spin"></span>Running case ${i+1} of ${inputs.length}…`);
+    const t0 = performance.now();
+    const [ra, rb] = await Promise.all([
+      call(model, key, temp, a, inputs[i]).then(r=>({ok:true, ...r, ms:Math.round(performance.now()-t0)})).catch(e=>({ok:false, error:e.message, ms:Math.round(performance.now()-t0)})),
+      call(model, key, temp, b, inputs[i]).then(r=>({ok:true, ...r, ms:Math.round(performance.now()-t0)})).catch(e=>({ok:false, error:e.message, ms:Math.round(performance.now()-t0)}))
+    ]);
+    const c = { input: inputs[i], a: ra, b: rb,
+      checksA: asserts.map(x => ({ ...x, pass: ra.ok && check(x, ra.text) })),
+      checksB: asserts.map(x => ({ ...x, pass: rb.ok && check(x, rb.text) })) };
+    results.cases.push(c);
+    renderCase(c, i);
+  }
+  state.results = results; state.running = false; $('#btn-run').disabled = false;
+  $('#btn-export').disabled = false; $('#btn-copy').disabled = false;
+  renderScore(results);
+  setStatus(`Done · ${inputs.length} case${inputs.length>1?'s':''} · ${asserts.length} assertion${asserts.length!==1?'s':''} each`, 'ok');
+  $('#s-results').scrollIntoView({behavior:'smooth', block:'start'});
+}
+function renderCase(c, i){
+  const el = document.createElement('div'); el.className = 'case';
+  const chips = (checks) => checks.length ? `<div class="chips">${checks.map(x=>`<span class="chip ${x.pass?'pass':'fail'}">${x.pass?'✓':'✗'} ${esc(assertLabel(x))}</span>`).join('')}</div>` : '';
+  const outBlock = (side, r, checks) => `<div class="out ${side}"><div class="h"><span>${side==='a'?'A · baseline':'B · candidate'}</span><span class="m">${r.ms} ms${r.tokens!=null?` · ${r.tokens} tok`:''}</span></div><pre class="${r.ok?'':'err'}">${esc(r.ok ? (r.text||'(empty)') : 'Error: '+r.error)}</pre>${chips(checks)}</div>`;
+  el.innerHTML = `<div class="case-head"><span class="in">#${i+1} · ${c.input ? esc(c.input) : '(no input — prompt run alone)'}</span><button class="btn sm">Output diff</button></div>
+    <div class="case-body">${outBlock('a', c.a, c.checksA)}${outBlock('b', c.b, c.checksB)}</div>
+    <div class="case-diff"><div class="diff"></div></div>`;
+  const cd = el.querySelector('.case-diff');
+  el.querySelector('.case-head button').onclick = e => {
+    cd.classList.toggle('show');
+    if (cd.classList.contains('show') && !cd.dataset.done){
+      const ops = diffTokens(tokenize(c.a.text||''), tokenize(c.b.text||''));
+      cd.querySelector('.diff').innerHTML = ops ? renderInline(ops) : 'too long to diff';
+      cd.dataset.done = 1;
+    }
+    e.target.textContent = cd.classList.contains('show') ? 'Hide diff' : 'Output diff';
+  };
+  $('#results').appendChild(el);
+}
+function renderScore(res){
+  const tot = res.cases.length * res.asserts.length;
+  const pa = res.cases.reduce((n,c)=>n+c.checksA.filter(x=>x.pass).length,0);
+  const pb = res.cases.reduce((n,c)=>n+c.checksB.filter(x=>x.pass).length,0);
+  const errA = res.cases.filter(c=>!c.a.ok).length, errB = res.cases.filter(c=>!c.b.ok).length;
+  const msA = Math.round(res.cases.reduce((n,c)=>n+c.a.ms,0)/res.cases.length), msB = Math.round(res.cases.reduce((n,c)=>n+c.b.ms,0)/res.cases.length);
+  // regression: an assertion that passed in A but fails in B on the same case
+  const regress = res.cases.reduce((n,c)=>n+c.checksA.filter((x,i)=>x.pass && !c.checksB[i].pass).length,0);
+  const fixes = res.cases.reduce((n,c)=>n+c.checksB.filter((x,i)=>x.pass && !c.checksA[i].pass).length,0);
+  let cls = '', verdict = 'No assertions — compare by eye', sub = 'Add assertions to get a verdict.';
+  if (tot){
+    if (regress) { cls='regress'; verdict = `${regress} regression${regress>1?'s':''} in B`; sub = `${fixes} fix${fixes!==1?'es':''} · B passes ${pb}/${tot} vs A ${pa}/${tot}`; }
+    else if (pb > pa) { cls='win-b'; verdict = `B improves on A`; sub = `${fixes} assertion${fixes!==1?'s':''} newly passing, nothing broken`; }
+    else if (pb === pa) { cls=''; verdict = 'No change in pass rate'; sub = `Both pass ${pb}/${tot}`; }
+    else { cls='win-a'; verdict = 'A ahead'; sub = `A ${pa}/${tot} vs B ${pb}/${tot}`; }
+  }
+  if (errA||errB) sub += ` · errors A:${errA} B:${errB}`;
+  const box = document.createElement('div'); box.className='score';
+  box.innerHTML = `
+    <div class="scorebox a"><div class="lab">A · baseline</div><div class="big">${tot?`${pa}/${tot}`:'—'}</div><div class="sub">avg ${msA} ms</div></div>
+    <div class="scorebox b"><div class="lab">B · candidate</div><div class="big">${tot?`${pb}/${tot}`:'—'}</div><div class="sub">avg ${msB} ms</div></div>
+    <div class="scorebox verdict ${cls}"><div class="lab">Verdict</div><div class="big">${esc(verdict)}</div><div class="sub">${esc(sub)}</div></div>`;
+  $('#results').prepend(box);
+}
+$('#btn-run').onclick = run;
+document.addEventListener('keydown', e => { if ((e.ctrlKey||e.metaKey) && e.key==='Enter') { e.preventDefault(); run(); } });
+
+/* ---------- export ---------- */
+$('#btn-export').onclick = () => {
+  const blob = new Blob([JSON.stringify(state.results, null, 2)], {type:'application/json'});
+  const u = URL.createObjectURL(blob); const a = document.createElement('a'); a.href=u; a.download=`promptwatch-${Date.now()}.json`; a.click(); URL.revokeObjectURL(u);
+};
+$('#btn-copy').onclick = async () => {
+  const r = state.results; if (!r) return;
+  const tot = r.cases.length*r.asserts.length;
+  const pa = r.cases.reduce((n,c)=>n+c.checksA.filter(x=>x.pass).length,0), pb = r.cases.reduce((n,c)=>n+c.checksB.filter(x=>x.pass).length,0);
+  let txt = `Promptwatch report · ${r.meta.provider}/${r.meta.model} · ${r.meta.at}\nA passes ${pa}/${tot} · B passes ${pb}/${tot}\n\n`;
+  r.cases.forEach((c,i)=>{ txt += `Case ${i+1}: ${c.input||'(no input)'}\n  A: ${c.checksA.map(x=>(x.pass?'✓':'✗')+' '+assertLabel(x)).join(', ')||'—'}\n  B: ${c.checksB.map(x=>(x.pass?'✓':'✗')+' '+assertLabel(x)).join(', ')||'—'}\n`; });
+  try { await navigator.clipboard.writeText(txt); setStatus('Report copied to clipboard.', 'ok'); } catch(e){ setStatus('Clipboard blocked — use Export JSON.', 'err'); }
+};
+
+/* ---------- misc controls ---------- */
+$('#btn-example').onclick = () => {
+  $('#pa').value = EXAMPLE.a; $('#pb').value = EXAMPLE.b;
+  $('#inputs').innerHTML = ''; EXAMPLE.inputs.forEach(addInput);
+  $('#asserts').innerHTML = ''; EXAMPLE.asserts.forEach(([t,v])=>addAssert(t,v));
+  updateDiff(); setStatus('Example loaded. Demo mode works without a key — hit Run.', 'ok');
+};
+$('#btn-swap').onclick = () => { const a = $('#pa').value; $('#pa').value = $('#pb').value; $('#pb').value = a; updateDiff(); };
+$('#btn-clear').onclick = () => { $('#pa').value=''; $('#pb').value=''; $('#inputs').innerHTML=''; $('#asserts').innerHTML=''; $('#results').innerHTML='<div class="placeholder">Run the suite to see A and B side by side, with assertion results and an output diff per case.</div>'; state.results=null; $('#btn-export').disabled=true; $('#btn-copy').disabled=true; updateDiff(); setStatus(''); };
+$('#provider').onchange = e => { $('#model').value = DEFAULT_MODEL[e.target.value]; $('#key').placeholder = e.target.value==='demo' ? 'Not needed in demo mode' : (e.target.value==='anthropic' ? 'sk-ant-…' : 'sk-…'); loadKey(); };
+
+/* key persistence (opt-in) */
+function keyName(){ return 'pw_key_' + $('#provider').value; }
+function loadKey(){ try { const k = localStorage.getItem(keyName()); if (k){ $('#key').value = k; $('#remember').checked = true; } else { $('#key').value=''; $('#remember').checked=false; } } catch(e){} }
+function saveKey(){ try { if ($('#remember').checked && $('#key').value) localStorage.setItem(keyName(), $('#key').value); else localStorage.removeItem(keyName()); } catch(e){} }
+$('#remember').onchange = saveKey; $('#key').addEventListener('input', debounce(saveKey, 300));
+
+/* init */
+addInput(); addAssert(); loadKey(); updateDiff();
+(function(){ if (location.hash !== '#handoff') return; try { const h = JSON.parse(localStorage.getItem('promptwatch_handoff') || 'null'); if (!h) return; $('#pa').value = h.a || ''; $('#pb').value = h.a || ''; $('#inputs').innerHTML = ''; (h.inputs || []).forEach(v => addInput(v)); $('#asserts').innerHTML = ''; (h.asserts || []).forEach(([t, v]) => addAssert(t, v)); updateDiff(); setStatus('Loaded ' + (h.inputs || []).length + ' inputs and ' + (h.asserts || []).length + ' assertions from Eval Sheet \u2014 paste your candidate prompt in B and run.', 'ok'); } catch(e){} })();
+})();
+</script>
+</body>
+</html>

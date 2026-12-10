@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>The Producer's Co-Pilot &#8212; Running Real PM Work with AI &#8212; cyber-wyse</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400&family=Share+Tech+Mono&family=Syne:wght@700;800&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #0a0a0c; --bg2: #101014; --bg3: #16161c;
+    --border: #2a2a38; --accent: #00e5b4; --accent2: #7b61ff; --accent3: #ff4d6d;
+    --gold: #d4af37; --gold-bright: #f4c950;
+    --text: #e8e8f0; --muted: #7070a0;
+    --mono: 'Share Tech Mono', monospace;
+    --display: 'Syne', sans-serif;
+    --body: 'DM Sans', sans-serif;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body { background: var(--bg); color: var(--text); font-family: var(--body); font-weight: 300; line-height: 1.7; overflow-x: hidden; }
+  body::before { content: ''; position: fixed; inset: 0; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E"); pointer-events: none; z-index: 9999; opacity: 0.4; }
+
+  nav { position: fixed; top: 0; left: 0; right: 0; z-index: 100; display: flex; align-items: center; justify-content: space-between; padding: 1.25rem 3rem; background: rgba(10,10,12,0.85); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); }
+  .nav-logo { font-family: var(--mono); font-size: 1.05rem; color: var(--accent); text-decoration: none; letter-spacing: 0.05em; }
+  .nav-logo span { color: var(--muted); }
+  .nav-links { display: flex; gap: 2.5rem; list-style: none; }
+  .nav-links a { font-family: var(--mono); font-size: 0.78rem; color: var(--muted); text-decoration: none; letter-spacing: 0.12em; text-transform: uppercase; transition: color 0.2s; }
+  .nav-links a:hover, .nav-links a.active { color: var(--accent); }
+
+  .article-hero { padding: 10rem 3rem 4rem; border-bottom: 1px solid var(--border); position: relative; }
+  .article-hero-bg { position: absolute; inset: 0; background-image: linear-gradient(rgba(0,229,180,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(0,229,180,0.03) 1px, transparent 1px); background-size: 60px 60px; mask-image: radial-gradient(ellipse 80% 100% at 20% 50%, black, transparent); }
+  .article-hero-inner { max-width: 900px; margin: 0 auto; position: relative; }
+  .back-link { font-family: var(--mono); font-size: 0.7rem; color: var(--muted); letter-spacing: 0.12em; text-transform: uppercase; text-decoration: none; margin-bottom: 2rem; display: inline-block; transition: color 0.2s; }
+  .back-link:hover { color: var(--accent); }
+  .article-label { font-family: var(--mono); font-size: 0.7rem; color: var(--accent); letter-spacing: 0.25em; text-transform: uppercase; margin-bottom: 1rem; }
+  .article-title { font-family: var(--display); font-size: clamp(2.5rem, 6vw, 4.5rem); font-weight: 800; letter-spacing: -0.02em; line-height: 1.0; }
+  .article-title em { color: var(--accent); font-style: normal; }
+  .article-sub { max-width: 640px; color: var(--muted); margin-top: 1.5rem; font-size: 1.05rem; }
+
+  .meta-bar { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 1px; background: var(--border); border: 1px solid var(--border); margin-top: 3rem; }
+  .meta-cell { background: var(--bg2); padding: 1rem 1.25rem; }
+  .meta-label { font-family: var(--mono); font-size: 0.6rem; color: var(--muted); letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.4rem; }
+  .meta-value { font-family: var(--mono); font-size: 0.82rem; color: var(--text); }
+  .meta-value a { color: var(--accent); text-decoration: none; }
+  .meta-value a:hover { color: var(--gold); }
+
+  .article-body { max-width: 800px; margin: 0 auto; padding: 5rem 3rem; }
+  .section { margin-bottom: 4rem; }
+  .section:last-child { margin-bottom: 0; }
+  .section-label { font-family: var(--mono); font-size: 0.7rem; color: var(--accent); letter-spacing: 0.25em; text-transform: uppercase; margin-bottom: 1rem; }
+  .section h2 { font-family: var(--display); font-size: 2rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; margin-bottom: 1.5rem; }
+  .section h3 { font-family: var(--display); font-size: 1.25rem; font-weight: 700; letter-spacing: -0.01em; margin: 2rem 0 1rem; }
+  .section p { color: var(--muted); margin-bottom: 1.2rem; font-size: 1rem; line-height: 1.75; }
+  .section p:last-child { margin-bottom: 0; }
+  .section p strong { color: var(--text); font-weight: 400; }
+  .section a { color: var(--accent); text-decoration: none; }
+  .section a:hover { color: var(--gold); }
+  .section code { font-family: var(--mono); font-size: 0.85em; color: var(--gold); background: var(--bg3); padding: 0.1em 0.35em; border-radius: 2px; }
+  .section ul.plain { list-style: none; padding: 0; margin: 1.2rem 0; }
+  .section ul.plain li { color: var(--muted); padding: 0.55rem 0 0.55rem 1.5rem; position: relative; border-bottom: 1px solid var(--border); font-size: 0.98rem; }
+  .section ul.plain li:last-child { border-bottom: none; }
+  .section ul.plain li::before { content: '\203A'; position: absolute; left: 0; color: var(--accent); }
+  .section ul.plain li strong { color: var(--text); font-weight: 400; }
+
+  .code-block { background: #0d0d0d; border: 1px solid #222; border-left: 3px solid var(--accent); margin: 1.2rem 0 1.8rem; overflow: hidden; }
+  .code-head { font-family: var(--mono); font-size: 0.6rem; color: var(--muted); letter-spacing: 0.12em; text-transform: uppercase; padding: 0.6rem 1.2rem; border-bottom: 1px solid #222; background: #0a0a0a; }
+  .code-block pre { font-family: var(--mono); font-size: 0.76rem; line-height: 1.8; color: #b8b8d0; padding: 1.2rem 1.4rem; overflow-x: auto; white-space: pre; }
+  .code-block pre .c-c { color: #555; }
+  .code-block pre .c-k { color: var(--accent); }
+  .code-block pre .c-g { color: var(--gold); }
+  .code-block pre .c-s { color: #c98a8a; }
+
+  .stack-list { list-style: none; padding: 0; margin: 1.5rem 0; }
+  .stack-list li { padding: 1rem 0; border-bottom: 1px solid var(--border); display: grid; grid-template-columns: 210px 1fr; gap: 1.5rem; align-items: baseline; }
+  .stack-list li:last-child { border-bottom: none; }
+  .stack-name { font-family: var(--mono); font-size: 0.82rem; color: var(--accent); letter-spacing: 0.05em; }
+  .stack-desc { color: var(--muted); font-size: 0.95rem; }
+  .stack-desc code { font-family: var(--mono); font-size: 0.85em; color: var(--gold); }
+
+  .callout { background: var(--bg2); border: 1px solid var(--border); border-left: 3px solid var(--accent); padding: 1.4rem 1.6rem; margin: 1.8rem 0; }
+  .callout-label { font-family: var(--mono); font-size: 0.62rem; color: var(--accent); letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.6rem; }
+  .callout p { color: var(--muted); margin: 0; font-size: 0.95rem; line-height: 1.75; }
+  .callout code { font-family: var(--mono); font-size: 0.85em; color: var(--gold); }
+  .callout.warn { border-left-color: var(--accent3); }
+  .callout.warn .callout-label { color: var(--accent3); }
+
+  .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--border); border: 1px solid var(--border); margin: 1.8rem 0; }
+  .compare > div { background: var(--bg2); padding: 1.4rem 1.6rem; }
+  .compare h4 { font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 0.8rem; }
+  .compare .old h4 { color: var(--muted); }
+  .compare .new h4 { color: var(--accent); }
+  .compare p { color: var(--muted); font-size: 0.9rem; margin: 0; }
+
+  .cta-bar { border-top: 1px solid var(--border); padding: 3rem; text-align: center; }
+  .cta-bar p { color: var(--muted); font-size: 0.9rem; margin-bottom: 1.2rem; }
+  .visit-btn { font-family: var(--mono); font-size: 0.78rem; letter-spacing: 0.12em; text-transform: uppercase; padding: 0.9rem 2.2rem; background: var(--accent); color: #000; border: 1px solid var(--accent); text-decoration: none; transition: all 0.2s; display: inline-block; }
+  .visit-btn:hover { background: transparent; color: var(--accent); }
+
+  .nav-foot { border-top: 1px solid var(--border); display: grid; grid-template-columns: 1fr 1fr; }
+  .nav-foot a { padding: 2rem 3rem; font-family: var(--mono); font-size: 0.78rem; color: var(--muted); text-decoration: none; letter-spacing: 0.05em; transition: color 0.2s, background 0.2s; }
+  .nav-foot a:hover { color: var(--accent); background: var(--bg2); }
+  .nav-foot a.next { text-align: right; border-left: 1px solid var(--border); }
+
+  footer { border-top: 1px solid var(--border); padding: 2.5rem 3rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; }
+  .footer-logo { font-family: var(--mono); font-size: 0.85rem; color: var(--accent); }
+  .footer-note { font-family: var(--mono); font-size: 0.65rem; color: var(--muted); letter-spacing: 0.1em; }
+
+  @media (max-width: 900px) {
+    nav { padding: 1rem 1.5rem; }
+    .article-hero { padding: 8rem 1.5rem 3rem; }
+    .article-body { padding: 3rem 1.5rem; }
+    .stack-list li { grid-template-columns: 1fr; gap: 0.3rem; }
+    .compare { grid-template-columns: 1fr; }
+    .nav-foot { grid-template-columns: 1fr; }
+    .nav-foot a.next { text-align: left; border-left: none; border-top: 1px solid var(--border); }
+    footer { padding: 2rem 1.5rem; }
+  }
+  @media (max-width: 600px) { .nav-links { display: none; } }
+</style>
+</head>
+<body>
+
+<nav>
+  <a href="index.html" class="nav-logo">cyber<span>-wyse</span></a>
+  <ul class="nav-links">
+    <li><a href="index.html">Home</a></li>
+    <li><a href="about.html">About</a></li>
+    <li><a href="work.html" class="active">Work</a></li>
+    <li><a href="tools.html">Tools</a></li>
+    <li><a href="credentials.html">Credentials</a></li>
+  </ul>
+</nav>
+
+<section class="article-hero">
+  <div class="article-hero-bg"></div>
+  <div class="article-hero-inner">
+    <a href="work.html" class="back-link">&#8592; Back to work</a>
+    <p class="article-label">// 13 / The Producer's Co-Pilot &nbsp;&middot;&nbsp; 04 Jun 2026</p>
+    <h1 class="article-title">The Producer's<br><em>Co-Pilot</em></h1>
+    <p class="article-sub">Producing and project management are mostly the same loop run a hundred times a week: turn a messy ask into a plan, a plan into a schedule, a schedule into a budget, and all three into a status nobody has to chase you for. This is how I hand the mechanical half of that loop to AI &#8212; Gantt charts, timelines, resourcing, budgets, risk and status &#8212; while keeping the judgement firmly human. A working playbook, plus a deeper companion you can download.</p>
+
+    <div class="meta-bar">
+      <div class="meta-cell"><div class="meta-label">Discipline</div><div class="meta-value">Production / PM</div></div>
+      <div class="meta-cell"><div class="meta-label">Covers</div><div class="meta-value">Plan &middot; schedule &middot; budget</div></div>
+      <div class="meta-cell"><div class="meta-label">Tooling</div><div class="meta-value">Any chat LLM + sheets</div></div>
+      <div class="meta-cell"><div class="meta-label">Stance</div><div class="meta-value">AI drafts &middot; human decides</div></div>
+      <div class="meta-cell"><div class="meta-label">Read time</div><div class="meta-value">~14 min</div></div>
+      <div class="meta-cell"><div class="meta-label">Companion</div><div class="meta-value"><a href="producers-copilot-toolkit.pdf">download .pdf</a></div></div>
+    </div>
+  </div>
+</section>
+
+<article class="article-body">
+
+  <div class="section">
+    <p class="section-label">// the premise</p>
+    <h2>The job is a loop, and half of it is mechanical</h2>
+    <p>Strip a producer's week down and most of it is the same transformation performed over and over: a stakeholder gives you an ambiguous outcome, and you convert it into a sequence of dated, owned, costed, de-risked work &#8212; then you keep that conversion current as reality drifts away from the plan. The skilled part is the judgement: what's actually in scope, who can really do the work, which risk is the one that bites. The mechanical part is everything around it &#8212; restructuring a brain-dump into tasks, sequencing them, totting up a budget, rewriting the same status three ways for three audiences.</p>
+    <p>That mechanical half is exactly what a language model is good at, and it's the half that eats your hours. The trick is not "ask the AI to manage the project." It's to treat the model as a fast, tireless junior who drafts the artefact &#8212; the WBS, the Gantt, the budget table, the risk register, the status note &#8212; and to keep every decision that carries consequence on your side of the line. <strong>The model proposes; you dispose.</strong></p>
+
+    <div class="compare">
+      <div class="old">
+        <h4>// AI runs the project (don't)</h4>
+        <p>You ask for "a plan", paste the output into a deck, and trust dates and dependencies you never checked. The first time a date is wrong in front of a client, the whole habit is dead &#8212; rightly.</p>
+      </div>
+      <div class="new">
+        <h4>// AI drafts, you decide (do)</h4>
+        <p>You give it real structure and constraints, it returns a first draft in seconds, and you spend your time editing judgement calls instead of formatting cells. The artefact is yours; the typing was the machine's.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <p class="section-label">// where it fits</p>
+    <h2>Six places AI earns its seat</h2>
+    <p>Across a project's life there are six recurring artefacts where handing the first draft to a model reliably saves real time. None of them are the decision &#8212; they're the scaffolding the decision hangs on.</p>
+
+    <ul class="stack-list">
+      <li><span class="stack-name">1 &middot; scope &rarr; WBS</span><span class="stack-desc">Turn a freeform brief or kickoff transcript into a structured work breakdown &#8212; phases, deliverables, tasks &#8212; that you prune rather than build from a blank page.</span></li>
+      <li><span class="stack-name">2 &middot; tasks &rarr; schedule</span><span class="stack-desc">Sequence tasks, infer dependencies, and produce a Gantt or timeline as data you can paste straight into a sheet or import into your PM tool.</span></li>
+      <li><span class="stack-name">3 &middot; schedule &rarr; budget</span><span class="stack-desc">Roll roles, rates and effort into a costed estimate with contingency, then flex it for the scenarios a client always asks for.</span></li>
+      <li><span class="stack-name">4 &middot; resourcing</span><span class="stack-desc">Spot over-allocation, surface the weeks where two people are booked at 140%, and propose levelling options before they become a crisis.</span></li>
+      <li><span class="stack-name">5 &middot; risk register</span><span class="stack-desc">Generate a first-pass register from the plan itself &#8212; the dependencies and assumptions <em>are</em> the risks &#8212; scored and with mitigations to react to.</span></li>
+      <li><span class="stack-name">6 &middot; status &amp; comms</span><span class="stack-desc">Rewrite one set of facts into the three registers you actually need: a client update, an exec one-liner, and a team stand-up note.</span></li>
+    </ul>
+
+    <div class="callout">
+      <div class="callout-label">// the rule that makes it safe</div>
+      <p>Anything with a number a stakeholder will act on &#8212; a date, a cost, a capacity figure &#8212; gets verified by you before it leaves the building. The model is a drafting tool, not a source of truth. Treat its arithmetic the way you'd treat a junior's: trust, then check.</p>
+    </div>
+  </div>
+
+  <div class="section">
+    <p class="section-label">// playbook 1</p>
+    <h2>Brief &rarr; work breakdown</h2>
+    <p>The blank WBS is the most expensive blank page in the job, because everything downstream inherits its structure. So this is the highest-leverage thing to hand over. The move is to give the model the raw brief (or a kickoff transcript) plus your house structure, and ask for a <em>structured</em> output you can manipulate &#8212; not prose.</p>
+    <p>The single biggest quality lever is making the model emit machine-readable data rather than a bulleted essay. Ask for a table or for delimited rows, and the same output drops into a sheet, a Gantt, or your PM tool with no retyping.</p>
+
+    <div class="code-block">
+      <div class="code-head">prompt &#8212; brief to structured WBS</div>
+<pre><span class="c-k">Role:</span> You are a senior producer building a work breakdown.
+
+<span class="c-k">Input:</span> the brief below, plus our standard phases
+  (Discovery, Design, Build, QA, Launch, Hypercare).
+
+<span class="c-k">Task:</span> Decompose into phase &gt; deliverable &gt; task.
+For each task output a row:
+  phase | deliverable | task | rough_effort_days | depends_on | owner_role
+
+<span class="c-k">Rules:</span>
+- Effort is a rough order of magnitude, not a commitment.
+- Mark anything you inferred (not stated in the brief) with <span class="c-g">[ASSUMED]</span>.
+- List open questions separately at the end. Do not invent dates.
+- Output as a pipe-delimited table and nothing else.
+
+<span class="c-k">Brief:</span>
+<span class="c-s">"""</span><span class="c-c">&lt;paste the messy brief or transcript here&gt;</span><span class="c-s">"""</span></pre>
+    </div>
+
+    <p>Two details do the heavy lifting. The <code>[ASSUMED]</code> tag forces the model to separate what you told it from what it filled in &#8212; those flags are your edit list. And "list open questions separately" turns the model's uncertainty into your kickoff agenda instead of into silently wrong tasks.</p>
+
+    <div class="callout">
+      <div class="callout-label">// why structured output</div>
+      <p>A pipe-delimited or CSV table is the universal adapter. The same rows paste into Excel or Google Sheets, feed the Gantt step below, and import into Jira, Asana or Monday. Asking for prose and reformatting it by hand throws away most of the time you just saved.</p>
+    </div>
+  </div>
+
+  <div class="section">
+    <p class="section-label">// playbook 2</p>
+    <h2>Tasks &rarr; Gantt &amp; timeline</h2>
+    <p>Once tasks carry effort and dependencies, a schedule is mostly arithmetic over a calendar &#8212; the kind of thing that's tedious by hand and instant for a model, provided you give it the real constraints. Hand it your task rows, a start date, working-day assumptions and any hard milestones, and ask for dated output plus a visual.</p>
+    <p>Mermaid is the sweet spot for the visual: it's text, so the model can author it directly, it renders in most modern tools and on the cyber-wyse article pages, and it round-trips &#8212; you can hand a Mermaid chart <em>back</em> to the model and ask it to reflow after a slip.</p>
+
+    <div class="code-block">
+      <div class="code-head">prompt &#8212; schedule the tasks</div>
+<pre><span class="c-k">Task:</span> From the task rows below, build a schedule.
+
+<span class="c-k">Constraints:</span>
+- Start <span class="c-g">2026-06-15</span>. Mon&ndash;Fri working days. UK bank holidays off.
+- Respect every depends_on. Flag any circular dependency.
+- Hard milestone: client review must land on/ before <span class="c-g">2026-08-07</span>.
+
+<span class="c-k">Output two things:</span>
+  1) A table: task | start | end | duration_days | depends_on
+  2) A Mermaid gantt chart of the same schedule.
+
+<span class="c-k">If the milestone cannot be met,</span> say so explicitly and show
+the critical path that breaks it &#8212; do not silently compress tasks.</pre>
+    </div>
+
+    <p>That last instruction is the one that separates a useful schedule from a dangerous one. Left to please you, a model will quietly shrink durations to hit the date you wanted. Telling it to <em>refuse and show the critical path instead</em> turns it from a yes-man into something closer to a scheduling engine that reports bad news &#8212; which is the only kind worth having.</p>
+
+    <div class="code-block">
+      <div class="code-head">what comes back &#8212; render-ready Mermaid</div>
+<pre><span class="c-k">gantt</span>
+  title Project Schedule
+  dateFormat YYYY-MM-DD
+  section Discovery
+    Stakeholder interviews   <span class="c-g">:a1, 2026-06-15, 5d</span>
+    Requirements synthesis   <span class="c-g">:a2, after a1, 3d</span>
+  section Design
+    Concept directions       <span class="c-g">:b1, after a2, 8d</span>
+    Client review            <span class="c-g">:milestone, after b1, 0d</span></pre>
+    </div>
+  </div>
+
+  <div class="section">
+    <p class="section-label">// playbook 3</p>
+    <h2>Schedule &rarr; budget &amp; scenarios</h2>
+    <p>A budget is the schedule seen through the lens of money: roles times rates times effort, plus contingency, plus the things that aren't labour. The model is excellent at the assembly and the re-runs &#8212; the part where a client asks "what if we drop the second region?" and historically you'd rebuild the sheet by hand.</p>
+    <p>Give it the effort data, a rate card and your contingency policy, and ask for the calculation laid out so you can audit every line. Then ask for the scenarios in the same shape, so they're comparable at a glance.</p>
+
+    <div class="code-block">
+      <div class="code-head">prompt &#8212; cost the plan, then flex it</div>
+<pre><span class="c-k">Inputs:</span>
+- Task rows with owner_role and effort_days (below).
+- Rate card: PM <span class="c-g">&pound;650</span>/day, Design <span class="c-g">&pound;700</span>, Eng <span class="c-g">&pound;750</span>, QA <span class="c-g">&pound;500</span>.
+- Contingency policy: <span class="c-g">15%</span> on Build &amp; QA, <span class="c-g">10%</span> elsewhere.
+- Non-labour: licences <span class="c-g">&pound;2,400</span>, user-testing incentives <span class="c-g">&pound;1,500</span>.
+
+<span class="c-k">Task:</span> Produce a budget table grouped by phase with columns:
+  phase | role | days | rate | line_cost
+then a subtotal, contingency line, non-labour, and grand total.
+<span class="c-k">Show the arithmetic</span> &#8212; I need to audit each line.
+
+<span class="c-k">Then produce three scenarios</span> as a comparison table:
+  Baseline | Lean (&minus;1 region) | Plus (added hypercare month)
+with grand total and the key trade-off for each.</pre>
+    </div>
+
+    <div class="callout warn">
+      <div class="callout-label">// verify the maths</div>
+      <p>Language models are confident arithmeticians and occasionally wrong ones. For anything client-facing, either have the model show every line so you can spot-check totals, or &#8212; better &#8212; have it output the budget as a sheet with live formulas (<code>=SUM(...)</code>) rather than pre-computed numbers, so the totals are computed by the spreadsheet, not the model. The companion PDF includes a formula-based template for exactly this.</p>
+    </div>
+  </div>
+
+  <div class="section">
+    <p class="section-label">// playbook 4</p>
+    <h2>Resourcing &amp; the over-allocation you can't see</h2>
+    <p>The schedule says the work fits. The resource view often says it doesn't &#8212; because the same designer is on the critical path of three things in the same week. This is precisely the pattern a human misses scanning a Gantt and a model catches instantly, because it's just looking for overlapping bookings per person per period.</p>
+    <p>Feed it the scheduled tasks with owners and ask for an allocation grid: person down the side, weeks across the top, percentage loaded in each cell. Then ask it to flag every cell over 100% and propose levelling options &#8212; without you having to decide which option yet.</p>
+
+    <div class="code-block">
+      <div class="code-head">prompt &#8212; find and fix over-allocation</div>
+<pre><span class="c-k">From</span> the scheduled tasks (task | owner | start | end | effort_days):
+
+1) Build a weekly allocation grid: rows = people, cols = ISO weeks,
+   cells = % allocated (assume 5-day weeks, effort spread evenly).
+2) Flag every cell &gt; <span class="c-g">100%</span> in a separate list: who, which week, what's clashing.
+3) For each clash propose 2 levelling options &#8212; e.g. shift a
+   non-critical task, or split effort &#8212; and name the cost of each
+   (slip risk, extra cost). <span class="c-k">Recommend nothing yet.</span> Just lay out the choices.</pre>
+    </div>
+
+    <p>"Recommend nothing yet" is deliberate. Levelling decisions trade slip against cost against who's already had a brutal month &#8212; context the model doesn't have. Its job is to surface the clash and frame the options cleanly; the call is yours.</p>
+  </div>
+
+  <div class="section">
+    <p class="section-label">// playbook 5</p>
+    <h2>The plan is the risk register</h2>
+    <p>The best first-pass risk register is hiding inside the plan you already built. Every dependency is a risk that the upstream thing slips. Every <code>[ASSUMED]</code> tag from the WBS step is a risk that the assumption is wrong. Every resource at 100% is a risk that one sick day cascades. So you don't brainstorm risks from nothing &#8212; you ask the model to read them out of the artefacts.</p>
+
+    <div class="code-block">
+      <div class="code-head">prompt &#8212; derive the register from the plan</div>
+<pre><span class="c-k">Read</span> the WBS, schedule and resource grid above. Produce a risk register:
+  id | risk | source | likelihood(1-5) | impact(1-5) | score | mitigation | owner
+
+<span class="c-k">Derive risks from the artefacts themselves:</span>
+- every [ASSUMED] task &rarr; an assumption risk
+- every long dependency chain &rarr; a cascade risk
+- every &gt;90% allocated person &rarr; a single-point-of-failure risk
+- the milestone with least slack &rarr; a schedule risk
+
+Score = likelihood &times; impact. Sort high to low.
+Keep mitigations concrete and actionable &#8212; no <span class="c-s">"monitor closely"</span>.</pre>
+    </div>
+
+    <p>Banning "monitor closely" matters more than it looks. Risk registers rot into a column of meaningless verbs; forcing concrete mitigations ("pre-book a backup designer for weeks 6&ndash;7") makes the register a thing you act on rather than a thing you present.</p>
+  </div>
+
+  <div class="section">
+    <p class="section-label">// playbook 6</p>
+    <h2>One truth, three audiences</h2>
+    <p>The status update is where producers lose hours to translation. The client wants reassurance and the headline. The exec wants one line and the number. The team wants the specifics and the blockers. It's the same set of facts rendered in three registers &#8212; and rendering one set of facts into three registers is the thing a language model does almost too well.</p>
+    <p>The discipline is to write the facts once, plainly, and let the model do the three translations &#8212; never the other way around. You stay the author of what's true; the model is only the translator of tone.</p>
+
+    <div class="code-block">
+      <div class="code-head">prompt &#8212; one update, three registers</div>
+<pre><span class="c-k">Facts (the single source of truth):</span>
+- Design phase complete, signed off 2 days early.
+- Build 60% done. One risk: third-party API docs are thin.
+- Need client decision on payment provider by Friday or Build slips a week.
+
+<span class="c-k">Produce three versions of the same status, no new facts:</span>
+1) <span class="c-g">Client email</span> &mdash; warm, confident, one clear ask (the Friday decision).
+2) <span class="c-g">Exec one-liner</span> &mdash; RAG status + the single number that matters.
+3) <span class="c-g">Team stand-up note</span> &mdash; blunt, specific, blockers first.
+
+Keep each self-contained. Do not soften the Friday deadline in any version.</pre>
+    </div>
+
+    <p>"No new facts" is the guardrail. A model asked to write a reassuring client email will, unprompted, invent reassuring detail. Pinning it to the fact list keeps all three versions honest &#8212; same truth, three tones, zero drift.</p>
+  </div>
+
+  <div class="section">
+    <p class="section-label">// the line</p>
+    <h2>What stays human</h2>
+    <p>It's worth being explicit about the half of the loop that never goes to the model, because the value of the whole approach depends on the line holding. The model drafts; it does not decide. Specifically, it never owns: whether a scope is the right scope, whether an estimate is one you'll actually commit to, who can really do a piece of work given everything you know about them, which risk is the one that matters this week, or what you say when a project is genuinely in trouble. Those are the producer's job, and they're the reason the role exists.</p>
+    <p>Everything in this playbook is in service of clearing the mechanical work out of the way so you have more attention for that judgement &#8212; not less. Used like that, AI doesn't make you a lighter-touch producer. It makes you a faster one with more room to think. The companion toolkit below collects every prompt here, plus copy-paste templates for the WBS, budget, resource grid, risk register and status pack, and a one-page checklist for keeping the human-in-the-loop line where it belongs.</p>
+  </div>
+
+</article>
+
+<div class="cta-bar">
+  <p>The complete toolkit &#8212; every prompt above, plus copy-paste templates for the WBS, Gantt, budget, resource grid, risk register and status pack, and a human-in-the-loop checklist.</p>
+  <a href="producers-copilot-toolkit.pdf" class="visit-btn">Download the toolkit &#8595;</a>
+</div>
+
+<div class="nav-foot">
+  <a href="work.html" class="prev">&#8592; All work</a>
+  <a href="work-redteam-rag.html" class="next">Older: Red-Teaming Your Own RAG Pipeline &#8594;</a>
+</div>
+
+<footer>
+  <span class="footer-logo">cyber-wyse</span>
+  <span class="footer-note">// building in the open &#8212; AI-assisted, human-driven</span>
+</footer>
+
+</body>
+</html>

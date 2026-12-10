@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Local AI Stack — Installation &amp; Setup — cyber-wyse</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400&family=Share+Tech+Mono&family=Syne:wght@700;800&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg:#0a0a0c; --bg2:#101014; --bg3:#16161c;
+    --border:#2a2a38; --accent:#00e5b4; --accent2:#7b61ff; --accent3:#ff4d6d;
+    --text:#e8e8f0; --muted:#7070a0;
+    --mono:'Share Tech Mono',monospace;
+    --display:'Syne',sans-serif;
+    --body:'DM Sans',sans-serif;
+  }
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+  html{scroll-behavior:smooth;}
+  body{background:var(--bg);color:var(--text);font-family:var(--body);font-weight:300;line-height:1.7;overflow-x:hidden;}
+  body::before{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");pointer-events:none;z-index:9999;opacity:0.4;}
+
+  nav{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:1.25rem 3rem;background:rgba(10,10,12,0.85);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);}
+  .nav-logo{font-family:var(--mono);font-size:1.05rem;color:var(--accent);text-decoration:none;letter-spacing:0.05em;}
+  .nav-logo span{color:var(--muted);}
+  .nav-links{display:flex;gap:2.5rem;list-style:none;}
+  .nav-links a{font-family:var(--mono);font-size:0.78rem;color:var(--muted);text-decoration:none;letter-spacing:0.12em;text-transform:uppercase;transition:color 0.2s;}
+  .nav-links a:hover,.nav-links a.active{color:var(--accent);}
+
+  .page-hero{padding:10rem 3rem 5rem;border-bottom:1px solid var(--border);position:relative;}
+  .page-hero-bg{position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(rgba(0,229,180,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(0,229,180,0.03) 1px,transparent 1px);background-size:60px 60px;mask-image:radial-gradient(ellipse 80% 100% at 20% 50%,black,transparent);}
+  .back-link{font-family:var(--mono);font-size:0.7rem;color:var(--muted);text-decoration:none;letter-spacing:0.12em;text-transform:uppercase;display:inline-flex;align-items:center;gap:0.5rem;margin-bottom:2rem;transition:color 0.2s;}
+  .back-link:hover{color:var(--accent);}
+  .page-label{font-family:var(--mono);font-size:0.7rem;color:var(--accent);letter-spacing:0.25em;text-transform:uppercase;margin-bottom:1rem;}
+  .page-title{font-family:var(--display);font-size:clamp(2.5rem,6vw,5rem);font-weight:800;letter-spacing:-0.02em;line-height:1.0;}
+  .page-meta{display:flex;gap:2rem;margin-top:2rem;flex-wrap:wrap;}
+  .meta-item{font-family:var(--mono);font-size:0.7rem;}
+  .meta-label{color:var(--muted);display:block;letter-spacing:0.15em;text-transform:uppercase;margin-bottom:0.25rem;}
+  .meta-value{color:var(--accent);}
+
+  .article{max-width:800px;margin:0 auto;padding:5rem 3rem;}
+  .article+.article{border-top:1px solid var(--border);}
+
+  h2{font-family:var(--display);font-size:1.7rem;font-weight:800;letter-spacing:-0.02em;margin-bottom:1.25rem;}
+  h3{font-family:var(--display);font-size:1.15rem;font-weight:700;margin-bottom:0.75rem;margin-top:2rem;}
+  p{color:var(--muted);margin-bottom:1.25rem;font-size:1rem;}
+  p strong{color:var(--text);font-weight:400;}
+  .section-label{font-family:var(--mono);font-size:0.7rem;color:var(--accent);letter-spacing:0.2em;text-transform:uppercase;margin-bottom:0.75rem;}
+
+  .step{display:grid;grid-template-columns:auto 1fr;gap:2rem;margin-bottom:3rem;}
+  .step-num{font-family:var(--mono);font-size:0.7rem;color:var(--accent);padding-top:0.3rem;letter-spacing:0.1em;white-space:nowrap;}
+  .step-body h3{margin-top:0;}
+  .step-body p{margin-bottom:1rem;}
+
+  .code-block{background:#0d0d0d;border:1px solid #222;border-radius:4px;overflow:hidden;margin:1.25rem 0;}
+  .code-block-header{background:#1a1a1a;padding:0.5rem 1rem;font-family:var(--mono);font-size:0.6rem;color:#555;border-bottom:1px solid #222;display:flex;justify-content:space-between;align-items:center;}
+  .code-block-header .lang{color:var(--accent);}
+  pre{padding:1.25rem;overflow-x:auto;}
+  code{font-family:var(--mono);font-size:0.78rem;line-height:2;color:#ccc;display:block;}
+  .c-g{color:#28c840;}.c-y{color:#febc2e;}.c-t{color:var(--accent);}.c-b{color:#5b9cf6;}.c-m{color:var(--muted);}.c-r{color:var(--accent3);}
+
+  .note-box{background:var(--bg2);border-left:3px solid var(--accent);padding:1.25rem 1.5rem;margin:1.5rem 0;}
+  .note-box .note-label{font-family:var(--mono);font-size:0.65rem;color:var(--accent);letter-spacing:0.15em;text-transform:uppercase;margin-bottom:0.5rem;}
+  .note-box p{margin:0;font-size:0.9rem;}
+  .warn-box{background:var(--bg2);border-left:3px solid #febc2e;padding:1.25rem 1.5rem;margin:1.5rem 0;}
+  .warn-box .note-label{font-family:var(--mono);font-size:0.65rem;color:#febc2e;letter-spacing:0.15em;text-transform:uppercase;margin-bottom:0.5rem;}
+  .warn-box p{margin:0;font-size:0.9rem;}
+  .success-box{background:var(--bg2);border-left:3px solid #28c840;padding:1.25rem 1.5rem;margin:1.5rem 0;}
+  .success-box .note-label{font-family:var(--mono);font-size:0.65rem;color:#28c840;letter-spacing:0.15em;text-transform:uppercase;margin-bottom:0.5rem;}
+  .success-box p{margin:0;font-size:0.9rem;}
+
+  .concept-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:1px;background:var(--border);border:1px solid var(--border);margin:1.5rem 0;}
+  .concept-card{background:var(--bg2);padding:1.5rem;}
+  .concept-name{font-family:var(--mono);font-size:0.9rem;color:var(--accent);margin-bottom:0.4rem;}
+  .concept-sub{font-family:var(--mono);font-size:0.7rem;color:var(--muted);margin-bottom:0.6rem;}
+  .concept-desc{font-size:0.85rem;color:var(--muted);margin:0;}
+
+  .dl-block{border:1px solid var(--border);background:var(--bg2);padding:1.5rem 2rem;margin:2rem 0;display:flex;align-items:center;justify-content:space-between;gap:2rem;flex-wrap:wrap;}
+  .dl-info strong{font-family:var(--mono);font-size:0.9rem;color:var(--text);font-weight:400;display:block;margin-bottom:0.3rem;}
+  .dl-info span{font-family:var(--mono);font-size:0.65rem;color:var(--muted);}
+  .btn{font-family:var(--mono);font-size:0.78rem;letter-spacing:0.12em;text-transform:uppercase;padding:0.85rem 2rem;text-decoration:none;border:1px solid;transition:all 0.2s;}
+  .btn-ghost{background:transparent;border-color:var(--border);color:var(--muted);}
+  .btn-ghost:hover{border-color:var(--accent);color:var(--accent);}
+  .btn-accent{background:transparent;border-color:var(--accent);color:var(--accent);}
+  .btn-accent:hover{background:rgba(0,229,180,0.08);}
+
+  .nav-between{display:flex;justify-content:space-between;padding:3rem;border-top:1px solid var(--border);}
+  footer{border-top:1px solid var(--border);padding:2.5rem 3rem;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;}
+  .footer-logo{font-family:var(--mono);font-size:0.85rem;color:var(--accent);}
+  .footer-note{font-family:var(--mono);font-size:0.65rem;color:var(--muted);letter-spacing:0.1em;}
+
+  @media(max-width:900px){nav{padding:1rem 1.5rem;}.page-hero{padding:8rem 1.5rem 3rem;}.article{padding:3rem 1.5rem;}.concept-grid{grid-template-columns:1fr;}footer{padding:2rem 1.5rem;}}
+  @media(max-width:600px){.nav-links{display:none;}.step{grid-template-columns:1fr;gap:0.75rem;}}
+</style>
+</head>
+<body>
+
+<nav>
+  <a href="index.html" class="nav-logo">cyber<span>-wyse</span></a>
+  <ul class="nav-links">
+    <li><a href="index.html">Home</a></li>
+    <li><a href="about.html">About</a></li>
+    <li><a href="work.html" class="active">Work</a></li>
+    <li><a href="tools.html">Tools</a></li>
+    <li><a href="credentials.html">Credentials</a></li>
+  </ul>
+</nav>
+
+<section class="page-hero">
+  <div class="page-hero-bg"></div>
+  <a href="work.html" class="back-link">&#8592; Back to Work</a>
+  <p class="page-label">// 07 / Local AI Stack &nbsp;·&nbsp; 17 Apr 2026</p>
+  <h1 class="page-title">Local AI Stack —<br>Installation &amp; Setup</h1>
+  <div class="page-meta">
+    <div class="meta-item"><span class="meta-label">Stack</span><span class="meta-value">SearXNG · MeiliSearch · Watchdog</span></div>
+    <div class="meta-item"><span class="meta-label">Platform</span><span class="meta-value">Ubuntu 24.04 · Docker</span></div>
+    <div class="meta-item"><span class="meta-label">Builds on</span><span class="meta-value"><a href="work-localai.html" style="color:var(--accent)">Local LLMs on Repurposed Hardware</a></span></div>
+    <div class="meta-item"><span class="meta-label">Continues in</span><span class="meta-value"><a href="work-search.html" style="color:var(--accent)">Part 2 — AI-Powered Search</a></span></div>
+  </div>
+</section>
+
+<div class="article">
+  <p class="section-label">// the stack</p>
+  <h2>Three services, one offline AI workstation</h2>
+  <p>This guide covers the installation and configuration of three core components of the Cyber-Wyse local AI workstation. Together they give you private, offline-capable search across the web and your own documents — no data sent to the cloud.</p>
+
+  <div class="concept-grid">
+    <div class="concept-card">
+      <div class="concept-name">SearXNG</div>
+      <div class="concept-sub">Port 8080</div>
+      <p class="concept-desc">Privacy-respecting meta search engine. Aggregates results from Google, Bing, DuckDuckGo, GitHub and more. Runs entirely in Docker.</p>
+    </div>
+    <div class="concept-card">
+      <div class="concept-name">MeiliSearch</div>
+      <div class="concept-sub">Port 7700</div>
+      <p class="concept-desc">Lightning-fast local document search. Indexes your own files — PDF, DOCX, Markdown, code — for instant full-text retrieval.</p>
+    </div>
+    <div class="concept-card">
+      <div class="concept-name">Watchdog</div>
+      <div class="concept-sub">Python service</div>
+      <p class="concept-desc">Filesystem monitor. Watches folders for new or updated files and automatically re-indexes them into MeiliSearch in real time.</p>
+    </div>
+    <div class="concept-card">
+      <div class="concept-name">Prerequisite</div>
+      <div class="concept-sub">Already running</div>
+      <p class="concept-desc">Docker Engine, Compose plugin, Ollama with at least one model, Python 3.10+. See <a href="work-localai.html" style="color:var(--accent)">Part 0</a> for the base setup.</p>
+    </div>
+  </div>
+</div>
+
+<div class="article">
+  <p class="section-label">// part 1 — searxng</p>
+  <h2>SearXNG — Privacy Web Search</h2>
+  <p>SearXNG simultaneously queries multiple search engines, de-duplicates results, and returns them with no tracking and no API keys required. In this stack it is both a standalone search UI at <strong>localhost:8080</strong> and a live web data source for Ollama.</p>
+
+  <div class="step">
+    <div class="step-num">STEP 01</div>
+    <div class="step-body">
+      <h3>Create config folder and generate secret key</h3>
+      <div class="code-block">
+        <div class="code-block-header"><span class="lang">bash</span></div>
+        <pre><code><span class="c-t">mkdir</span> -p ~/ai-stack/searxng <span class="c-m">&amp;&amp;</span> <span class="c-t">cd</span> ~/ai-stack/searxng
+<span class="c-b">python3</span> -c <span class="c-y">"import secrets; print(secrets.token_hex(32))"</span></code></pre>
+      </div>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-num">STEP 02</div>
+    <div class="step-body">
+      <h3>Create settings.yml</h3>
+      <div class="code-block">
+        <div class="code-block-header"><span class="lang">yaml</span><span>~/ai-stack/searxng/settings.yml</span></div>
+        <pre><code>use_default_settings: <span class="c-b">true</span>
+
+server:
+  secret_key: <span class="c-y">"your-generated-key-here"</span>
+  limiter: <span class="c-b">false</span>
+  image_proxy: <span class="c-b">true</span>
+
+ui:
+  default_theme: simple
+  default_lang: en
+
+search:
+  safe_search: <span class="c-b">0</span>
+  default_lang: en</code></pre>
+      </div>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-num">STEP 03</div>
+    <div class="step-body">
+      <h3>Add SearXNG to docker-compose.yml and start</h3>
+      <div class="code-block">
+        <div class="code-block-header"><span class="lang">yaml</span><span>~/ai-stack/docker-compose.yml</span></div>
+        <pre><code>  searxng:
+    image: <span class="c-y">searxng/searxng:latest</span>
+    container_name: searxng
+    restart: unless-stopped
+    ports:
+      - <span class="c-y">"8080:8080"</span>
+    volumes:
+      - ./searxng:/etc/searxng:rw
+    environment:
+      - <span class="c-t">SEARXNG_BASE_URL</span>=http://localhost:8080/
+    cap_drop: [ALL]
+    cap_add: [CHOWN, SETGID, SETUID]</code></pre>
+      </div>
+      <div class="code-block">
+        <div class="code-block-header"><span class="lang">bash</span></div>
+        <pre><code><span class="c-t">cd</span> ~/ai-stack <span class="c-m">&amp;&amp;</span> docker compose up -d searxng
+docker compose logs -f searxng</code></pre>
+      </div>
+      <div class="success-box">
+        <div class="note-label">Verify</div>
+        <p>Navigate to <strong>http://localhost:8080</strong> — you should see the SearXNG search interface.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-num">STEP 04</div>
+    <div class="step-body">
+      <h3>Query SearXNG via API</h3>
+      <p>SearXNG exposes a JSON API. This is how the FastAPI backend will query it in Part 2.</p>
+      <div class="code-block">
+        <div class="code-block-header"><span class="lang">python</span></div>
+        <pre><code><span class="c-b">import</span> httpx
+
+<span class="c-b">async def</span> <span class="c-t">web_search</span>(query: str, num_results: int = 10):
+    url = <span class="c-y">"http://localhost:8080/search"</span>
+    params = {<span class="c-y">"q"</span>: query, <span class="c-y">"format"</span>: <span class="c-y">"json"</span>,
+              <span class="c-y">"categories"</span>: <span class="c-y">"general"</span>, <span class="c-y">"language"</span>: <span class="c-y">"en"</span>}
+    <span class="c-b">async with</span> httpx.AsyncClient() <span class="c-b">as</span> client:
+        response = <span class="c-b">await</span> client.get(url, params=params, timeout=10)
+        data = response.json()
+    results = data.get(<span class="c-y">"results"</span>, [])
+    <span class="c-b">return</span> [{<span class="c-y">"title"</span>: r[<span class="c-y">"title"</span>], <span class="c-y">"url"</span>: r[<span class="c-y">"url"</span>],
+             <span class="c-y">"snippet"</span>: r.get(<span class="c-y">"content"</span>, <span class="c-y">""</span>)}
+            <span class="c-b">for</span> r <span class="c-b">in</span> results[:num_results]]</code></pre>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="article">
+  <p class="section-label">// part 2 — meilisearch</p>
+  <h2>MeiliSearch — Local Document Search</h2>
+  <p>MeiliSearch indexes your own documents and returns highly relevant results with typo tolerance and sub-50ms response times. Relevant chunks are retrieved and passed to Ollama as context — the RAG pattern.</p>
+
+  <div class="step">
+    <div class="step-num">STEP 05</div>
+    <div class="step-body">
+      <h3>Add to docker-compose.yml and start</h3>
+      <div class="code-block">
+        <div class="code-block-header"><span class="lang">yaml</span><span>~/ai-stack/docker-compose.yml</span></div>
+        <pre><code>  meilisearch:
+    image: <span class="c-y">getmeili/meilisearch:latest</span>
+    container_name: meilisearch
+    restart: unless-stopped
+    ports:
+      - <span class="c-y">"7700:7700"</span>
+    environment:
+      - <span class="c-t">MEILI_MASTER_KEY</span>=your-master-key-here
+      - <span class="c-t">MEILI_ENV</span>=development
+    volumes:
+      - ./meilisearch_data:/meili_data</code></pre>
+      </div>
+      <div class="code-block">
+        <div class="code-block-header"><span class="lang">bash</span></div>
+        <pre><code>docker compose up -d meilisearch
+pip install meilisearch --break-system-packages</code></pre>
+      </div>
+      <div class="note-box">
+        <div class="note-label">Note</div>
+        <p>In production set <strong>MEILI_ENV=production</strong>. Dashboard available at http://localhost:7700.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-num">STEP 06</div>
+    <div class="step-body">
+      <h3>Create the index — run once</h3>
+      <div class="code-block">
+        <div class="code-block-header"><span class="lang">python</span></div>
+        <pre><code><span class="c-b">import</span> meilisearch
+
+client = meilisearch.Client(<span class="c-y">"http://localhost:7700"</span>, <span class="c-y">"your-master-key-here"</span>)
+index  = client.create_index(<span class="c-y">"documents"</span>, {<span class="c-y">"primaryKey"</span>: <span class="c-y">"id"</span>})
+client.index(<span class="c-y">"documents"</span>).update_searchable_attributes(
+    [<span class="c-y">"title"</span>, <span class="c-y">"content"</span>, <span class="c-y">"filename"</span>, <span class="c-y">"path"</span>])
+client.index(<span class="c-y">"documents"</span>).update_filterable_attributes(
+    [<span class="c-y">"type"</span>, <span class="c-y">"folder"</span>, <span class="c-y">"date_modified"</span>])</code></pre>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="article">
+  <p class="section-label">// part 3 — watchdog</p>
+  <h2>Watchdog — Automatic Document Indexing</h2>
+  <p>Watchdog monitors the filesystem for changes. When a file is created, modified, or deleted in a watched folder it is automatically parsed and re-indexed into MeiliSearch — no manual re-indexing required.</p>
+
+  <div class="step">
+    <div class="step-num">STEP 07</div>
+    <div class="step-body">
+      <h3>Install dependencies</h3>
+      <div class="code-block">
+        <div class="code-block-header"><span class="lang">bash</span></div>
+        <pre><code>pip install watchdog pymupdf python-docx markdown --break-system-packages</code></pre>
+      </div>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-num">STEP 08</div>
+    <div class="step-body">
+      <h3>The indexing pipeline</h3>
+      <div class="code-block">
+        <div class="code-block-header"><span class="lang">python</span><span>~/ai-stack/indexer/indexer.py</span></div>
+        <pre><code><span class="c-b">import</span> time, hashlib, logging, meilisearch
+<span class="c-b">from</span> pathlib <span class="c-b">import</span> Path
+<span class="c-b">from</span> watchdog.observers <span class="c-b">import</span> Observer
+<span class="c-b">from</span> watchdog.events <span class="c-b">import</span> FileSystemEventHandler
+<span class="c-b">import</span> fitz
+<span class="c-b">from</span> docx <span class="c-b">import</span> Document <span class="c-b">as</span> DocxDoc
+
+WATCH_PATHS = [<span class="c-y">"/home/eamon/docs"</span>, <span class="c-y">"/home/eamon/dev/wysedsp"</span>]
+EXTENSIONS  = {<span class="c-y">".pdf"</span>, <span class="c-y">".docx"</span>, <span class="c-y">".md"</span>, <span class="c-y">".txt"</span>, <span class="c-y">".py"</span>, <span class="c-y">".cpp"</span>, <span class="c-y">".h"</span>}
+client      = meilisearch.Client(<span class="c-y">"http://localhost:7700"</span>, <span class="c-y">"your-key"</span>)
+
+<span class="c-b">def</span> <span class="c-t">extract_text</span>(path):
+    ext = path.suffix.lower()
+    <span class="c-b">if</span> ext == <span class="c-y">".pdf"</span>:  <span class="c-b">return</span> <span class="c-y">" "</span>.join(p.get_text() <span class="c-b">for</span> p <span class="c-b">in</span> fitz.open(str(path)))
+    <span class="c-b">if</span> ext == <span class="c-y">".docx"</span>: <span class="c-b">return</span> <span class="c-y">" "</span>.join(p.text <span class="c-b">for</span> p <span class="c-b">in</span> DocxDoc(str(path)).paragraphs)
+    <span class="c-b">return</span> path.read_text(errors=<span class="c-y">"ignore"</span>)
+
+<span class="c-b">def</span> <span class="c-t">index_file</span>(path):
+    <span class="c-b">if</span> path.suffix.lower() <span class="c-b">not in</span> EXTENSIONS: <span class="c-b">return</span>
+    chunks = extract_text(path).split()
+    docs = [{<span class="c-y">"id"</span>: hashlib.md5(f<span class="c-y">"{path}:{i}"</span>.encode()).hexdigest(),
+             <span class="c-y">"title"</span>: path.stem, <span class="c-y">"filename"</span>: path.name, <span class="c-y">"path"</span>: str(path),
+             <span class="c-y">"content"</span>: <span class="c-y">" "</span>.join(chunks[i:i+100])}
+            <span class="c-b">for</span> i <span class="c-b">in</span> range(0, len(chunks), 80)]
+    client.index(<span class="c-y">"documents"</span>).add_documents(docs)
+
+<span class="c-b">class</span> <span class="c-t">IndexHandler</span>(FileSystemEventHandler):
+    <span class="c-b">def</span> on_created(self, e):
+        <span class="c-b">if not</span> e.is_directory: index_file(Path(e.src_path))
+    <span class="c-b">def</span> on_modified(self, e):
+        <span class="c-b">if not</span> e.is_directory: index_file(Path(e.src_path))
+
+<span class="c-b">if</span> __name__ == <span class="c-y">"__main__"</span>:
+    observer = Observer()
+    <span class="c-b">for</span> p <span class="c-b">in</span> WATCH_PATHS:
+        observer.schedule(IndexHandler(), p, recursive=<span class="c-b">True</span>)
+    observer.start()
+    <span class="c-b">try</span>:
+        <span class="c-b">while True</span>: time.sleep(1)
+    <span class="c-b">except</span> KeyboardInterrupt:
+        observer.stop()
+    observer.join()</code></pre>
+      </div>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-num">STEP 09</div>
+    <div class="step-body">
+      <h3>Run as a systemd service</h3>
+      <div class="code-block">
+        <div class="code-block-header"><span class="lang">ini</span><span>/etc/systemd/system/ai-indexer.service</span></div>
+        <pre><code>[Unit]
+Description=AI Document Indexer
+After=network.target
+
+[Service]
+ExecStart=/usr/bin/python3 /home/eamon/ai-stack/indexer/indexer.py
+User=eamon
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target</code></pre>
+      </div>
+      <div class="code-block">
+        <div class="code-block-header"><span class="lang">bash</span></div>
+        <pre><code>sudo systemctl daemon-reload <span class="c-m">&amp;&amp;</span> sudo systemctl enable ai-indexer
+sudo systemctl start ai-indexer <span class="c-m">&amp;&amp;</span> sudo systemctl status ai-indexer</code></pre>
+      </div>
+    </div>
+  </div>
+
+  <div class="dl-block">
+    <div class="dl-info">
+      <strong>local_ai_stack_guide.pdf</strong>
+      <span>Full guide — installation, configuration &amp; search endpoint · v1.0 · Apr 2026</span>
+    </div>
+    <a href="local_ai_stack_guide.pdf" class="btn btn-accent">Download PDF</a>
+  </div>
+</div>
+
+<div class="nav-between">
+  <a href="work-nexus.html" class="btn btn-ghost">&#8592; Older: The Nexus Proposal</a>
+  <a href="work-search.html" class="btn btn-ghost">Part 2: AI-Powered Search &#8594;</a>
+</div>
+
+<footer>
+  <span class="footer-logo">cyber-wyse</span>
+  <span class="footer-note">// building in the open — AI-assisted, human-driven</span>
+</footer>
+</body>
+</html>

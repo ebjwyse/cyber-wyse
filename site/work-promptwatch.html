@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Promptwatch — a Regression Harness for Prompts — cyber-wyse</title>
+<meta name="description" content="Why prompts need regression tests, and how Promptwatch — a single-file, browser-only prompt diff and eval harness — was built.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Syne:wght@400;700;800&family=DM+Sans:wght@300;400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0c; --bg2: #101014; --bg3: #16161c;
+    --border: #2a2a38; --accent: #00e5b4; --accent2: #7b61ff; --accent3: #ff4d6d; --gold: #d4af37;
+    --text: #e8e8f0; --muted: #7070a0;
+    --mono: 'Share Tech Mono', monospace;
+    --display: 'Syne', sans-serif;
+    --body: 'DM Sans', sans-serif;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body { background: var(--bg); color: var(--text); font-family: var(--body); font-weight: 300; line-height: 1.7; overflow-x: hidden; }
+  body::before { content: ''; position: fixed; inset: 0; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E"); pointer-events: none; z-index: 9999; opacity: 0.4; }
+
+  nav { position: fixed; top: 0; left: 0; right: 0; z-index: 100; display: flex; align-items: center; justify-content: space-between; padding: 1.25rem 3rem; background: rgba(10,10,12,0.85); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); }
+  .nav-logo { font-family: var(--mono); font-size: 1.05rem; color: var(--accent); text-decoration: none; letter-spacing: 0.05em; }
+  .nav-logo span { color: var(--muted); }
+  .nav-links { display: flex; gap: 2.5rem; list-style: none; }
+  .nav-links a { font-family: var(--mono); font-size: 0.78rem; color: var(--muted); text-decoration: none; letter-spacing: 0.12em; text-transform: uppercase; transition: color 0.2s; }
+  .nav-links a:hover, .nav-links a.active { color: var(--accent); }
+
+  .page-hero { padding: 10rem 3rem 5rem; border-bottom: 1px solid var(--border); position: relative; }
+  .page-hero-bg { position: absolute; inset: 0; pointer-events: none; background-image: linear-gradient(rgba(0,229,180,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(0,229,180,0.03) 1px, transparent 1px); background-size: 60px 60px; mask-image: radial-gradient(ellipse 80% 100% at 20% 50%, black, transparent); }
+  .back-link { font-family: var(--mono); font-size: 0.7rem; color: var(--muted); text-decoration: none; letter-spacing: 0.12em; text-transform: uppercase; display: inline-flex; align-items: center; gap: 0.5rem; margin-bottom: 2rem; transition: color 0.2s; }
+  .back-link:hover { color: var(--accent); }
+  .page-label { font-family: var(--mono); font-size: 0.7rem; color: var(--accent); letter-spacing: 0.25em; text-transform: uppercase; margin-bottom: 1rem; }
+  .page-title { font-family: var(--display); font-size: clamp(2.5rem, 6vw, 5rem); font-weight: 800; letter-spacing: -0.02em; line-height: 1.0; }
+  .page-meta { display: flex; gap: 2rem; margin-top: 2rem; flex-wrap: wrap; }
+  .meta-item { font-family: var(--mono); font-size: 0.7rem; }
+  .meta-label { color: var(--muted); display: block; letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.25rem; }
+  .meta-value { color: var(--accent); }
+
+  .article { max-width: 800px; margin: 0 auto; padding: 5rem 3rem; }
+  .article + .article { border-top: 1px solid var(--border); }
+
+  h2 { font-family: var(--display); font-size: 1.7rem; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 1.25rem; }
+  h3 { font-family: var(--display); font-size: 1.15rem; font-weight: 700; margin-bottom: 0.75rem; margin-top: 2rem; }
+  p { color: var(--muted); margin-bottom: 1.25rem; font-size: 1rem; }
+  p strong { color: var(--text); font-weight: 400; }
+  a.inline { color: var(--accent); text-decoration: none; border-bottom: 1px solid rgba(0,229,180,0.3); }
+  a.inline:hover { border-bottom-color: var(--accent); }
+  .section-label { font-family: var(--mono); font-size: 0.7rem; color: var(--accent); letter-spacing: 0.2em; text-transform: uppercase; margin-bottom: 0.75rem; }
+  .ic { font-family: var(--mono); font-size: 0.8rem; color: var(--accent); }
+
+  .step { display: grid; grid-template-columns: auto 1fr; gap: 2rem; margin-bottom: 3rem; }
+  .step-num { font-family: var(--mono); font-size: 0.7rem; color: var(--accent); padding-top: 0.3rem; letter-spacing: 0.1em; white-space: nowrap; }
+  .step-body h3 { margin-top: 0; }
+  .step-body p { margin-bottom: 1rem; }
+
+  .code-block { background: #0d0d0d; border: 1px solid #222; border-radius: 4px; overflow: hidden; margin: 1.25rem 0; }
+  .code-block-header { background: #1a1a1a; padding: 0.5rem 1rem; font-family: var(--mono); font-size: 0.6rem; color: #555; border-bottom: 1px solid #222; display: flex; justify-content: space-between; align-items: center; }
+  .code-block-header .lang { color: var(--accent); }
+  pre { padding: 1.25rem; overflow-x: auto; }
+  code { font-family: var(--mono); font-size: 0.78rem; line-height: 2; color: #ccc; display: block; }
+  .c-g { color: #28c840; } .c-y { color: #febc2e; } .c-t { color: var(--accent); }
+  .c-b { color: #5b9cf6; } .c-m { color: var(--muted); } .c-r { color: var(--accent3); } .c-gold { color: var(--gold); }
+
+  .note-box { background: var(--bg2); border-left: 3px solid var(--accent); padding: 1.25rem 1.5rem; margin: 1.5rem 0; }
+  .note-box .note-label { font-family: var(--mono); font-size: 0.65rem; color: var(--accent); letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.5rem; }
+  .note-box p { margin: 0; font-size: 0.9rem; }
+  .warn-box { background: var(--bg2); border-left: 3px solid #febc2e; padding: 1.25rem 1.5rem; margin: 1.5rem 0; }
+  .warn-box .note-label { font-family: var(--mono); font-size: 0.65rem; color: #febc2e; letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.5rem; }
+  .warn-box p { margin: 0; font-size: 0.9rem; }
+
+  /* diff demo */
+  .diff-demo { background: #0d0d0d; border: 1px solid #222; border-radius: 4px; padding: 1.25rem 1.5rem; font-family: var(--mono); font-size: 0.8rem; line-height: 1.9; white-space: pre-wrap; color: #ccc; margin: 1.25rem 0; }
+  .diff-demo ins { background: rgba(0,229,180,0.14); color: var(--accent); text-decoration: none; border-bottom: 1px solid var(--accent); }
+  .diff-demo del { background: rgba(255,77,109,0.14); color: var(--accent3); }
+
+  /* try it */
+  .try-box { background: var(--bg2); border: 1px solid var(--accent); padding: 2rem; margin: 2rem 0; display: grid; grid-template-columns: 1fr auto; gap: 2rem; align-items: center; }
+  .try-box p { margin: 0; }
+  .try-box .big { font-family: var(--display); font-size: 1.3rem; font-weight: 800; color: var(--text); margin-bottom: 0.4rem; }
+  .btn { font-family: var(--mono); font-size: 0.78rem; letter-spacing: 0.12em; text-transform: uppercase; padding: 0.85rem 2rem; text-decoration: none; border: 1px solid; transition: all 0.2s; white-space: nowrap; display: inline-block; }
+  .btn-primary { background: var(--accent); color: #000; border-color: var(--accent); }
+  .btn-primary:hover { background: transparent; color: var(--accent); }
+  .btn-ghost { background: transparent; border-color: var(--border); color: var(--muted); }
+  .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+
+  .feature-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1px; background: var(--border); border: 1px solid var(--border); margin: 1.5rem 0; }
+  .feature { background: var(--bg2); padding: 1.5rem; }
+  .feature-name { font-family: var(--mono); font-size: 0.85rem; color: var(--accent); margin-bottom: 0.5rem; }
+  .feature p { font-size: 0.88rem; margin: 0; }
+
+  .hw-spec { background: var(--bg2); border: 1px solid var(--border); padding: 1.5rem; margin: 1.5rem 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; }
+  .hw-item .hw-label { font-family: var(--mono); font-size: 0.65rem; color: var(--muted); letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.25rem; }
+  .hw-item .hw-value { font-family: var(--mono); font-size: 0.85rem; color: var(--text); }
+
+  .nav-between { display: flex; justify-content: space-between; padding: 3rem; border-top: 1px solid var(--border); gap: 1rem; flex-wrap: wrap; }
+  footer { border-top: 1px solid var(--border); padding: 2.5rem 3rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; }
+  .footer-logo { font-family: var(--mono); font-size: 0.85rem; color: var(--accent); }
+  .footer-note { font-family: var(--mono); font-size: 0.65rem; color: var(--muted); letter-spacing: 0.1em; }
+
+  @media (max-width: 900px) {
+    nav { padding: 1rem 1.5rem; }
+    .page-hero { padding: 8rem 1.5rem 3rem; }
+    .article { padding: 3rem 1.5rem; }
+    .hw-spec, .feature-grid { grid-template-columns: 1fr; }
+    .try-box { grid-template-columns: 1fr; }
+    footer { padding: 2rem 1.5rem; }
+  }
+  @media (max-width: 600px) { .nav-links { display: none; } .step { grid-template-columns: 1fr; gap: 0.75rem; } }
+</style>
+</head>
+<body>
+
+<nav>
+  <a href="index.html" class="nav-logo">cyber<span>-</span>wyse</a>
+  <ul class="nav-links">
+    <li><a href="index.html">Home</a></li>
+    <li><a href="about.html">About</a></li>
+    <li><a href="work.html" class="active">Work</a></li>
+    <li><a href="tools.html">Tools</a></li>
+    <li><a href="credentials.html">Credentials</a></li>
+  </ul>
+</nav>
+
+<div class="page-hero">
+  <div class="page-hero-bg"></div>
+  <a href="work.html" class="back-link">← Back to Work</a>
+  <p class="page-label">// 19 / PROMPT OPS &nbsp;·&nbsp; 28 Oct 2026</p>
+  <h1 class="page-title">Promptwatch — a Regression<br>Harness for Prompts</h1>
+  <div class="page-meta">
+    <div class="meta-item"><span class="meta-label">Type</span><span class="meta-value">Browser tool · live</span></div>
+    <div class="meta-item"><span class="meta-label">Stack</span><span class="meta-value">Single HTML file · vanilla JS</span></div>
+    <div class="meta-item"><span class="meta-label">Providers</span><span class="meta-value">Anthropic · OpenAI · built-in demo</span></div>
+    <div class="meta-item"><span class="meta-label">Backend</span><span class="meta-value">None</span></div>
+  </div>
+</div>
+
+<!-- THE IDEA -->
+<div class="article">
+  <p class="section-label">// the idea</p>
+  <h2>Prompts change. Nobody tracks why.</h2>
+  <p>
+    Anyone running a model in production has a prompt somewhere that has been edited forty times by six people. Each edit fixed something. Nobody can say what the other thirty-nine fixed, or whether edit forty quietly undid three of them. The prompt is the most load-bearing piece of text in the system and it is treated like a Slack message.
+  </p>
+  <p>
+    Code solved this problem decades ago. You diff the change, you run the tests, you ship. There is no reason a prompt should get less rigour than a CSS file, and yet the standard workflow is still "try it in the playground, looks fine, paste it in."
+  </p>
+  <p>
+    <strong>Promptwatch is the smallest tool that closes that gap.</strong> Paste the prompt you run today and the edit you want to ship. It shows you every word that moved and classifies what kind of change each one is. Then you give it a few test inputs and a handful of rules the answer must obey, and it runs both prompts against a real model side by side. A rule that passed with the old prompt and fails with the new one is a regression, and it gets flagged before it reaches a customer.
+  </p>
+  <h3>A concrete example</h3>
+  <p>
+    Think of baseline and candidate as <strong>before</strong> and <strong>after</strong>. Say you run a small assistant that summarises meeting notes. The prompt you've used for months is the <strong>baseline</strong>:
+  </p>
+  <div class="code-block">
+    <div class="code-block-header"><span>A · baseline — what you have now</span><span class="lang">prompt</span></div>
+    <pre><code>Summarise the following meeting notes for the team. Be clear and concise.
+
+Notes: {{input}}</code></pre>
+  </div>
+  <p>
+    Someone complains the summaries are long and keep missing the action items, so you rewrite it. The rewrite is the <strong>candidate</strong>:
+  </p>
+  <div class="code-block">
+    <div class="code-block-header"><span>B · candidate — what you want to change it to</span><span class="lang">prompt</span></div>
+    <pre><code>Summarise the following meeting notes for the team.
+- Keep it under 150 words.
+- End with a bulleted list of action items, each with an owner.
+- Do not include anything that wasn't in the notes.
+
+Notes: {{input}}</code></pre>
+  </div>
+  <p>
+    Same job, different instructions. The <strong>test inputs</strong> are two or three real sets of meeting notes. The <strong>assertions</strong> are rules like <span class="ic">max words 150</span> and <span class="ic">contains "action items"</span>. Promptwatch runs the same notes through both prompts and checks the rules against both sets of answers.
+  </p>
+  <p>
+    What you're looking for is a surprise. Maybe B now produces action items — two assertions newly passing — but one set of notes that A handled fine now comes back with an invented owner for a task. That is a <strong>regression</strong>, and it is the thing this tool exists to catch: before you switch the prompt over, not a week later when someone asks why Dave owns a task Dave never agreed to.
+  </p>
+  <p>
+    The distinction it is trying to make is between <strong>prompt engineering</strong> — the craft of writing a good prompt once — and <strong>prompt operations</strong>: the discipline of keeping it good as it changes. The second is where the real cost lives, and almost nobody has tooling for it.
+  </p>
+
+  <div class="try-box">
+    <div>
+      <p class="big">Try it — no key needed</p>
+      <p>Demo mode ships with a worked customer-support example. Hit <span class="ic">Load example</span>, then <span class="ic">Run A vs B</span>, and the whole loop plays out in about five seconds. Bring your own Anthropic or OpenAI key to run it against a real model.</p>
+    </div>
+    <a href="promptwatch.html" class="btn btn-primary">Open Promptwatch →</a>
+  </div>
+</div>
+
+<!-- WHAT IT DOES -->
+<div class="article">
+  <p class="section-label">// what it does</p>
+  <h2>Six panels, one loop</h2>
+
+  <div class="step">
+    <div class="step-num">01</div>
+    <div class="step-body">
+      <h3>Two prompts: baseline and candidate</h3>
+      <p><strong>A</strong> is the baseline — the prompt as it is now, the known-good starting point. <strong>B</strong> is the candidate — the edit you want to check. Either can use a <span class="ic">{{input}}</span> placeholder; if it's present the test input is substituted there, otherwise the prompt becomes the system message and the input is the user turn. Word and approximate token counts update as you type.</p>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-num">02</div>
+    <div class="step-body">
+      <h3>A word-level diff, and a summary of what it means</h3>
+      <p>The diff is the kind you'd expect from a code review — additions in teal, removals in red, inline or side by side. The part that isn't standard is the <strong>change summary</strong> beside it. It splits both prompts into sentences, finds the ones that only exist in one version, and classifies each by what it is doing: a constraint, a format rule, a persona statement, tone guidance, an escalation rule, a safety rule, an example. So instead of "+38 words" you read "3 constraints added, 1 tone guidance removed, numeric limits changed."</p>
+      <div class="diff-demo">You are a support assistant for Northwind Audio.
+<del>Be friendly and helpful. </del><ins>Rules:
+- Never promise a refund, replacement or delivery date.
+- Keep replies under 120 words.
+- If the customer is upset, acknowledge it in the first sentence.
+</ins>If you don't know the answer, say so and offer to escalate.</div>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-num">03</div>
+    <div class="step-body">
+      <h3>Test inputs</h3>
+      <p>The messages, documents or questions the prompt has to handle. Each one is sent to both A and B. The advice baked into the UI is deliberate: three or four awkward real-world cases that have bitten you before are worth more than twenty easy ones.</p>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-num">04</div>
+    <div class="step-body">
+      <h3>Assertions</h3>
+      <p>Plain rules the answer must obey, checked against every output from both prompts: <span class="ic">does not contain "refund"</span>, <span class="ic">max words 120</span>, <span class="ic">is valid JSON</span>, <span class="ic">contains no markdown</span>, <span class="ic">matches regex</span>, and so on. They are deterministic on purpose — no model grading another model here. A rule you can read is a rule you can argue about in a code review.</p>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-num">05</div>
+    <div class="step-body">
+      <h3>Run</h3>
+      <p>Pick a provider and model, paste a key (or stay in demo mode), and run. Each case fires A and B in parallel, records latency and token usage, and evaluates every assertion against both outputs.</p>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-num">06</div>
+    <div class="step-body">
+      <h3>Verdict</h3>
+      <p>The scoreboard counts passes for each side, but the number that matters is <strong>regressions</strong>: assertions that passed under A and fail under B on the same input. Zero regressions and a higher pass count means B improves on A. Any regression at all turns the verdict red, however many other things B fixed. Each case shows both outputs side by side with an output diff on demand; the whole run exports as JSON or a plain-text report.</p>
+      <div class="code-block">
+        <div class="code-block-header"><span>promptwatch</span><span class="lang">demo run · 3 cases × 4 assertions</span></div>
+        <pre><code><span class="c-gold">A · baseline</span>     7/12   avg 612 ms
+<span class="c-t">B · candidate</span>   12/12   avg 598 ms
+<span class="c-m">regressions</span>     <span class="c-g">0</span>      <span class="c-m">fixes</span>  <span class="c-g">5</span>
+<span class="c-g">▶ B improves on A — 5 assertions newly passing, nothing broken</span></code></pre>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- BUILD NOTES -->
+<div class="article">
+  <p class="section-label">// how it was built</p>
+  <h2>Build notes</h2>
+  <p>The whole thing is one HTML file, no framework, no build step, under 700 lines including the CSS. That was a constraint, not an accident: a tool meant to be dropped onto any static host should not need a toolchain. Four decisions are worth recording.</p>
+
+  <h3>The diff is a plain LCS on word tokens</h3>
+  <p>Prompts are short, so there is no need for Myers' algorithm or any of the clever linear-space variants. The text is tokenised into words with their trailing whitespace attached, a longest-common-subsequence table is filled in an <span class="ic">Int32Array</span>, and the edit script is walked back out and merged into runs. Keeping whitespace attached to the preceding word means the rendered diff preserves line breaks and paragraph structure for free. It's capped at 2,500 tokens a side, which is already a prompt that needs a different kind of help.</p>
+  <div class="code-block">
+    <div class="code-block-header"><span>promptwatch.html</span><span class="lang">javascript</span></div>
+    <pre><code><span class="c-m">// tokens keep their trailing whitespace so layout survives the diff</span>
+<span class="c-b">function</span> tokenize(s){ <span class="c-b">return</span> s.match(<span class="c-y">/\S+\s*|\s+/g</span>) || []; }
+
+<span class="c-m">// LCS table, then walk it back out into =, +, - ops</span>
+<span class="c-b">for</span> (<span class="c-b">let</span> i = n-1; i &gt;= 0; i--)
+  <span class="c-b">for</span> (<span class="c-b">let</span> j = m-1; j &gt;= 0; j--)
+    dp[i*W+j] = an[i] === bn[j]
+      ? dp[(i+1)*W+j+1] + 1
+      : Math.max(dp[(i+1)*W+j], dp[i*W+j+1]);</code></pre>
+  </div>
+
+  <h3>The change summary is heuristics, and that's the point</h3>
+  <p>It would have been easy to send both prompts to a model and ask it to describe the difference. It would also have been slower, cost money, needed a key before the user had seen anything useful, and given a different answer every time. Instead the classifier is a short ordered list of regular expressions: sentences with <em>never / must / do not / under N</em> are constraints, sentences mentioning <em>JSON / markdown / bullet / plain text</em> are format rules, <em>you are / act as</em> is persona, and so on. It is wrong sometimes. It is also instant, deterministic, and legible — you can read the rules in the source and disagree with them, which is exactly the property a review tool should have.</p>
+
+  <h3>API calls go straight from the browser</h3>
+  <p>There is no server, so the page talks to the provider directly. For OpenAI that is an ordinary <span class="ic">fetch</span> with a bearer token. For Anthropic, browser-originated calls are refused by default; they go through only if the request carries the <span class="ic">anthropic-dangerous-direct-browser-access: true</span> header, which is the provider's way of making you say out loud that you understand the key is in the client. The key lives in page memory, and in localStorage only if the user ticks a box. The privacy note under the run bar states exactly where it goes and recommends a key with a spend limit. That note is doing real work: a tool that asks for API keys has to earn them.</p>
+  <div class="warn-box">
+    <div class="note-label">On the key</div>
+    <p>If you host this, add the two provider hosts to your Content-Security-Policy <span class="ic">connect-src</span> and nothing else. The page makes no other network calls, and a CSP that proves it is worth more than any amount of reassuring copy.</p>
+  </div>
+
+  <h3>Demo mode is a fake model that obeys instructions</h3>
+  <p>The hardest problem with a tool like this isn't the code; it's that a visitor without a key bounces before they understand what it does. So the demo provider is a few dozen lines of deterministic JavaScript that reads the prompt for the obvious instructions — don't promise refunds, don't name competitors, stay under a word limit, no markdown — and generates replies that obey them when present and violate them when absent. It isn't an LLM and doesn't pretend to be. It is enough that the example run produces a baseline that over-promises a refund in bullet points and a candidate that doesn't, which makes the whole regression idea click in one screen.</p>
+
+  <div class="hw-spec">
+    <div class="hw-item"><div class="hw-label">Lines</div><div class="hw-value">~690 incl. CSS</div></div>
+    <div class="hw-item"><div class="hw-label">Dependencies</div><div class="hw-value">Google Fonts only</div></div>
+    <div class="hw-item"><div class="hw-label">Diff</div><div class="hw-value">Word-level LCS, Int32Array</div></div>
+    <div class="hw-item"><div class="hw-label">Assertion types</div><div class="hw-value">10, all deterministic</div></div>
+    <div class="hw-item"><div class="hw-label">Key storage</div><div class="hw-value">Memory, or opt-in localStorage</div></div>
+    <div class="hw-item"><div class="hw-label">Export</div><div class="hw-value">JSON · plain-text report</div></div>
+  </div>
+</div>
+
+<!-- WHAT IT DEMONSTRATES -->
+<div class="article">
+  <p class="section-label">// what this demonstrates</p>
+  <h2>Why this matters</h2>
+  <p>
+    The useful shift in AI work over the last year has been from <em>can the model do it</em> to <em>can we keep it doing it</em>. Evals, observability and change control are where production teams are actually spending their time, and the vocabulary of that work — baseline, candidate, assertion, regression — is borrowed straight from software engineering because the problem is the same one.
+  </p>
+  <p>
+    Promptwatch is a deliberately small statement of that view. It doesn't try to be a platform. It takes the one moment where most prompt regressions are born — someone edits a prompt and ships it on vibes — and puts a diff and a test run in the way. If it makes one person run three test cases before pasting into production, it has done its job.
+  </p>
+  <p>
+    It also sits naturally next to earlier work here: the <a href="work-building-an-agent.html" class="inline">agent primer</a> is about the boundary where a model asks to act and your code decides; the <a href="work-redteam-rag.html" class="inline">RAG red-team</a> is about what goes wrong when you trust inputs you didn't check. This is the same instinct pointed at the prompt itself.
+  </p>
+
+  <h3>Where it could go next</h3>
+  <div class="feature-grid">
+    <div class="feature"><div class="feature-name">Local provider</div><p>An Ollama endpoint alongside the cloud ones, so the whole loop runs on the local stack documented elsewhere on this site, with no key at all.</p></div>
+    <div class="feature"><div class="feature-name">Repeat sampling</div><p>Run each case N times at temperature and report pass <em>rates</em> rather than a single pass, which is what a non-deterministic system actually needs.</p></div>
+    <div class="feature"><div class="feature-name">Suite files</div><p>Load and save the inputs and assertions as a JSON suite, so a prompt's tests travel with it in the repo and run in CI from a one-line script.</p></div>
+    <div class="feature"><div class="feature-name">Judged assertions</div><p>One assertion type that asks a second model a yes/no question about the output — kept separate and clearly labelled, because a rule you can read is still worth more than a rule you have to trust.</p></div>
+  </div>
+
+  <div class="note-box">
+    <div class="note-label">Source</div>
+    <p>The tool is the source — view the page and it's all there, MIT. <a href="promptwatch.html" class="inline">promptwatch.html</a></p>
+  </div>
+</div>
+
+<div class="nav-between">
+  <a href="work-tokenwindow.html" class="btn btn-ghost">← Newer: Token Window</a>
+  <a href="work-rust.html" class="btn btn-ghost">Older: Rust — an Adaptive Platformer →</a>
+</div>
+
+<footer>
+  <div class="footer-logo">cyber-wyse.com</div>
+  <div class="footer-note">// building in the open — AI-assisted, human-driven</div>
+</footer>
+
+</body>
+</html>

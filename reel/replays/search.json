@@ -1,0 +1,69 @@
+{
+"title": "eamon@ai-rig: ~/ai-search",
+"badge": "replayed from the build log",
+"steps": [
+{
+"out": [
+"User query",
+"    \u2502",
+"    \u251c\u2500\u2500 SearXNG      \u2500\u2500\u25ba web results (title, url, snippet \u00d7 10)",
+"    \u2502",
+"    \u251c\u2500\u2500 MeiliSearch  \u2500\u2500\u25ba local doc chunks (content, path \u00d7 5)",
+"    \u2502",
+"    \u2514\u2500\u2500 Ollama       \u25c4\u2500\u2500 combined context + original query",
+"             \u2502",
+"             \u2514\u2500\u2500\u25ba synthesised answer with source citations"
+],
+"ms": 70,
+"after": 700,
+"cls": "s"
+},
+{
+"cmd": "pip install fastapi uvicorn httpx meilisearch ollama --break-system-packages"
+},
+{
+"file": "main.py",
+"lines": [
+"from fastapi import FastAPI",
+"import httpx, meilisearch, ollama",
+"",
+"app   = FastAPI()",
+"meili = meilisearch.Client(\"http://localhost:7700\", \"your-key\")",
+"",
+"@app.get(\"/search\")",
+"async def search(q: str):",
+"",
+"    # 1 \u2014 web results from SearXNG",
+"    async with httpx.AsyncClient() as c:",
+"        web_resp = await c.get(\"http://localhost:8080/search\",",
+"            params={\"q\": q, \"format\": \"json\"}, timeout=10)",
+"    web_hits = web_resp.json().get(\"results\", [])[:5]",
+"",
+"    # 2 \u2014 local doc results from MeiliSearch",
+"    local_hits = meili.index(\"documents\").search(q, {\"limit\": 3})[\"hits\"]",
+"",
+"    # 3 \u2014 build combined context",
+"    context  = \"WEB RESULTS:\\n\"",
+"    context += \"\".join(f\"- {r['title']}: {r.get('content','')}\\n\" for r in web_hits)",
+"    context += \"\\nLOCAL DOCS:\\n\"",
+"    context += \"\".join(f\"- {r['title']} ({r['filename']}): {r['content'][:300]}\\n\"",
+"                       for r in local_hits)",
+"",
+"    # 4 \u2014 ask Ollama to synthesise an answer",
+"    prompt   = f\"Using these sources, answer: {q}\\n\\n{context}\"",
+"    response = ollama.chat(model=\"qwen2.5-coder:7b\",",
+"                           messages=[{\"role\": \"user\", \"content\": prompt}])",
+"",
+"\u2026"
+],
+"kind": "py",
+"ms": 32
+},
+{
+"cmd": "uvicorn main:app --reload --port 8000"
+},
+{
+"wait": 500
+}
+]
+}

@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Hardening the Local AI Stack &#8212; cyber-wyse</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400&family=Share+Tech+Mono&family=Syne:wght@700;800&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #0a0a0c; --bg2: #101014; --bg3: #16161c;
+    --border: #2a2a38; --accent: #00e5b4; --accent2: #7b61ff; --accent3: #ff4d6d;
+    --gold: #d4af37; --gold-bright: #f4c950;
+    --text: #e8e8f0; --muted: #7070a0;
+    --mono: 'Share Tech Mono', monospace;
+    --display: 'Syne', sans-serif;
+    --body: 'DM Sans', sans-serif;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body { background: var(--bg); color: var(--text); font-family: var(--body); font-weight: 300; line-height: 1.7; overflow-x: hidden; }
+  body::before { content: ''; position: fixed; inset: 0; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E"); pointer-events: none; z-index: 9999; opacity: 0.4; }
+
+  nav { position: fixed; top: 0; left: 0; right: 0; z-index: 100; display: flex; align-items: center; justify-content: space-between; padding: 1.25rem 3rem; background: rgba(10,10,12,0.85); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); }
+  .nav-logo { font-family: var(--mono); font-size: 1.05rem; color: var(--accent); text-decoration: none; letter-spacing: 0.05em; }
+  .nav-logo span { color: var(--muted); }
+  .nav-links { display: flex; gap: 2.5rem; list-style: none; }
+  .nav-links a { font-family: var(--mono); font-size: 0.78rem; color: var(--muted); text-decoration: none; letter-spacing: 0.12em; text-transform: uppercase; transition: color 0.2s; }
+  .nav-links a:hover, .nav-links a.active { color: var(--accent); }
+
+  .article-hero { padding: 10rem 3rem 4rem; border-bottom: 1px solid var(--border); position: relative; }
+  .article-hero-bg { position: absolute; inset: 0; background-image: linear-gradient(rgba(0,229,180,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(0,229,180,0.03) 1px, transparent 1px); background-size: 60px 60px; mask-image: radial-gradient(ellipse 80% 100% at 20% 50%, black, transparent); }
+  .article-hero-inner { max-width: 900px; margin: 0 auto; position: relative; }
+  .back-link { font-family: var(--mono); font-size: 0.7rem; color: var(--muted); letter-spacing: 0.12em; text-transform: uppercase; text-decoration: none; margin-bottom: 2rem; display: inline-block; transition: color 0.2s; }
+  .back-link:hover { color: var(--accent); }
+  .article-label { font-family: var(--mono); font-size: 0.7rem; color: var(--accent); letter-spacing: 0.25em; text-transform: uppercase; margin-bottom: 1rem; }
+  .article-title { font-family: var(--display); font-size: clamp(2.5rem, 6vw, 4.5rem); font-weight: 800; letter-spacing: -0.02em; line-height: 1.0; }
+  .article-title em { color: var(--accent); font-style: normal; }
+  .article-sub { max-width: 620px; color: var(--muted); margin-top: 1.5rem; font-size: 1.05rem; }
+
+  .meta-bar { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 1px; background: var(--border); border: 1px solid var(--border); margin-top: 3rem; }
+  .meta-cell { background: var(--bg2); padding: 1rem 1.25rem; }
+  .meta-label { font-family: var(--mono); font-size: 0.6rem; color: var(--muted); letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.4rem; }
+  .meta-value { font-family: var(--mono); font-size: 0.82rem; color: var(--text); }
+  .meta-value a { color: var(--accent); text-decoration: none; }
+  .meta-value a:hover { color: var(--gold); }
+
+  .article-body { max-width: 800px; margin: 0 auto; padding: 5rem 3rem; }
+  .section { margin-bottom: 4rem; }
+  .section:last-child { margin-bottom: 0; }
+  .section-label { font-family: var(--mono); font-size: 0.7rem; color: var(--accent); letter-spacing: 0.25em; text-transform: uppercase; margin-bottom: 1rem; }
+  .section h2 { font-family: var(--display); font-size: 2rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; margin-bottom: 1.5rem; }
+  .section h3 { font-family: var(--display); font-size: 1.25rem; font-weight: 700; letter-spacing: -0.01em; margin: 2rem 0 1rem; }
+  .section p { color: var(--muted); margin-bottom: 1.2rem; font-size: 1rem; line-height: 1.75; }
+  .section p:last-child { margin-bottom: 0; }
+  .section p strong { color: var(--text); font-weight: 400; }
+  .section a { color: var(--accent); text-decoration: none; }
+  .section a:hover { color: var(--gold); }
+  .section code { font-family: var(--mono); font-size: 0.85em; color: var(--gold); background: var(--bg3); padding: 0.1em 0.35em; border-radius: 2px; }
+
+  .step { margin: 2.5rem 0; }
+  .step-num { font-family: var(--mono); font-size: 0.62rem; color: var(--accent); letter-spacing: 0.2em; text-transform: uppercase; margin-bottom: 0.5rem; }
+
+  .code-block { background: #0d0d0d; border: 1px solid #222; border-left: 3px solid var(--accent); margin: 1.2rem 0 1.8rem; overflow: hidden; }
+  .code-head { font-family: var(--mono); font-size: 0.6rem; color: var(--muted); letter-spacing: 0.12em; text-transform: uppercase; padding: 0.6rem 1.2rem; border-bottom: 1px solid #222; background: #0a0a0a; }
+  .code-block pre { font-family: var(--mono); font-size: 0.78rem; line-height: 1.85; color: #b8b8d0; padding: 1.2rem 1.4rem; overflow-x: auto; white-space: pre; }
+  .code-block pre .c-c { color: #555; }
+  .code-block pre .c-k { color: var(--accent); }
+  .code-block pre .c-g { color: var(--gold); }
+
+  .pipeline { background: #0d0d0d; border: 1px solid #222; border-left: 3px solid var(--accent); padding: 1.4rem 1.6rem; margin: 1.5rem 0 2rem; font-family: var(--mono); font-size: 0.78rem; line-height: 1.95; color: #7070a0; overflow-x: auto; }
+  .pipeline .c-t { color: var(--accent); }
+  .pipeline .c-w { color: #ccc; }
+  .pipeline .c-d { color: #555; }
+  .pipeline .c-g { color: var(--gold); }
+
+  .stack-list { list-style: none; padding: 0; margin: 1.5rem 0; }
+  .stack-list li { padding: 1rem 0; border-bottom: 1px solid var(--border); display: grid; grid-template-columns: 200px 1fr; gap: 1.5rem; align-items: baseline; }
+  .stack-list li:last-child { border-bottom: none; }
+  .stack-name { font-family: var(--mono); font-size: 0.82rem; color: var(--accent); letter-spacing: 0.05em; }
+  .stack-desc { color: var(--muted); font-size: 0.95rem; }
+  .stack-desc code { font-family: var(--mono); font-size: 0.85em; color: var(--gold); }
+
+  .callout { background: var(--bg2); border: 1px solid var(--border); border-left: 3px solid var(--accent); padding: 1.4rem 1.6rem; margin: 1.8rem 0; }
+  .callout.warn { border-left-color: var(--accent3); }
+  .callout.warn .callout-label { color: var(--accent3); }
+  .callout-label { font-family: var(--mono); font-size: 0.62rem; color: var(--accent); letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.6rem; }
+  .callout p { color: var(--muted); margin: 0; font-size: 0.95rem; line-height: 1.75; }
+  .callout p.quote { font-family: var(--body); font-size: 1rem; color: var(--text); font-style: italic; }
+  .callout code { font-family: var(--mono); font-size: 0.85em; color: var(--gold); }
+
+  .scoretable { width: 100%; border-collapse: collapse; margin: 1.5rem 0; font-size: 0.85rem; }
+  .scoretable th, .scoretable td { text-align: left; padding: 0.7rem 1rem; border-bottom: 1px solid var(--border); }
+  .scoretable th { font-family: var(--mono); font-size: 0.62rem; color: var(--muted); letter-spacing: 0.12em; text-transform: uppercase; }
+  .scoretable td { color: var(--muted); font-family: var(--mono); font-size: 0.78rem; }
+  .scoretable td.good { color: var(--accent); }
+  .scoretable td.bad { color: var(--accent3); }
+
+  .nav-foot { border-top: 1px solid var(--border); display: grid; grid-template-columns: 1fr 1fr; }
+  .nav-foot a { padding: 2rem 3rem; font-family: var(--mono); font-size: 0.78rem; color: var(--muted); text-decoration: none; letter-spacing: 0.05em; transition: color 0.2s, background 0.2s; }
+  .nav-foot a:hover { color: var(--accent); background: var(--bg2); }
+  .nav-foot a.next { text-align: right; border-left: 1px solid var(--border); }
+
+  footer { border-top: 1px solid var(--border); padding: 2.5rem 3rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; }
+  .footer-logo { font-family: var(--mono); font-size: 0.85rem; color: var(--accent); }
+  .footer-note { font-family: var(--mono); font-size: 0.65rem; color: var(--muted); letter-spacing: 0.1em; }
+
+  @media (max-width: 900px) {
+    nav { padding: 1rem 1.5rem; }
+    .article-hero { padding: 8rem 1.5rem 3rem; }
+    .article-body { padding: 3rem 1.5rem; }
+    .stack-list li { grid-template-columns: 1fr; gap: 0.3rem; }
+    .nav-foot { grid-template-columns: 1fr; }
+    .nav-foot a.next { text-align: left; border-left: none; border-top: 1px solid var(--border); }
+    footer { padding: 2rem 1.5rem; }
+  }
+  @media (max-width: 600px) { .nav-links { display: none; } }
+</style>
+</head>
+<body>
+
+<nav>
+  <a href="index.html" class="nav-logo">cyber<span>-wyse</span></a>
+  <ul class="nav-links">
+    <li><a href="index.html">Home</a></li>
+    <li><a href="about.html">About</a></li>
+    <li><a href="work.html" class="active">Work</a></li>
+    <li><a href="tools.html">Tools</a></li>
+    <li><a href="credentials.html">Credentials</a></li>
+  </ul>
+</nav>
+
+<section class="article-hero">
+  <div class="article-hero-bg"></div>
+  <div class="article-hero-inner">
+    <a href="work.html" class="back-link">&#8592; Back to work</a>
+    <p class="article-label">// 11 / Hardening the Stack &nbsp;&middot;&nbsp; 02 Jun 2026</p>
+    <h1 class="article-title">Hardening the<br><em>Local AI Stack</em></h1>
+    <p class="article-sub">The local AI workstation runs Ollama, Open WebUI and SearXNG in Docker on Ubuntu. Convenient &#8212; and, left at its defaults, wide open. This is the blue-team pass: a TLS reverse proxy with real security headers, CrowdSec watching the logs, every container dropped to non-root with capabilities stripped, images scanned for CVEs, and a firewall that stops the AI containers reaching anything they shouldn't.</p>
+
+    <div class="meta-bar">
+      <div class="meta-cell"><div class="meta-label">Discipline</div><div class="meta-value">Defensive / blue team</div></div>
+      <div class="meta-cell"><div class="meta-label">Platform</div><div class="meta-value">Ubuntu 24.04 &middot; Docker</div></div>
+      <div class="meta-cell"><div class="meta-label">Proxy</div><div class="meta-value">Caddy &middot; TLS + headers</div></div>
+      <div class="meta-cell"><div class="meta-label">Detection</div><div class="meta-value">CrowdSec</div></div>
+      <div class="meta-cell"><div class="meta-label">Scanning</div><div class="meta-value">Trivy</div></div>
+      <div class="meta-cell"><div class="meta-label">Builds on</div><div class="meta-value"><a href="work-localai-stack.html">Local AI Stack</a></div></div>
+    </div>
+  </div>
+</section>
+
+<article class="article-body">
+
+  <div class="section">
+    <p class="section-label">// the problem</p>
+    <h2>Convenient defaults are open doors</h2>
+    <p>Every guide in this series so far optimised for getting something working. <code>docker run</code>, expose a port, move on. That is exactly the right instinct when you're learning &#8212; and exactly the wrong state to leave a machine in once it does real work.</p>
+    <p>The stack as built has four soft spots. Open WebUI and SearXNG listen on plain HTTP, so anything on the network can read the traffic. The containers run as <strong>root</strong> by default, so a single container escape is a root shell on the host. Nothing watches the logs, so a brute-force attempt against the WebUI login looks identical to normal use. And the AI containers can reach the entire LAN and the open internet, so a compromised image can quietly exfiltrate whatever it indexed.</p>
+    <p>None of this requires a rewrite. It's five focused changes, each one a self-contained step, each one leaving the stack measurably harder to attack than the step before.</p>
+
+    <div class="pipeline">
+<span class="c-w">BEFORE</span>  <span class="c-d">&#8594;</span>  open ports, root containers, no TLS, no monitoring, flat network
+                              <span class="c-d">&#8595;</span>
+   <span class="c-d">&#9484;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9488;</span>
+   <span class="c-d">&#9474;</span>  <span class="c-t">01</span>  <span class="c-w">Caddy reverse proxy</span>     <span class="c-d">&#8594;</span>  <span class="c-g">TLS + security headers</span>   <span class="c-d">&#9474;</span>
+   <span class="c-d">&#9474;</span>  <span class="c-t">02</span>  <span class="c-w">CrowdSec</span>                <span class="c-d">&#8594;</span>  <span class="c-g">log-driven IP bans</span>       <span class="c-d">&#9474;</span>
+   <span class="c-d">&#9474;</span>  <span class="c-t">03</span>  <span class="c-w">container hardening</span>     <span class="c-d">&#8594;</span>  <span class="c-g">non-root, caps dropped</span>   <span class="c-d">&#9474;</span>
+   <span class="c-d">&#9474;</span>  <span class="c-t">04</span>  <span class="c-w">Trivy image scans</span>       <span class="c-d">&#8594;</span>  <span class="c-g">known CVEs surfaced</span>      <span class="c-d">&#9474;</span>
+   <span class="c-d">&#9474;</span>  <span class="c-t">05</span>  <span class="c-w">nftables + Docker nets</span>  <span class="c-d">&#8594;</span>  <span class="c-g">egress + LAN locked down</span> <span class="c-d">&#9474;</span>
+   <span class="c-d">&#9492;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9496;</span>
+                              <span class="c-d">&#8595;</span>
+<span class="c-w">AFTER</span>   <span class="c-d">&#8594;</span>  one TLS endpoint, least-privilege containers, monitored, segmented
+    </div>
+  </div>
+
+  <div class="section">
+    <p class="section-label">// step 01 &#8212; reverse proxy</p>
+    <h2>One front door, with TLS and headers</h2>
+    <p>Right now each service has its own exposed port. The fix is to stop exposing them directly and put a single reverse proxy in front. <strong>Caddy</strong> is the easy choice here: it does automatic HTTPS, the config is three lines per service, and security headers are trivial to set. Internally the WebUI and SearXNG ports stay on the Docker network and are no longer published to the host at all.</p>
+
+    <div class="step">
+      <div class="step-num">01 / a &#8212; caddyfile</div>
+      <div class="code-block">
+        <div class="code-head">~/ai-stack/Caddyfile</div>
+<pre><span class="c-c"># local TLS via an internal CA — trust it once with `caddy trust`</span>
+ai.local {
+    tls internal
+
+    <span class="c-c"># security headers applied to every response</span>
+    header {
+        Strict-Transport-Security "max-age=31536000; includeSubDomains"
+        X-Content-Type-Options    "nosniff"
+        X-Frame-Options           "DENY"
+        Referrer-Policy           "no-referrer"
+        Content-Security-Policy   "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'"
+        -Server
+    }
+
+    <span class="c-c"># rate-limit the login surface (needs the rate_limit plugin)</span>
+    @login path /api/v1/auths/signin
+    rate_limit @login {
+        zone login { key {remote_host} events 5 window 1m }
+    }
+
+    reverse_proxy open-webui:8080
+}
+
+search.ai.local {
+    tls internal
+    reverse_proxy searxng:8080
+}</pre>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-num">01 / b &#8212; compose</div>
+      <p>Add Caddy to the compose file as the only service that publishes ports. Note what's <em>missing</em> from the WebUI and SearXNG definitions now: no <code>ports:</code> block. They're reachable only over the internal Docker network, through Caddy.</p>
+      <div class="code-block">
+        <div class="code-head">~/ai-stack/docker-compose.yml</div>
+<pre>caddy:
+  image: caddy:2-alpine
+  container_name: caddy
+  restart: unless-stopped
+  ports:
+    - <span class="c-g">"443:443"</span>
+    - <span class="c-g">"80:80"</span>
+  volumes:
+    - ./Caddyfile:/etc/caddy/Caddyfile:ro
+    - caddy_data:/data
+    - caddy_config:/config
+  networks: [frontend, backend]
+
+open-webui:
+  <span class="c-c"># ... existing config, but DELETE the `ports:` block ...</span>
+  networks: [backend]
+
+searxng:
+  <span class="c-c"># ... existing config, DELETE `ports:` here too ...</span>
+  networks: [backend]</pre>
+      </div>
+    </div>
+
+    <div class="callout">
+      <div class="callout-label">// why this is the first move</div>
+      <p>Collapsing every service down to one TLS endpoint shrinks the attack surface before anything else is done. There is now exactly one process listening to the outside world, it speaks HTTPS, it advertises nothing about itself, and it's the natural place to bolt on rate limiting and, next, intrusion detection.</p>
+    </div>
+  </div>
+
+  <div class="section">
+    <p class="section-label">// step 02 &#8212; detection</p>
+    <h2>CrowdSec &#8212; logs that fight back</h2>
+    <p>A reverse proxy logs every request, which means it also logs every probe: the credential-stuffing run against the login, the scanner walking common paths, the bot hammering the search endpoint. <strong>CrowdSec</strong> reads those logs, matches them against community-maintained scenarios, and bans the offending IPs at the firewall &#8212; think <code>fail2ban</code>, but with shared threat intelligence so you benefit from attacks seen on other machines.</p>
+
+    <div class="step">
+      <div class="step-num">02 / a &#8212; deploy</div>
+      <div class="code-block">
+        <div class="code-head">~/ai-stack/docker-compose.yml</div>
+<pre>crowdsec:
+  image: crowdsecurity/crowdsec:latest
+  container_name: crowdsec
+  restart: unless-stopped
+  environment:
+    COLLECTIONS: <span class="c-g">"crowdsecurity/caddy crowdsecurity/http-cve"</span>
+  volumes:
+    - ./caddy/logs:/var/log/caddy:ro
+    - crowdsec_db:/var/lib/crowdsec/data
+    - crowdsec_config:/etc/crowdsec
+  networks: [backend]</pre>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-num">02 / b &#8212; verify it's parsing</div>
+      <div class="code-block">
+        <div class="code-head">bash</div>
+<pre>$ docker exec crowdsec cscli metrics
+$ docker exec crowdsec cscli decisions list   <span class="c-c"># active bans</span>
+$ docker exec crowdsec cscli alerts list       <span class="c-c"># what's been seen</span></pre>
+      </div>
+      <p>The Caddy bouncer then enforces those decisions: a banned IP gets a <code>403</code> before the request ever reaches the WebUI. The first time you see a real scanner picked up and dropped, the value lands immediately.</p>
+    </div>
+
+    <div class="callout warn">
+      <div class="callout-label">// reality check</div>
+      <p>On a home network behind NAT this matters most if you ever port-forward the stack or reach it over a VPN/Tailscale tunnel. If it never leaves the LAN, CrowdSec is more of a learning exercise than a necessity &#8212; worth doing precisely because the day you do expose it, the muscle memory is already there.</p>
+    </div>
+  </div>
+
+  <div class="section">
+    <p class="section-label">// step 03 &#8212; container hardening</p>
+    <h2>Least privilege, by default</h2>
+    <p>This is the highest-leverage step and the one most guides skip. By default a Docker container runs as root, keeps a fat set of Linux capabilities, and has a writable root filesystem. A container escape under those conditions is a root compromise of the host. Closing that gap is just a few lines per service.</p>
+
+    <ul class="stack-list">
+      <li>
+        <span class="stack-name">user: non-root</span>
+        <span class="stack-desc">Run the process as an unprivileged UID. An escape lands you as a nobody user, not root.</span>
+      </li>
+      <li>
+        <span class="stack-name">cap_drop: ALL</span>
+        <span class="stack-desc">Strip every Linux capability, then add back only what the service genuinely needs &#8212; usually nothing.</span>
+      </li>
+      <li>
+        <span class="stack-name">read_only: true</span>
+        <span class="stack-desc">Mount the root filesystem read-only. Give writable <code>tmpfs</code> only where the app actually writes.</span>
+      </li>
+      <li>
+        <span class="stack-name">no-new-privileges</span>
+        <span class="stack-desc">Block any <code>setuid</code> binary from escalating privilege inside the container.</span>
+      </li>
+      <li>
+        <span class="stack-name">seccomp + pids-limit</span>
+        <span class="stack-desc">Keep Docker's default seccomp profile on, and cap process count to blunt fork-bomb style abuse.</span>
+      </li>
+    </ul>
+
+    <div class="step">
+      <div class="step-num">03 / applied to a service</div>
+      <div class="code-block">
+        <div class="code-head">~/ai-stack/docker-compose.yml</div>
+<pre>searxng:
+  image: searxng/searxng:latest
+  container_name: searxng
+  restart: unless-stopped
+  user: <span class="c-g">"977:977"</span>
+  read_only: true
+  security_opt:
+    - no-new-privileges:true
+    - seccomp=default
+  cap_drop: [ALL]
+  cap_add: [CHOWN, SETGID, SETUID]   <span class="c-c"># searxng's documented minimum</span>
+  pids_limit: 256
+  tmpfs:
+    - /tmp
+  volumes:
+    - ./searxng:/etc/searxng:ro
+  networks: [backend]</pre>
+      </div>
+      <p>Apply the same treatment to Open WebUI and the indexer. Ollama is the one to test carefully &#8212; GPU passthrough needs specific device access, so harden it last and confirm <code>nvidia-smi</code> still works inside the container after each change.</p>
+    </div>
+
+    <div class="callout">
+      <div class="callout-label">// the test that proves it worked</div>
+      <p>Exec into a hardened container and try to write outside the allowed paths: <code>docker exec searxng touch /etc/test</code> should fail with a read-only error, and <code>docker exec searxng id</code> should report a non-zero UID. If both behave, the container is no longer a soft path to root.</p>
+    </div>
+  </div>
+
+  <div class="section">
+    <p class="section-label">// step 04 &#8212; image scanning</p>
+    <h2>Know what's in your images</h2>
+    <p>Every image you pull is a stack of someone else's software, and some of it has known vulnerabilities. <strong>Trivy</strong> scans an image against CVE databases and tells you exactly what's inside &#8212; OS packages, language libraries, the lot &#8212; ranked by severity. Run it before you trust an image, and again on a schedule, because new CVEs are disclosed against images you pulled months ago.</p>
+
+    <div class="step">
+      <div class="step-num">04 / a &#8212; scan an image</div>
+      <div class="code-block">
+        <div class="code-head">bash</div>
+<pre>$ docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+    aquasec/trivy:latest image \
+    --severity HIGH,CRITICAL \
+    open-webui/open-webui:latest</pre>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-num">04 / b &#8212; what good looks like</div>
+      <p>The win isn't zero findings &#8212; it's <em>fewer, and known</em>. Pinning to a slim or distroless base image and rebuilding regularly is what moves the numbers. A representative before/after on the indexer image:</p>
+      <table class="scoretable">
+        <thead>
+          <tr><th>Image</th><th>Critical</th><th>High</th><th>Base</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>indexer (python:3.12)</td><td class="bad">3</td><td class="bad">29</td><td>full Debian</td></tr>
+          <tr><td>indexer (python:3.12-slim)</td><td class="good">0</td><td>6</td><td>slim</td></tr>
+        </tbody>
+      </table>
+      <p>Those are illustrative numbers &#8212; the point is the shape of the result. Swapping one base image line removed every critical finding and cut highs by roughly 80%, screenshot-ready for a write-up.</p>
+    </div>
+
+    <div class="callout">
+      <div class="callout-label">// make it routine</div>
+      <p>Wire a Trivy scan into a weekly <code>cron</code> or systemd timer that writes a dated report into the same documents folder the RAG indexer already watches. The security posture of the stack then becomes searchable by the stack itself &#8212; a neat closing of the loop with the existing Watchdog pipeline.</p>
+    </div>
+  </div>
+
+  <div class="section">
+    <p class="section-label">// step 05 &#8212; segmentation</p>
+    <h2>Stop the containers reaching what they shouldn't</h2>
+    <p>By default Docker containers can talk to each other freely and reach the open internet and the rest of your LAN. For an AI stack that ingests documents, that egress path is the real risk: a compromised or malicious image can quietly ship whatever it indexed somewhere else. Two layers fix it &#8212; split Docker networks so services only reach their legitimate neighbours, and a host firewall that controls what leaves the box.</p>
+
+    <div class="step">
+      <div class="step-num">05 / a &#8212; split the networks</div>
+      <div class="code-block">
+        <div class="code-head">~/ai-stack/docker-compose.yml</div>
+<pre>networks:
+  frontend:            <span class="c-c"># only Caddy sits here, faces the host</span>
+    driver: bridge
+  backend:             <span class="c-c"># app services talk to each other here only</span>
+    driver: bridge
+    internal: <span class="c-g">true</span>   <span class="c-c"># no route to the outside world</span></pre>
+      </div>
+      <p>Marking the backend network <code>internal: true</code> means SearXNG and the indexer physically cannot reach the internet except through services you explicitly bridge. SearXNG, which legitimately needs outbound web access, gets its own controlled path; the document indexer, which never should, gets none.</p>
+    </div>
+
+    <div class="step">
+      <div class="step-num">05 / b &#8212; host firewall</div>
+      <div class="code-block">
+        <div class="code-head">bash &#8212; ufw</div>
+<pre>$ sudo ufw default deny incoming
+$ sudo ufw default allow outgoing
+$ sudo ufw allow 443/tcp          <span class="c-c"># the Caddy front door, nothing else</span>
+$ sudo ufw allow from 192.168.1.0/24 to any port 22  <span class="c-c"># SSH, LAN only</span>
+$ sudo ufw enable
+$ sudo ufw status verbose</pre>
+      </div>
+      <p>For finer control over Docker's own egress &#8212; Docker writes its own <code>iptables</code> rules and can bypass <code>ufw</code> &#8212; an <code>nftables</code> ruleset on the <code>DOCKER-USER</code> chain lets you allow the host LAN for management while denying the containers a route to it. That's the rule that turns "the AI box can see every device in the house" into "the AI box can see exactly the internet endpoints it needs and nothing on the LAN."</p>
+    </div>
+  </div>
+
+  <div class="section">
+    <p class="section-label">// what this demonstrates</p>
+    <h2>The same machine, now defensible</h2>
+    <p>None of this changed what the stack <em>does</em>. It still runs local models, still searches the web and your own documents, still costs nothing per query. What changed is the blast radius. Traffic is encrypted. The login is rate-limited and watched. A container escape lands an attacker as a powerless user in a read-only box with no path to the LAN. The images are inventoried against known CVEs on a schedule. And the one service that ingests untrusted documents has no way to phone home.</p>
+    <p>That last point is the bridge to the next piece. Hardening the infrastructure closes the obvious doors &#8212; but an AI stack has a stranger attack surface than a normal web app, because the documents it reads can carry instructions. <a href="work-redteam-rag.html">Part 2 red-teams the RAG pipeline itself</a>: what happens when the threat isn't a port or a CVE, but a sentence buried in a file the indexer just swallowed.</p>
+  </div>
+
+</article>
+
+<div class="nav-foot">
+  <a href="work-localai-stack.html" class="prev">&#8592; Builds on: Local AI Stack</a>
+  <a href="work-redteam-rag.html" class="next">Part 2: Red-Teaming the RAG Pipeline &#8594;</a>
+</div>
+
+<footer>
+  <span class="footer-logo">cyber-wyse</span>
+  <span class="footer-note">// building in the open &#8212; AI-assisted, human-driven</span>
+</footer>
+
+</body>
+</html>

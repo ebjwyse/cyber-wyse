@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agent Bill — What Did That Run Cost, and Which Steps Were Worth It? — cyber-wyse</title>
+<meta name="description" content="An agent's bill is a dozen model turns, each re-reading everything before it. Agent Bill prices a trace turn by turn, marks retries and dead ends, shows how the context grew, and re-prices the run on every other model. No key, nothing leaves the browser.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Syne:wght@400;700;800&family=DM+Sans:wght@300;400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0c; --bg2: #101014; --bg3: #16161c;
+    --border: #2a2a38; --accent: #00e5b4; --accent2: #7b61ff; --accent3: #ff4d6d; --gold: #d4af37;
+    --text: #e8e8f0; --muted: #7070a0;
+    --mono: 'Share Tech Mono', monospace;
+    --display: 'Syne', sans-serif;
+    --body: 'DM Sans', sans-serif;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body { background: var(--bg); color: var(--text); font-family: var(--body); font-weight: 300; line-height: 1.7; overflow-x: hidden; }
+  body::before { content: ''; position: fixed; inset: 0; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E"); pointer-events: none; z-index: 9999; opacity: 0.4; }
+
+  nav { position: fixed; top: 0; left: 0; right: 0; z-index: 100; display: flex; align-items: center; justify-content: space-between; padding: 1.25rem 3rem; background: rgba(10,10,12,0.85); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); }
+  .nav-logo { font-family: var(--mono); font-size: 1.05rem; color: var(--accent); text-decoration: none; letter-spacing: 0.05em; }
+  .nav-logo span { color: var(--muted); }
+  .nav-links { display: flex; gap: 2.5rem; list-style: none; }
+  .nav-links a { font-family: var(--mono); font-size: 0.78rem; color: var(--muted); text-decoration: none; letter-spacing: 0.12em; text-transform: uppercase; transition: color 0.2s; }
+  .nav-links a:hover, .nav-links a.active { color: var(--accent); }
+
+  .page-hero { padding: 10rem 3rem 5rem; border-bottom: 1px solid var(--border); position: relative; }
+  .page-hero-bg { position: absolute; inset: 0; pointer-events: none; background-image: linear-gradient(rgba(0,229,180,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(0,229,180,0.03) 1px, transparent 1px); background-size: 60px 60px; mask-image: radial-gradient(ellipse 80% 100% at 20% 50%, black, transparent); }
+  .back-link { font-family: var(--mono); font-size: 0.7rem; color: var(--muted); text-decoration: none; letter-spacing: 0.12em; text-transform: uppercase; display: inline-flex; align-items: center; gap: 0.5rem; margin-bottom: 2rem; transition: color 0.2s; }
+  .back-link:hover { color: var(--accent); }
+  .page-label { font-family: var(--mono); font-size: 0.7rem; color: var(--accent); letter-spacing: 0.25em; text-transform: uppercase; margin-bottom: 1rem; }
+  .page-title { font-family: var(--display); font-size: clamp(2.5rem, 6vw, 5rem); font-weight: 800; letter-spacing: -0.02em; line-height: 1.0; }
+  .page-meta { display: flex; gap: 2rem; margin-top: 2rem; flex-wrap: wrap; }
+  .meta-item { font-family: var(--mono); font-size: 0.7rem; }
+  .meta-label { color: var(--muted); display: block; letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.25rem; }
+  .meta-value { color: var(--accent); }
+
+  .article { max-width: 800px; margin: 0 auto; padding: 5rem 3rem; }
+  .article + .article { border-top: 1px solid var(--border); }
+
+  h2 { font-family: var(--display); font-size: 1.7rem; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 1.25rem; }
+  h3 { font-family: var(--display); font-size: 1.15rem; font-weight: 700; margin-bottom: 0.75rem; margin-top: 2rem; }
+  p { color: var(--muted); margin-bottom: 1.25rem; font-size: 1rem; }
+  p strong { color: var(--text); font-weight: 400; }
+  a.inline { color: var(--accent); text-decoration: none; border-bottom: 1px solid rgba(0,229,180,0.3); }
+  a.inline:hover { border-bottom-color: var(--accent); }
+  .section-label { font-family: var(--mono); font-size: 0.7rem; color: var(--accent); letter-spacing: 0.2em; text-transform: uppercase; margin-bottom: 0.75rem; }
+  .ic { font-family: var(--mono); font-size: 0.8rem; color: var(--accent); }
+
+  .step { display: grid; grid-template-columns: auto 1fr; gap: 2rem; margin-bottom: 3rem; }
+  .step-num { font-family: var(--mono); font-size: 0.7rem; color: var(--accent); padding-top: 0.3rem; letter-spacing: 0.1em; white-space: nowrap; }
+  .step-body h3 { margin-top: 0; }
+  .step-body p { margin-bottom: 1rem; }
+
+  .code-block { background: #0d0d0d; border: 1px solid #222; border-radius: 4px; overflow: hidden; margin: 1.25rem 0; }
+  .code-block-header { background: #1a1a1a; padding: 0.5rem 1rem; font-family: var(--mono); font-size: 0.6rem; color: #555; border-bottom: 1px solid #222; display: flex; justify-content: space-between; align-items: center; }
+  .code-block-header .lang { color: var(--accent); }
+  pre { padding: 1.25rem; overflow-x: auto; }
+  code { font-family: var(--mono); font-size: 0.78rem; line-height: 2; color: #ccc; display: block; }
+  .c-g { color: #28c840; } .c-y { color: #febc2e; } .c-t { color: var(--accent); }
+  .c-b { color: #5b9cf6; } .c-m { color: var(--muted); } .c-r { color: var(--accent3); } .c-gold { color: var(--gold); }
+
+  .note-box { background: var(--bg2); border-left: 3px solid var(--accent); padding: 1.25rem 1.5rem; margin: 1.5rem 0; }
+  .note-box .note-label { font-family: var(--mono); font-size: 0.65rem; color: var(--accent); letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.5rem; }
+  .note-box p { margin: 0; font-size: 0.9rem; }
+  .warn-box { background: var(--bg2); border-left: 3px solid #febc2e; padding: 1.25rem 1.5rem; margin: 1.5rem 0; }
+  .warn-box .note-label { font-family: var(--mono); font-size: 0.65rem; color: #febc2e; letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.5rem; }
+  .warn-box p { margin: 0; font-size: 0.9rem; }
+
+  /* diff demo */
+  .diff-demo { background: #0d0d0d; border: 1px solid #222; border-radius: 4px; padding: 1.25rem 1.5rem; font-family: var(--mono); font-size: 0.8rem; line-height: 1.9; white-space: pre-wrap; color: #ccc; margin: 1.25rem 0; }
+  .diff-demo ins { background: rgba(0,229,180,0.14); color: var(--accent); text-decoration: none; border-bottom: 1px solid var(--accent); }
+  .diff-demo del { background: rgba(255,77,109,0.14); color: var(--accent3); }
+
+  /* try it */
+  .try-box { background: var(--bg2); border: 1px solid var(--accent); padding: 2rem; margin: 2rem 0; display: grid; grid-template-columns: 1fr auto; gap: 2rem; align-items: center; }
+  .try-box p { margin: 0; }
+  .try-box .big { font-family: var(--display); font-size: 1.3rem; font-weight: 800; color: var(--text); margin-bottom: 0.4rem; }
+  .btn { font-family: var(--mono); font-size: 0.78rem; letter-spacing: 0.12em; text-transform: uppercase; padding: 0.85rem 2rem; text-decoration: none; border: 1px solid; transition: all 0.2s; white-space: nowrap; display: inline-block; }
+  .btn-primary { background: var(--accent); color: #000; border-color: var(--accent); }
+  .btn-primary:hover { background: transparent; color: var(--accent); }
+  .btn-ghost { background: transparent; border-color: var(--border); color: var(--muted); }
+  .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+
+  .feature-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1px; background: var(--border); border: 1px solid var(--border); margin: 1.5rem 0; }
+  .feature { background: var(--bg2); padding: 1.5rem; }
+  .feature-name { font-family: var(--mono); font-size: 0.85rem; color: var(--accent); margin-bottom: 0.5rem; }
+  .feature p { font-size: 0.88rem; margin: 0; }
+
+  .hw-spec { background: var(--bg2); border: 1px solid var(--border); padding: 1.5rem; margin: 1.5rem 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; }
+  .hw-item .hw-label { font-family: var(--mono); font-size: 0.65rem; color: var(--muted); letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.25rem; }
+  .hw-item .hw-value { font-family: var(--mono); font-size: 0.85rem; color: var(--text); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin: 1rem 0 1.5rem; }
+  th, td { text-align: left; padding: 0.6rem 0.5rem; border-top: 1px solid var(--border); vertical-align: top; color: var(--muted); }
+  th { font-family: var(--mono); font-size: 0.62rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--muted); }
+  td.n { font-family: var(--mono); color: var(--accent); white-space: nowrap; } td.b { font-family: var(--mono); color: var(--accent3); white-space: nowrap; } td.a { font-family: var(--mono); color: #febc2e; white-space: nowrap; }
+  .nav-between { display: flex; justify-content: space-between; padding: 3rem; border-top: 1px solid var(--border); gap: 1rem; flex-wrap: wrap; }
+  footer { border-top: 1px solid var(--border); padding: 2.5rem 3rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; }
+  .footer-logo { font-family: var(--mono); font-size: 0.85rem; color: var(--accent); }
+  .footer-note { font-family: var(--mono); font-size: 0.65rem; color: var(--muted); letter-spacing: 0.1em; }
+
+  @media (max-width: 900px) {
+    nav { padding: 1rem 1.5rem; }
+    .page-hero { padding: 8rem 1.5rem 3rem; }
+    .article { padding: 3rem 1.5rem; }
+    .hw-spec, .feature-grid { grid-template-columns: 1fr; }
+    .try-box { grid-template-columns: 1fr; }
+    footer { padding: 2rem 1.5rem; }
+  }
+  @media (max-width: 600px) { .nav-links { display: none; } .step { grid-template-columns: 1fr; gap: 0.75rem; } }
+</style>
+</head>
+<body>
+<nav>
+  <a href="index.html" class="nav-logo">cyber<span>-</span>wyse</a>
+  <ul class="nav-links">
+    <li><a href="index.html">Home</a></li>
+    <li><a href="about.html">About</a></li>
+    <li><a href="work.html" class="active">Work</a></li>
+    <li><a href="tools.html">Tools</a></li>
+    <li><a href="credentials.html">Credentials</a></li>
+  </ul>
+</nav>
+
+<div class="page-hero">
+  <div class="page-hero-bg"></div>
+  <a href="work.html" class="back-link">← Back to Work</a>
+  <p class="page-label">// 31 / AI AGENTS &nbsp;·&nbsp; 07 Dec 2026</p>
+  <h1 class="page-title">Agent Bill —<br>What Did That Run Cost, and Which Steps Were Worth It?</h1>
+  <div class="page-meta">
+    <div class="meta-item"><span class="meta-label">Type</span><span class="meta-value">Browser tool · no model calls</span></div>
+    <div class="meta-item"><span class="meta-label">Reads</span><span class="meta-value">Plain events · OpenAI · Anthropic traces</span></div>
+    <div class="meta-item"><span class="meta-label">Stack</span><span class="meta-value">Single HTML file</span></div>
+    <div class="meta-item"><span class="meta-label">Cost</span><span class="meta-value">none</span></div>
+  </div>
+</div>
+<div class="article">
+  <p class="section-label">// the idea</p>
+  <h2>The bill is a shape, not a number.</h2>
+  <p>Ask what an agent run cost and you get a total. The total hides the two things that matter: that every model turn is billed on <em>everything in the context so far</em>, so the twelfth turn costs several times the first; and that some of those turns were retries of a call that had already failed, paid for in full and producing nothing. <strong>Agent Bill draws the bill as bars, one per turn, coloured by whether the turn earned its keep.</strong></p>
+  <p>It reads the same traces as <a href="work-agentreplay.html" class="inline">Agent Replay</a> — plain events, OpenAI messages, Anthropic messages — and <a href="work-agentlive.html" class="inline">Agent Replay Live</a> can send a run straight to it. <a href="work-tokenwindow.html" class="inline">Token Window</a> priced one call; this prices the whole conversation an agent has with itself.</p>
+
+  <h3>What it shows</h3>
+  <div class="feature-grid">
+    <div class="feature"><div class="feature-name">Turn by turn</div><p>Each model turn with its tokens in and out, its cost, and what it produced: a tool call, a reply. Retries are amber, dead ends red, the final answer blue.</p></div>
+    <div class="feature"><div class="feature-name">Wasted share</div><p>Retries plus dead ends as a percentage of the bill. The sample that goes round in circles wastes a third of its spend on five retries of the same lookup.</p></div>
+    <div class="feature"><div class="feature-name">Context growth</div><p>First-turn input tokens against last. 5.9× in the bad sample: history is the bill, and summarising old tool results is the fix.</p></div>
+    <div class="feature"><div class="feature-name">What-if, on nine models</div><p>The same tokens priced on every model in an editable price list, this run and per thousand runs. The upper bound of the saving before you try a cheaper model.</p></div>
+  </div>
+
+  <div class="try-box">
+    <div>
+      <p class="big">Try it — price the two samples, then your own trace</p>
+      <p>The <span class="ic">goes round in circles</span> example lands at 33% wasted. Edit the price list, paste a trace from your own agent, or run a ticket in Agent Replay Live and send the log across.</p>
+    </div>
+    <a href="agentbill.html" class="btn btn-primary">Open Agent Bill →</a>
+  </div>
+</div>
+
+<div class="article">
+  <p class="section-label">// how it was built</p>
+  <h2>Build notes</h2>
+
+  <h3>A turn is judged by what it produced</h3>
+  <p>For each <span class="ic">llm</span> event the page looks ahead to the next tool call or reply. If that call repeats one that had just failed, the turn is a retry; if the call itself failed or was refused by policy, the turn is a dead end; if it produced the reply to the user, it is the final answer. No model is asked to grade anything — the classification is a few lines of plain logic over the trace, so it is the same every time and the reasons print.</p>
+  <div class="code-block">
+    <div class="code-block-header"><span>agentbill.html</span><span class="lang">javascript</span></div>
+    <pre><code><span class="c-m">// a retry is the same call, straight after the same call failed</span>
+<span class="c-b">if</span> (lastFailedSig &amp;&amp; s === lastFailedSig) kind = <span class="c-y">'retry'</span>;
+<span class="c-b">else if</span> (failed) kind = <span class="c-y">'waste'</span>;
+<span class="c-m">// and every turn is billed on everything before it</span>
+cost = tin / 1e6 * priceIn + tout / 1e6 * priceOut;</code></pre>
+  </div>
+
+  <h3>Prices are data, not code</h3>
+  <p>The price list is a JSON textarea: model-name prefix, dollars per million in, dollars per million out. Matching is by substring on the model name in the trace, so <span class="ic">claude-sonnet-4-5</span> finds <span class="ic">claude-sonnet</span>. The free router sits in the list at zero so the what-if always has a floor.</p>
+
+  <h3>The chart is divs</h3>
+  <p>One flex child per turn, height proportional to cost, class for colour, tooltip in a data attribute. No chart library; the whole page is one file and loads in a blink.</p>
+
+  <div class="hw-spec">
+    <div class="hw-item"><div class="hw-label">Lines</div><div class="hw-value">~200 incl. CSS</div></div>
+    <div class="hw-item"><div class="hw-label">Trace shapes</div><div class="hw-value">3 (shared normaliser)</div></div>
+    <div class="hw-item"><div class="hw-label">Model calls</div><div class="hw-value">None</div></div>
+    <div class="hw-item"><div class="hw-label">Price list</div><div class="hw-value">9 models · editable</div></div>
+  </div>
+</div>
+
+<div class="article">
+  <p class="section-label">// what this demonstrates</p>
+  <h2>Cost governance a producer can actually use</h2>
+  <p>The question every team gets asked about agents in 2026 is "what does it cost at volume" — and the honest answer depends on retries and context growth far more than on the model's list price. A tool that shows the shape of the bill turns that from an argument into a chart.</p>
+  <div class="warn-box"><div class="note-label">Honest limits</div><p>Token counts come from the trace; if your SDK doesn't log usage per turn, there is nothing to price. The what-if assumes the same tokens on every model, which is roughly true for input and only roughly true for output. Cached-prompt discounts and batch pricing are not modelled.</p></div>
+  <div class="note-box"><div class="note-label">Source</div><p>The tool is the source — view the page and it's all there, MIT. <a href="agentbill.html" class="inline">agentbill.html</a>.</p></div>
+</div>
+
+<div class="nav-between">
+  <a href="work-handoff.html" class="btn btn-ghost">← Newer: Handoff</a>
+  <a href="work-toolguard.html" class="btn btn-ghost">Older: Tool Guard →</a>
+</div>
+
+<footer>
+  <div class="footer-logo">cyber-wyse.com</div>
+  <div class="footer-note">// building in the open — AI-assisted, human-driven</div>
+</footer>
+
+</body>
+</html>

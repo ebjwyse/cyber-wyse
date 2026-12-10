@@ -1,0 +1,78 @@
+{
+"title": "eamon@ai-rig: ~",
+"badge": "replayed from the build log",
+"steps": [
+{
+"file": "cyberwyse-chat.html \u00b7 streaming chat",
+"lines": [
+"// Send message + full history, stream the response",
+"const response = await fetch(`http://localhost:11434/api/chat`, {",
+"  method: 'POST',",
+"  body: JSON.stringify({",
+"    model: 'deepseek-coder',",
+"    messages: conversationHistory,",
+"    stream: true",
+"  })",
+"});",
+"",
+"const reader = response.body.getReader();",
+"while (true) {",
+"  const { done, value } = await reader.read();",
+"  if (done) break;",
+"  // Parse each JSON chunk and append to the UI",
+"  const data = JSON.parse(decoder.decode(value));",
+"  fullText += data.message?.content || '';",
+"}"
+],
+"kind": "js",
+"ms": 40
+},
+{
+"cmd": "ip addr show | grep \"inet \" | grep -v 127.0.0.1"
+},
+{
+"out": [
+"inet 192.168.1.45/24 brd 192.168.1.255 scope global"
+],
+"ms": 40,
+"after": 350
+},
+{
+"file": "cyberwyse-chat.html",
+"lines": [
+"// Change this one line:",
+"const OLLAMA_BASE = 'http://192.168.1.45:11434';"
+],
+"kind": "js",
+"ms": 45
+},
+{
+"cmd": "mkdir ~/cyber-wyse-ui"
+},
+{
+"comment": "# Copy cyberwyse-chat.html into that folder, then:"
+},
+{
+"cmd": "cd ~/cyber-wyse-ui && python3 -m http.server 8080"
+},
+{
+"out": [
+"Serving HTTP on 0.0.0.0 port 8080 ..."
+],
+"ms": 40,
+"after": 350
+},
+{
+"cmd": "sudo systemctl enable cyberwyse-ui"
+},
+{
+"cmd": "sudo systemctl start cyberwyse-ui"
+},
+{
+"img": "term/ui-img0.png",
+"cap": "the cyber-wyse chat UI, served from the rig to the LAN",
+"ms": 6000,
+"zoom": 1.1
+}
+]
+}

@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>The Parser That Listens &#8212; An Adaptive Text Adventure &#8212; cyber-wyse</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400&family=Share+Tech+Mono&family=Syne:wght@700;800&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #0a0a0c; --bg2: #101014; --bg3: #16161c;
+    --border: #2a2a38; --accent: #00e5b4; --accent2: #7b61ff; --accent3: #ff4d6d;
+    --gold: #d4af37; --gold-bright: #f4c950;
+    --text: #e8e8f0; --muted: #7070a0;
+    --mono: 'Share Tech Mono', monospace;
+    --display: 'Syne', sans-serif;
+    --body: 'DM Sans', sans-serif;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body { background: var(--bg); color: var(--text); font-family: var(--body); font-weight: 300; line-height: 1.7; overflow-x: hidden; }
+  body::before { content: ''; position: fixed; inset: 0; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E"); pointer-events: none; z-index: 9999; opacity: 0.4; }
+
+  nav { position: fixed; top: 0; left: 0; right: 0; z-index: 100; display: flex; align-items: center; justify-content: space-between; padding: 1.25rem 3rem; background: rgba(10,10,12,0.85); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); }
+  .nav-logo { font-family: var(--mono); font-size: 1.05rem; color: var(--accent); text-decoration: none; letter-spacing: 0.05em; }
+  .nav-logo span { color: var(--muted); }
+  .nav-links { display: flex; gap: 2.5rem; list-style: none; }
+  .nav-links a { font-family: var(--mono); font-size: 0.78rem; color: var(--muted); text-decoration: none; letter-spacing: 0.12em; text-transform: uppercase; transition: color 0.2s; }
+  .nav-links a:hover, .nav-links a.active { color: var(--accent); }
+
+  .article-hero { padding: 10rem 3rem 4rem; border-bottom: 1px solid var(--border); position: relative; }
+  .article-hero-bg { position: absolute; inset: 0; background-image: linear-gradient(rgba(0,229,180,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(0,229,180,0.03) 1px, transparent 1px); background-size: 60px 60px; mask-image: radial-gradient(ellipse 80% 100% at 20% 50%, black, transparent); }
+  .article-hero-inner { max-width: 900px; margin: 0 auto; position: relative; }
+  .back-link { font-family: var(--mono); font-size: 0.7rem; color: var(--muted); letter-spacing: 0.12em; text-transform: uppercase; text-decoration: none; margin-bottom: 2rem; display: inline-block; transition: color 0.2s; }
+  .back-link:hover { color: var(--accent); }
+  .article-label { font-family: var(--mono); font-size: 0.7rem; color: var(--accent); letter-spacing: 0.25em; text-transform: uppercase; margin-bottom: 1rem; }
+  .article-title { font-family: var(--display); font-size: clamp(2.5rem, 6vw, 4.5rem); font-weight: 800; letter-spacing: -0.02em; line-height: 1.0; }
+  .article-title em { color: var(--accent); font-style: normal; }
+  .article-sub { max-width: 640px; color: var(--muted); margin-top: 1.5rem; font-size: 1.05rem; }
+
+  .meta-bar { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 1px; background: var(--border); border: 1px solid var(--border); margin-top: 3rem; }
+  .meta-cell { background: var(--bg2); padding: 1rem 1.25rem; }
+  .meta-label { font-family: var(--mono); font-size: 0.6rem; color: var(--muted); letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.4rem; }
+  .meta-value { font-family: var(--mono); font-size: 0.82rem; color: var(--text); }
+  .meta-value a { color: var(--accent); text-decoration: none; }
+  .meta-value a:hover { color: var(--gold); }
+
+  .article-body { max-width: 800px; margin: 0 auto; padding: 5rem 3rem; }
+  .section { margin-bottom: 4rem; }
+  .section:last-child { margin-bottom: 0; }
+  .section-label { font-family: var(--mono); font-size: 0.7rem; color: var(--accent); letter-spacing: 0.25em; text-transform: uppercase; margin-bottom: 1rem; }
+  .section h2 { font-family: var(--display); font-size: 2rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; margin-bottom: 1.5rem; }
+  .section h3 { font-family: var(--display); font-size: 1.25rem; font-weight: 700; letter-spacing: -0.01em; margin: 2rem 0 1rem; }
+  .section p { color: var(--muted); margin-bottom: 1.2rem; font-size: 1rem; line-height: 1.75; }
+  .section p:last-child { margin-bottom: 0; }
+  .section p strong { color: var(--text); font-weight: 400; }
+  .section a { color: var(--accent); text-decoration: none; }
+  .section a:hover { color: var(--gold); }
+  .section code { font-family: var(--mono); font-size: 0.85em; color: var(--gold); background: var(--bg3); padding: 0.1em 0.35em; border-radius: 2px; }
+
+  .embed-wrap { margin: 1rem auto 0; }
+  .embed-frame { width: 100%; border: 1px solid var(--border); background: #06060a; box-shadow: 0 0 60px rgba(0,229,180,0.07); display: block; }
+  .embed-cap { font-family: var(--mono); font-size: 0.62rem; color: var(--muted); letter-spacing: 0.08em; text-align: center; margin-top: 0.8rem; }
+  .embed-cap a { color: var(--accent); text-decoration: none; }
+
+  .code-block { background: #0d0d0d; border: 1px solid #222; border-left: 3px solid var(--accent); margin: 1.2rem 0 1.8rem; overflow: hidden; }
+  .code-head { font-family: var(--mono); font-size: 0.6rem; color: var(--muted); letter-spacing: 0.12em; text-transform: uppercase; padding: 0.6rem 1.2rem; border-bottom: 1px solid #222; background: #0a0a0a; }
+  .code-block pre { font-family: var(--mono); font-size: 0.76rem; line-height: 1.8; color: #b8b8d0; padding: 1.2rem 1.4rem; white-space: pre-wrap; word-break: break-word; }
+  .code-block pre .c-c { color: #555; }
+  .code-block pre .c-k { color: var(--accent); }
+  .code-block pre .c-g { color: var(--gold); }
+  .code-block pre .c-s { color: #c98a8a; }
+
+  .stack-list { list-style: none; padding: 0; margin: 1.5rem 0; }
+  .stack-list li { padding: 1rem 0; border-bottom: 1px solid var(--border); display: grid; grid-template-columns: 210px 1fr; gap: 1.5rem; align-items: baseline; }
+  .stack-list li:last-child { border-bottom: none; }
+  .stack-name { font-family: var(--mono); font-size: 0.82rem; color: var(--accent); letter-spacing: 0.05em; }
+  .stack-desc { color: var(--muted); font-size: 0.95rem; }
+  .stack-desc code { font-family: var(--mono); font-size: 0.85em; color: var(--gold); }
+
+  .callout { background: var(--bg2); border: 1px solid var(--border); border-left: 3px solid var(--accent); padding: 1.4rem 1.6rem; margin: 1.8rem 0; }
+  .callout-label { font-family: var(--mono); font-size: 0.62rem; color: var(--accent); letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.6rem; }
+  .callout p { color: var(--muted); margin: 0; font-size: 0.95rem; line-height: 1.75; }
+  .callout code { font-family: var(--mono); font-size: 0.85em; color: var(--gold); }
+
+  .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--border); border: 1px solid var(--border); margin: 1.8rem 0; }
+  .compare > div { background: var(--bg2); padding: 1.4rem 1.6rem; }
+  .compare h4 { font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 0.8rem; }
+  .compare .old h4 { color: var(--muted); }
+  .compare .new h4 { color: var(--accent); }
+  .compare p { color: var(--muted); font-size: 0.9rem; margin: 0; }
+
+  .cta-bar { border-top: 1px solid var(--border); padding: 3rem; text-align: center; }
+  .cta-bar p { color: var(--muted); font-size: 0.9rem; margin-bottom: 1.2rem; }
+  .visit-btn { font-family: var(--mono); font-size: 0.78rem; letter-spacing: 0.12em; text-transform: uppercase; padding: 0.9rem 2.2rem; background: var(--accent); color: #000; border: 1px solid var(--accent); text-decoration: none; transition: all 0.2s; display: inline-block; }
+  .visit-btn:hover { background: transparent; color: var(--accent); }
+
+  .nav-foot { border-top: 1px solid var(--border); display: grid; grid-template-columns: 1fr 1fr; }
+  .nav-foot a { padding: 2rem 3rem; font-family: var(--mono); font-size: 0.78rem; color: var(--muted); text-decoration: none; letter-spacing: 0.05em; transition: color 0.2s, background 0.2s; }
+  .nav-foot a:hover { color: var(--accent); background: var(--bg2); }
+  .nav-foot a.next { text-align: right; border-left: 1px solid var(--border); }
+
+  footer { border-top: 1px solid var(--border); padding: 2.5rem 3rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; }
+  .footer-logo { font-family: var(--mono); font-size: 0.85rem; color: var(--accent); }
+  .footer-note { font-family: var(--mono); font-size: 0.65rem; color: var(--muted); letter-spacing: 0.1em; }
+
+  @media (max-width: 900px) {
+    nav { padding: 1rem 1.5rem; }
+    .article-hero { padding: 8rem 1.5rem 3rem; }
+    .article-body { padding: 3rem 1.5rem; }
+    .stack-list li { grid-template-columns: 1fr; gap: 0.3rem; }
+    .compare { grid-template-columns: 1fr; }
+    .nav-foot { grid-template-columns: 1fr; }
+    .nav-foot a.next { text-align: left; border-left: none; border-top: 1px solid var(--border); }
+    footer { padding: 2rem 1.5rem; }
+  }
+  @media (max-width: 600px) { .nav-links { display: none; } }
+</style>
+</head>
+<body>
+
+<nav>
+  <a href="index.html" class="nav-logo">cyber<span>-wyse</span></a>
+  <ul class="nav-links">
+    <li><a href="index.html">Home</a></li>
+    <li><a href="about.html">About</a></li>
+    <li><a href="work.html" class="active">Work</a></li>
+    <li><a href="tools.html">Tools</a></li>
+    <li><a href="credentials.html">Credentials</a></li>
+  </ul>
+</nav>
+
+<section class="article-hero">
+  <div class="article-hero-bg"></div>
+  <div class="article-hero-inner">
+    <a href="work.html" class="back-link">&#8592; Back to work</a>
+    <p class="article-label">// 14 / The Parser That Listens &nbsp;&middot;&nbsp; 15 Jun 2026</p>
+    <h1 class="article-title">The Parser<br>That <em>Listens</em></h1>
+    <p class="article-sub">A 1982 text adventure met your sentence with a two-word lookup table: it heard <code>TALK MAN</code> and threw away the rest. This is a browser detective game that does the opposite &#8212; it parses what you actually meant, the suspects remember how you've treated them, and the prose adapts to what you've noticed. A small case from the world of the Rachel Vane novels, playable below.</p>
+
+    <div class="meta-bar">
+      <div class="meta-cell"><div class="meta-label">Type</div><div class="meta-value">Game + tutorial</div></div>
+      <div class="meta-cell"><div class="meta-label">Tech</div><div class="meta-value">Vanilla JS &middot; no canvas</div></div>
+      <div class="meta-cell"><div class="meta-label">Deps</div><div class="meta-value">None &middot; single file</div></div>
+      <div class="meta-cell"><div class="meta-label">The engine</div><div class="meta-value">Intent &middot; trust &middot; clue graph</div></div>
+      <div class="meta-cell"><div class="meta-label">Play it</div><div class="meta-value"><a href="lighterman.html" target="_blank">full screen &#8599;</a></div></div>
+      <div class="meta-cell"><div class="meta-label">Source</div><div class="meta-value"><a href="lighterman-tide.zip">download .zip</a></div></div>
+    </div>
+  </div>
+</section>
+
+<article class="article-body">
+
+  <div class="section">
+    <p class="section-label">// play first</p>
+    <h2>Solve a death at Wapping</h2>
+    <p>A lighterman &#8212; a Thames barge-hand &#8212; has been pulled from the river and ruled a drowning. You're Rachel Vane, asked quietly to be sure. Talk to people the way you would in life: <code>ask the boy about the night</code>, <code>press Coyle about the alibi</code>, <code>reassure the widow</code>. Watch the right-hand panel: the case file fills as you deduce, and the trust bars move as you treat people well or badly.</p>
+
+    <div class="embed-wrap">
+      <iframe class="embed-frame" id="gameFrame" src="lighterman.html" height="820" loading="lazy" title="The Lighterman's Tide" scrolling="no"></iframe>
+      <script>
+      (function(){
+        var f=document.getElementById('gameFrame');
+        function fit(){ try{ var d=f.contentDocument||f.contentWindow.document;
+          var h=Math.max(d.body.scrollHeight, d.documentElement.scrollHeight);
+          if(h>200) f.style.height=h+'px'; }catch(e){} }
+        f.addEventListener('load', function(){ fit(); setTimeout(fit,400); setTimeout(fit,1200); });
+        window.addEventListener('resize', function(){ setTimeout(fit,200); });
+      })();
+      </script>
+      <p class="embed-cap">Trouble with the embed? <a href="lighterman.html" target="_blank">Open it full screen &#8599;</a> &nbsp;&middot;&nbsp; type <strong>help</strong> in the game for the command set</p>
+    </div>
+
+    <p>Two suspects won't give up what they know until you've earned a little trust &#8212; and pressing them too hard makes them close ranks. There's one true chain of deduction, but several orders to find it in, and the tone you take genuinely changes the path. Reach the end and Rachel names the killer without raising a hand: the case resolves, and no one is harmed in the solving of it.</p>
+  </div>
+
+  <div class="section">
+    <p class="section-label">// the contrast</p>
+    <h2>What "parser" meant in 1982</h2>
+    <p>The text adventures of the era were astonishing for their writing and merciless in their understanding. Under the hood, most worked the same way: split your input, find a verb in a fixed table, find a noun in another, ignore everything else. <code>EXAMINE THE BRASS LANTERN CAREFULLY</code> became <code>EXAMINE LANTERN</code> &#8212; "the", "brass", "carefully" all discarded. Say it a way the table didn't expect and you got the immortal <em>"I don't understand that."</em></p>
+
+    <div class="compare">
+      <div class="old">
+        <h4>// verb-noun table (1982)</h4>
+        <p>Two slots: a verb and a noun, matched against fixed lists. No notion of how you asked, only what. The world never changed based on your manner. Phrasing the parser didn't anticipate simply failed.</p>
+      </div>
+      <div class="new">
+        <h4>// intent + state (this)</h4>
+        <p>Your sentence resolves to an intent, a target, a topic and a <em>tone</em>. Suspects carry trust that your manner moves. The narration tracks what you've seen. The same words can produce different outcomes depending on the state of the case.</p>
+      </div>
+    </div>
+
+    <p>None of this is a language model &#8212; it runs entirely offline in a single HTML file, and it's deliberately legible rather than a black box. It's four small systems working together.</p>
+
+    <ul class="stack-list">
+      <li><span class="stack-name">1 &#183; intent parser</span><span class="stack-desc">Resolves natural phrasing to a structured command, including the <em>tone</em> you used.</span></li>
+      <li><span class="stack-name">2 &#183; suspicion model</span><span class="stack-desc">Each suspect remembers how you've treated them; trust gates what they'll say.</span></li>
+      <li><span class="stack-name">3 &#183; adaptive narrator</span><span class="stack-desc">Descriptions change on repeat visits and nudge you toward threads you've ignored.</span></li>
+      <li><span class="stack-name">4 &#183; clue graph</span><span class="stack-desc">Tracks what you've connected; the solution derives itself, and accusations need the full chain.</span></li>
+    </ul>
+  </div>
+
+  <div class="section">
+    <p class="section-label">// system 1</p>
+    <h2>The parser: hearing the whole sentence</h2>
+    <p>The job is to turn a free sentence into structure without a grammar engine. We scan for a verb anywhere in the input (not just the first word), resolve the target through synonym sets so <code>Vesey</code>, <code>the landlord</code> and <code>the barman</code> are one person, collect whatever's left as the <em>topic</em>, and &#8212; the part the old tables had no slot for &#8212; read the <strong>tone</strong>. Asking and pressing are the same intent with opposite manners.</p>
+
+    <div class="code-block">
+      <div class="code-head">lighterman.html &#8212; intent resolution (abridged)</div>
+<pre><span class="c-k">function</span> parse(raw) {
+  <span class="c-k">const</span> words = raw.toLowerCase().replace(/[^a-z0-9'?\s-]/g,<span class="c-g">""</span>).split(/\s+/).filter(Boolean);
+  <span class="c-k">let</span> intent = <span class="c-k">null</span>, tone = <span class="c-g">"neutral"</span>;
+  <span class="c-k">for</span> (<span class="c-k">const</span> w <span class="c-k">of</span> words) <span class="c-k">for</span> (<span class="c-k">const</span> v <span class="c-k">in</span> VERBS) <span class="c-k">if</span> (VERBS[v].includes(w)) {
+    <span class="c-k">if</span> (v === <span class="c-g">"press"</span>)    { intent = <span class="c-g">"ask"</span>; tone = <span class="c-g">"hard"</span>; }   <span class="c-c">// same intent,</span>
+    <span class="c-k">else if</span> (v === <span class="c-g">"reassure"</span>){ intent = <span class="c-g">"ask"</span>; tone = <span class="c-g">"soft"</span>; }   <span class="c-c">// opposite manner</span>
+    <span class="c-k">else</span> intent = intent || v;
+  }
+  <span class="c-k">let</span> target = <span class="c-k">null</span>, topic = [];
+  <span class="c-k">for</span> (<span class="c-k">const</span> w <span class="c-k">of</span> words) {
+    <span class="c-k">if</span> (STOP.has(w)) <span class="c-k">continue</span>;                       <span class="c-c">// drop "the", "about"...</span>
+    <span class="c-k">let</span> matched = <span class="c-k">false</span>;
+    <span class="c-k">for</span> (<span class="c-k">const</span> id <span class="c-k">in</span> SYN) <span class="c-k">if</span> (SYN[id].includes(w)) { target = target || id; matched = <span class="c-k">true</span>; }
+    <span class="c-k">if</span> (!matched && !VERBS_FLAT.has(w)) topic.push(w);  <span class="c-c">// the rest is the subject</span>
+  }
+  <span class="c-k">return</span> { intent, target, topic: topic.join(<span class="c-g">" "</span>), tone };
+}</pre>
+    </div>
+
+    <p>So <code>press coyle about the alibi</code> resolves to <code>{ intent: "ask", target: "foreman", topic: "alibi", tone: "hard" }</code>. The plain <code>EXAMINE LEDGER</code> of 1982 still works &#8212; it's just no longer the only thing that does.</p>
+  </div>
+
+  <div class="section">
+    <p class="section-label">// system 2</p>
+    <h2>The suspicion model: people who remember</h2>
+    <p>This is where the tone earns its place. Each suspect has a trust value. A soft approach raises it; pressing lowers it; both are bounded so you can't farm it infinitely. And trust <em>gates information</em> &#8212; the mudlark boy and the grieving widow simply won't surrender their key facts to a stranger who hasn't shown them any decency.</p>
+
+    <div class="code-block">
+      <div class="code-head">lighterman.html &#8212; trust, and how it gates a clue</div>
+<pre><span class="c-k">function</span> makeTrust(npcs) {
+  <span class="c-k">const</span> t = {}; <span class="c-k">for</span> (<span class="c-k">const</span> id <span class="c-k">in</span> npcs) t[id] = npcs[id].startTrust;
+  <span class="c-k">return</span> {
+    get: id =&gt; t[id],
+    nudge(id, tone) {
+      <span class="c-k">if</span> (tone === <span class="c-g">"soft"</span>)      t[id] = Math.min(<span class="c-g">3</span>,  t[id] + <span class="c-g">1</span>);
+      <span class="c-k">else if</span> (tone === <span class="c-g">"hard"</span>) t[id] = Math.max(-<span class="c-g">2</span>, t[id] - <span class="c-g">1</span>);
+      <span class="c-k">return</span> t[id];
+    }
+  };
+}
+
+<span class="c-c">// a clue is findable only if its prerequisites AND trust are satisfied</span>
+canFind(id, trust) {
+  <span class="c-k">const</span> cl = clues[id];
+  <span class="c-k">const</span> reqOk = (cl.requires || []).every(r =&gt; known.has(r));
+  <span class="c-k">let</span> trustOk = <span class="c-k">true</span>;
+  <span class="c-k">if</span> (cl.trust_min != <span class="c-k">null</span>) {
+    <span class="c-k">const</span> who = (cl.found_by.match(/ask (\w+)/) || [])[<span class="c-g">1</span>];
+    trustOk = trust.get(who) &gt;= cl.trust_min;
+  }
+  <span class="c-k">return</span> reqOk && trustOk;
+}</pre>
+    </div>
+
+    <p>The widow starts a little wary and only opens up at trust 2 &#8212; so you have to reassure her before she'll tell you the thing that breaks the case. The foreman starts hostile and stays that way; pressing him doesn't lower trust you need, it just confirms what kind of man he is. The trust bars in the side panel are this model, drawn live.</p>
+  </div>
+
+  <div class="section">
+    <p class="section-label">// system 3</p>
+    <h2>The narrator: prose that pays attention</h2>
+    <p>A static room description is the tell of a dead world &#8212; walk back in and read the identical paragraph and the illusion collapses. So descriptions come in variants keyed to how many times you've visited, and the narrator can append a nudge toward a thread you've left dangling. Stand on the stairs without yet clocking the tide line, and it starts to nag at you.</p>
+
+    <div class="code-block">
+      <div class="code-head">lighterman.html &#8212; adaptive description</div>
+<pre><span class="c-k">function</span> describe(variants, visits, knownCount, hint) {
+  <span class="c-k">const</span> i = Math.min(visits, variants.length - <span class="c-g">1</span>);  <span class="c-c">// first / second / nth visit</span>
+  <span class="c-k">let</span> text = variants[i];
+  <span class="c-k">if</span> (visits &gt;= <span class="c-g">1</span> && hint && knownCount &lt; hint.threshold + <span class="c-g">1</span>)
+    text += <span class="c-g">" "</span> + hint.nudge;            <span class="c-c">// foreshadow an ignored clue</span>
+  <span class="c-k">return</span> text;
+}</pre>
+    </div>
+
+    <p>It's a small thing, but it's the difference between a backdrop and a place. The narrator knows you've been here before, and it knows what you haven't yet thought to look at.</p>
+  </div>
+
+  <div class="section">
+    <p class="section-label">// system 4</p>
+    <h2>The clue graph: deduction the game can check</h2>
+    <p>Everything lands here. Each clue is a node that may require earlier clues, so the case unlocks in a sensible order rather than all at once. The resolving insight isn't a clue you stumble on &#8212; it's <em>derived</em> automatically the moment its supporting facts are all known, which models the click of working it out. And an accusation is refused unless that full chain exists: Rachel doesn't guess.</p>
+
+    <div class="code-block">
+      <div class="code-head">lighterman.html &#8212; the chain derives itself</div>
+<pre>clues: {
+  tide_time:   { found_by: <span class="c-g">"examine water@stairs"</span>, text: <span class="c-s">"...died after the tide turned..."</span> },
+  boy_saw:     { found_by: <span class="c-g">"ask boy about night"</span>, trust_min: <span class="c-g">1</span>, text: <span class="c-s">"...an oilskin on the stairs at five..."</span> },
+  foreman_lie: { requires: [<span class="c-g">"tide_time"</span>, <span class="c-g">"boy_saw"</span>],  text: <span class="c-s">"...his alibi is a lie..."</span> },
+  widow_knew:  { requires: [<span class="c-g">"new_notes"</span>], trust_min: <span class="c-g">2</span>, text: <span class="c-s">"...he meant to give it back and confess..."</span> },
+
+  <span class="c-c">// derived: completes ITSELF once its parts are known</span>
+  solution_chain: { requires: [<span class="c-g">"foreman_lie"</span>, <span class="c-g">"widow_knew"</span>], derived: <span class="c-k">true</span>,
+                    text: <span class="c-s">"Finch repented and went to confess; Coyle followed him to the stairs..."</span> },
+}</pre>
+    </div>
+
+    <p>Because the ending reads from the chain you assembled, the resolution is genuinely <em>yours</em> &#8212; the game can tell the difference between a hunch and a case, because it's holding the graph you built.</p>
+  </div>
+
+  <div class="section">
+    <p class="section-label">// proving it works</p>
+    <h2>A bug only a robot would have the patience to find</h2>
+    <p>An adventure game has a unique failure mode: it can be subtly <em>unwinnable</em> and still look perfect. A clue gated behind trust you can't raise, a conversation that dead-ends, a solution that never triggers &#8212; none of these throw an error. They just quietly waste the player's evening. So the case is tested like code. <code>case.test.js</code> proves the deduction chain is reachable from a cold start before any UI exists. <code>engine.test.js</code> checks each of the four systems. And <code>harness.js</code> stubs out the browser and <em>plays the whole case to its solution</em> through the real parser, asserting it reaches a verdict.</p>
+
+    <p>That harness caught a genuinely instructive bug &#8212; and it's the perfect one for this article, because it's exactly the failure the 1982 approach was riddled with. The word <strong>"notes"</strong> existed in two vocabularies at once: it was a synonym for the <code>casefile</code> command, and it was the topic you'd naturally use to <code>ask the landlord about the notes</code>. The verb scanner claimed it first, so the topic arrived empty, so the landlord refused to discuss the one thing he knew &#8212; politely, forever, with no error to explain why.</p>
+
+    <div class="callout">
+      <div class="callout-label">// the fix</div>
+      <p>Remove the ambiguous word from the command vocabulary and let context disambiguate. A vocabulary collision is the oldest parser bug there is &#8212; and the value of a headless playthrough is that it hit the wall a real player would have, on every run, instead of one frustrated human eventually giving up and emailing you about it.</p>
+    </div>
+
+    <div class="code-block">
+      <div class="code-head">node harness.js</div>
+<pre>  ok  premature accusation is refused
+  ok  tide clue found via 'examine the water'
+  ok  trust gate blocks then opens (landlord notes)
+  ok  witness clue found after kindness
+  ok  widow gate (trust 2) blocks then opens
+  ok  solution chain auto-derived
+  ok  correct accusation closes the case
+  <span class="c-c">... 13 passed, 0 failed</span></pre>
+    </div>
+  </div>
+
+  <div class="section">
+    <p class="section-label">// make it yours</p>
+    <h2>Where to take it</h2>
+    <p>The case is pure data, so the engine is a small authoring tool in disguise. Write a new <code>clues</code> graph and you have a new mystery with no engine changes. A few natural extensions: add an <code>accusation</code> with the wrong chain that yields a <em>plausible but false</em> ending, to reward careful play; let the foreman's hostility escalate so that pressing him too often locks a path, forcing a gentler route; give the narrator a second axis &#8212; time of day, Rachel's mood &#8212; for richer description; or add contradiction-detection, where presenting one suspect's clue to another opens a new line. The four systems stay separate, which is what makes any of these a local change rather than a rewrite.</p>
+    <p>And the door this leaves open: the parser is the obvious place a local language model could slot in &#8212; not to run the game, but to map messier sentences onto the same clean <code>{ intent, target, topic, tone }</code> the rest of the engine already understands. The deterministic core stays testable; the model just widens the front door. That's a project for another day, and a private, offline one at that.</p>
+  </div>
+
+</article>
+
+<div class="cta-bar">
+  <p>The complete source &#8212; game, all three test files, and a README &#8212; in one zip. No build step, no dependencies.</p>
+  <a href="lighterman-tide.zip" class="visit-btn">Download the source &#8595;</a>
+</div>
+
+<div class="nav-foot">
+  <a href="work-adaptive-shmup.html" class="prev">&#8592; Newer: Adaptive Shoot-'Em-Up</a>
+  <a href="work-redteam-rag.html" class="next">Older: Red-Teaming the RAG Pipeline &#8594;</a>
+</div>
+
+<footer>
+  <span class="footer-logo">cyber-wyse</span>
+  <span class="footer-note">// building in the open &#8212; AI-assisted, human-driven</span>
+</footer>
+
+</body>
+</html>

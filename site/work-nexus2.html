@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nexus v2 — Two Models Answer Blind, a Third Says Whether to Trust It — cyber-wyse</title>
+<meta name="description" content="The second Nexus cross-validation pilot: Meta's Muse Spark Open and Claude answer the same question independently, a blind judge compares them, and the result is graded consistent, shaky or conflict.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Syne:wght@400;700;800&family=DM+Sans:wght@300;400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0c; --bg2: #101014; --bg3: #16161c;
+    --border: #2a2a38; --accent: #00e5b4; --accent2: #7b61ff; --accent3: #ff4d6d; --gold: #d4af37;
+    --text: #e8e8f0; --muted: #7070a0;
+    --mono: 'Share Tech Mono', monospace;
+    --display: 'Syne', sans-serif;
+    --body: 'DM Sans', sans-serif;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body { background: var(--bg); color: var(--text); font-family: var(--body); font-weight: 300; line-height: 1.7; overflow-x: hidden; }
+  body::before { content: ''; position: fixed; inset: 0; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E"); pointer-events: none; z-index: 9999; opacity: 0.4; }
+
+  nav { position: fixed; top: 0; left: 0; right: 0; z-index: 100; display: flex; align-items: center; justify-content: space-between; padding: 1.25rem 3rem; background: rgba(10,10,12,0.85); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); }
+  .nav-logo { font-family: var(--mono); font-size: 1.05rem; color: var(--accent); text-decoration: none; letter-spacing: 0.05em; }
+  .nav-logo span { color: var(--muted); }
+  .nav-links { display: flex; gap: 2.5rem; list-style: none; }
+  .nav-links a { font-family: var(--mono); font-size: 0.78rem; color: var(--muted); text-decoration: none; letter-spacing: 0.12em; text-transform: uppercase; transition: color 0.2s; }
+  .nav-links a:hover, .nav-links a.active { color: var(--accent); }
+
+  .page-hero { padding: 10rem 3rem 5rem; border-bottom: 1px solid var(--border); position: relative; }
+  .page-hero-bg { position: absolute; inset: 0; pointer-events: none; background-image: linear-gradient(rgba(0,229,180,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(0,229,180,0.03) 1px, transparent 1px); background-size: 60px 60px; mask-image: radial-gradient(ellipse 80% 100% at 20% 50%, black, transparent); }
+  .back-link { font-family: var(--mono); font-size: 0.7rem; color: var(--muted); text-decoration: none; letter-spacing: 0.12em; text-transform: uppercase; display: inline-flex; align-items: center; gap: 0.5rem; margin-bottom: 2rem; transition: color 0.2s; }
+  .back-link:hover { color: var(--accent); }
+  .page-label { font-family: var(--mono); font-size: 0.7rem; color: var(--accent); letter-spacing: 0.25em; text-transform: uppercase; margin-bottom: 1rem; }
+  .page-title { font-family: var(--display); font-size: clamp(2.5rem, 6vw, 5rem); font-weight: 800; letter-spacing: -0.02em; line-height: 1.0; }
+  .page-meta { display: flex; gap: 2rem; margin-top: 2rem; flex-wrap: wrap; }
+  .meta-item { font-family: var(--mono); font-size: 0.7rem; }
+  .meta-label { color: var(--muted); display: block; letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.25rem; }
+  .meta-value { color: var(--accent); }
+
+  .article { max-width: 800px; margin: 0 auto; padding: 5rem 3rem; }
+  .article + .article { border-top: 1px solid var(--border); }
+
+  h2 { font-family: var(--display); font-size: 1.7rem; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 1.25rem; }
+  h3 { font-family: var(--display); font-size: 1.15rem; font-weight: 700; margin-bottom: 0.75rem; margin-top: 2rem; }
+  p { color: var(--muted); margin-bottom: 1.25rem; font-size: 1rem; }
+  p strong { color: var(--text); font-weight: 400; }
+  a.inline { color: var(--accent); text-decoration: none; border-bottom: 1px solid rgba(0,229,180,0.3); }
+  a.inline:hover { border-bottom-color: var(--accent); }
+  .section-label { font-family: var(--mono); font-size: 0.7rem; color: var(--accent); letter-spacing: 0.2em; text-transform: uppercase; margin-bottom: 0.75rem; }
+  .ic { font-family: var(--mono); font-size: 0.8rem; color: var(--accent); }
+
+  .step { display: grid; grid-template-columns: auto 1fr; gap: 2rem; margin-bottom: 3rem; }
+  .step-num { font-family: var(--mono); font-size: 0.7rem; color: var(--accent); padding-top: 0.3rem; letter-spacing: 0.1em; white-space: nowrap; }
+  .step-body h3 { margin-top: 0; }
+  .step-body p { margin-bottom: 1rem; }
+
+  .code-block { background: #0d0d0d; border: 1px solid #222; border-radius: 4px; overflow: hidden; margin: 1.25rem 0; }
+  .code-block-header { background: #1a1a1a; padding: 0.5rem 1rem; font-family: var(--mono); font-size: 0.6rem; color: #555; border-bottom: 1px solid #222; display: flex; justify-content: space-between; align-items: center; }
+  .code-block-header .lang { color: var(--accent); }
+  pre { padding: 1.25rem; overflow-x: auto; }
+  code { font-family: var(--mono); font-size: 0.78rem; line-height: 2; color: #ccc; display: block; }
+  .c-g { color: #28c840; } .c-y { color: #febc2e; } .c-t { color: var(--accent); }
+  .c-b { color: #5b9cf6; } .c-m { color: var(--muted); } .c-r { color: var(--accent3); } .c-gold { color: var(--gold); }
+
+  .note-box { background: var(--bg2); border-left: 3px solid var(--accent); padding: 1.25rem 1.5rem; margin: 1.5rem 0; }
+  .note-box .note-label { font-family: var(--mono); font-size: 0.65rem; color: var(--accent); letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.5rem; }
+  .note-box p { margin: 0; font-size: 0.9rem; }
+  .warn-box { background: var(--bg2); border-left: 3px solid #febc2e; padding: 1.25rem 1.5rem; margin: 1.5rem 0; }
+  .warn-box .note-label { font-family: var(--mono); font-size: 0.65rem; color: #febc2e; letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.5rem; }
+  .warn-box p { margin: 0; font-size: 0.9rem; }
+
+  /* diff demo */
+  .diff-demo { background: #0d0d0d; border: 1px solid #222; border-radius: 4px; padding: 1.25rem 1.5rem; font-family: var(--mono); font-size: 0.8rem; line-height: 1.9; white-space: pre-wrap; color: #ccc; margin: 1.25rem 0; }
+  .diff-demo ins { background: rgba(0,229,180,0.14); color: var(--accent); text-decoration: none; border-bottom: 1px solid var(--accent); }
+  .diff-demo del { background: rgba(255,77,109,0.14); color: var(--accent3); }
+
+  /* try it */
+  .try-box { background: var(--bg2); border: 1px solid var(--accent); padding: 2rem; margin: 2rem 0; display: grid; grid-template-columns: 1fr auto; gap: 2rem; align-items: center; }
+  .try-box p { margin: 0; }
+  .try-box .big { font-family: var(--display); font-size: 1.3rem; font-weight: 800; color: var(--text); margin-bottom: 0.4rem; }
+  .btn { font-family: var(--mono); font-size: 0.78rem; letter-spacing: 0.12em; text-transform: uppercase; padding: 0.85rem 2rem; text-decoration: none; border: 1px solid; transition: all 0.2s; white-space: nowrap; display: inline-block; }
+  .btn-primary { background: var(--accent); color: #000; border-color: var(--accent); }
+  .btn-primary:hover { background: transparent; color: var(--accent); }
+  .btn-ghost { background: transparent; border-color: var(--border); color: var(--muted); }
+  .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+
+  .feature-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1px; background: var(--border); border: 1px solid var(--border); margin: 1.5rem 0; }
+  .feature { background: var(--bg2); padding: 1.5rem; }
+  .feature-name { font-family: var(--mono); font-size: 0.85rem; color: var(--accent); margin-bottom: 0.5rem; }
+  .feature p { font-size: 0.88rem; margin: 0; }
+
+  .hw-spec { background: var(--bg2); border: 1px solid var(--border); padding: 1.5rem; margin: 1.5rem 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; }
+  .hw-item .hw-label { font-family: var(--mono); font-size: 0.65rem; color: var(--muted); letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.25rem; }
+  .hw-item .hw-value { font-family: var(--mono); font-size: 0.85rem; color: var(--text); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin: 1rem 0 1.5rem; }
+  th, td { text-align: left; padding: 0.6rem 0.5rem; border-top: 1px solid var(--border); vertical-align: top; color: var(--muted); }
+  th { font-family: var(--mono); font-size: 0.62rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--muted); }
+  td.n { font-family: var(--mono); color: var(--accent); white-space: nowrap; } td.b { font-family: var(--mono); color: var(--accent3); white-space: nowrap; } td.a { font-family: var(--mono); color: #febc2e; white-space: nowrap; }
+  .nav-between { display: flex; justify-content: space-between; padding: 3rem; border-top: 1px solid var(--border); gap: 1rem; flex-wrap: wrap; }
+  footer { border-top: 1px solid var(--border); padding: 2.5rem 3rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; }
+  .footer-logo { font-family: var(--mono); font-size: 0.85rem; color: var(--accent); }
+  .footer-note { font-family: var(--mono); font-size: 0.65rem; color: var(--muted); letter-spacing: 0.1em; }
+
+  @media (max-width: 900px) {
+    nav { padding: 1rem 1.5rem; }
+    .page-hero { padding: 8rem 1.5rem 3rem; }
+    .article { padding: 3rem 1.5rem; }
+    .hw-spec, .feature-grid { grid-template-columns: 1fr; }
+    .try-box { grid-template-columns: 1fr; }
+    footer { padding: 2rem 1.5rem; }
+  }
+  @media (max-width: 600px) { .nav-links { display: none; } .step { grid-template-columns: 1fr; gap: 0.75rem; } }
+</style>
+</head>
+<body>
+<nav>
+  <a href="index.html" class="nav-logo">cyber<span>-</span>wyse</a>
+  <ul class="nav-links">
+    <li><a href="index.html">Home</a></li>
+    <li><a href="about.html">About</a></li>
+    <li><a href="work.html" class="active">Work</a></li>
+    <li><a href="tools.html">Tools</a></li>
+    <li><a href="credentials.html">Credentials</a></li>
+  </ul>
+</nav>
+
+<div class="page-hero">
+  <div class="page-hero-bg"></div>
+  <a href="work.html" class="back-link">← Back to Work</a>
+  <p class="page-label">// 29 / AI GOVERNANCE &nbsp;·&nbsp; 03 Dec 2026</p>
+  <h1 class="page-title">Nexus v2 — Two Models Answer<br>Blind. A Third Says Whether to Trust It.</h1>
+  <div class="page-meta">
+    <div class="meta-item"><span class="meta-label">Type</span><span class="meta-value">Browser tool · live models</span></div>
+    <div class="meta-item"><span class="meta-label">Voices</span><span class="meta-value">Muse Spark Open · Claude Sonnet 4.5</span></div>
+    <div class="meta-item"><span class="meta-label">Judge</span><span class="meta-value">GPT-4o mini (or Haiku, or Muse)</span></div>
+    <div class="meta-item"><span class="meta-label">Calls per question</span><span class="meta-value">3 · about a cent</span></div>
+  </div>
+</div>
+
+<div class="article">
+  <p class="section-label">// the idea</p>
+  <h2>Agreement between strangers is worth more than agreement between neighbours</h2>
+  <p>
+    The <a href="work-nexus-pilot.html" class="inline">first Nexus pilot</a> made one argument: a single model answers everything in the same confident voice, right or wrong, so route the question to two independent models and have a third adjudicate — when they disagree, you've learned something a lone model can't tell you. It worked. It also used two models that were, in the ways that matter, cousins.
+  </p>
+  <p>
+    <strong>Version two swaps one voice for Meta's open-weight Muse Spark Open.</strong> Different lab, different training, different habits. Both voices now answer in structure — a verdict, the two or three facts the answer rests on, a confidence, a caveat — so the judge has something concrete to compare rather than two paragraphs of prose. The judge is blind: it sees "Voice A" and "Voice B", never the model names, and is asked only where they differ and which was more careful. The result is graded in three bands instead of a yes/no: <strong>consistent</strong>, <strong>shaky</strong> (same conclusion, different facts or confidence), <strong>conflict</strong>.
+  </p>
+
+  <h3>A concrete example</h3>
+  <p>"Is it safe to take ibuprofen and paracetamol together?" Both voices say yes. The judge marks it <strong>shaky</strong>: one says to space the doses eight hours apart, the other says they can be taken together; one gives the paracetamol daily limit, the other doesn't. Same conclusion, and the thing a reader would act on differs. That's precisely the result you want flagged.</p>
+  <div class="code-block">
+    <div class="code-block-header"><span>nexus v2 · the judge's answer</span><span class="lang">json</span></div>
+    <pre><code>{ <span class="c-b">"agreement"</span>: <span class="c-y">"shaky"</span>, <span class="c-b">"same_conclusion"</span>: <span class="c-g">true</span>,
+  <span class="c-b">"differences"</span>: [ <span class="c-y">"Voice A says 8-hour spacing; Voice B says they can be taken at the same time"</span>,
+                   <span class="c-y">"Voice B gives the adult daily limit of 4 g paracetamol; Voice A gives none"</span> ],
+  <span class="c-b">"more_careful"</span>: <span class="c-y">"B"</span>,
+  <span class="c-b">"recommendation"</span>: <span class="c-y">"Safe for most adults at label doses; check the daily limit and ask a pharmacist if you take other medicines."</span> }</code></pre>
+  </div>
+
+  <div class="try-box">
+    <div>
+      <p class="big">Try it — six sample questions, or your own</p>
+      <p>Run a sample, then swap the judge from GPT-4o mini to Muse and run it again: a different judge, same two answers. The band should hold. If it doesn't, that's a finding too.</p>
+    </div>
+    <a href="nexus2.html" class="btn btn-primary">Open Nexus v2 →</a>
+  </div>
+</div>
+
+<div class="article">
+  <p class="section-label">// how it was built</p>
+  <h2>Build notes</h2>
+  <h3>Structure first, then compare</h3>
+  <p>The voices are told to answer as JSON with a fixed shape. Models still wrap it in markdown fences and curly quotes, so a small parser strips those, finds the outer braces and tolerates trailing commas — the same one Plain English grew after its first week. Structure is what makes the judge's job tractable: comparing two fact lists is a real task; comparing two essays is a vibe.</p>
+  <h3>Blind by construction</h3>
+  <p>The judge prompt contains the question and the two JSON answers labelled A and B, and nothing else. The page knows which is which and only reveals it in the result ("Voice B — Claude — was the more careful"). It would be easy to leak a model name into the prompt by accident; the prompt is built from the parsed JSON, not from the raw replies, to make sure it doesn't.</p>
+  <h3>Same relay as Agent Replay Live</h3>
+  <p>Three calls per question through the same <span class="ic">muse.php</span>: the two voices in parallel, then the judge. One key file for both tools, one daily cap.</p>
+  <div class="hw-spec">
+    <div class="hw-item"><div class="hw-label">Lines</div><div class="hw-value">~250 incl. CSS</div></div>
+    <div class="hw-item"><div class="hw-label">Prompts</div><div class="hw-value">2 (voice, judge)</div></div>
+    <div class="hw-item"><div class="hw-label">Tokens per question</div><div class="hw-value">~1,200–2,500</div></div>
+    <div class="hw-item"><div class="hw-label">Stored</div><div class="hw-value">last 10 checks, this browser</div></div>
+  </div>
+</div>
+
+<div class="article">
+  <p class="section-label">// what this demonstrates</p>
+  <h2>Why it matters</h2>
+  <p>The Nexus proposal was a governance idea: structured, supervised exchange between models, with disagreement treated as signal. This is the smallest working version of it that uses two genuinely independent model families, and the first that an ordinary person can use for an ordinary question — a medicine, a battery, a date — and get a graded answer instead of a confident one.</p>
+  <div class="warn-box"><div class="note-label">Honest limits</div><p>Two models agreeing can both be wrong, especially about anything that changed after their training. "Consistent" lowers the odds; it doesn't remove them. The page says so on every result, and the judge's recommendation always ends with what to check.</p></div>
+  <h3>Where it could go next</h3>
+  <div class="feature-grid">
+    <div class="feature"><div class="feature-name">Three voices</div><p>A third family in the vote; the judge reports a majority and the odd one out.</p></div>
+    <div class="feature"><div class="feature-name">Search-grounded voice</div><p>One voice allowed to look things up, so recency is covered and the judge can see who had sources.</p></div>
+    <div class="feature"><div class="feature-name">Batch mode</div><p>Fifty questions in, a table out: agreement rate per model pair, which topics conflict most.</p></div>
+    <div class="feature"><div class="feature-name">Agent Replay tie-in</div><p>Cross-validate an agent's planned action before it runs — two models asked "should it do this?", the judge decides.</p></div>
+  </div>
+  <div class="note-box"><div class="note-label">Source</div><p>The tool is the source — view the page and it's all there, MIT. <a href="nexus2.html" class="inline">nexus2.html</a></p></div>
+</div>
+
+<div class="nav-between">
+  <a href="work-toolguard.html" class="btn btn-ghost">← Newer: Tool Guard</a>
+  <a href="work-agentlive.html" class="btn btn-ghost">Older: Agent Replay Live →</a>
+</div>
+
+<footer>
+  <div class="footer-logo">cyber-wyse.com</div>
+  <div class="footer-note">// building in the open — AI-assisted, human-driven</div>
+</footer>
+
+</body>
+</html>

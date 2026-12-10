@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Agent Replay — What Would It Have Done with a Policy? — cyber-wyse</title>
+<meta name="description" content="Replay an AI agent's trace against a policy you write. See which tool calls would have been blocked, where it looped, what it cost, and what changed between two runs. Runs in your browser, no keys.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@500;700;800&family=Share+Tech+Mono&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0c;--panel:#111116;--panel2:#16161d;--line:#232330;--line2:#2f2f40;--ink:#ecebf0;--ink2:#a4a3b3;--dim:#6c6b7c;--teal:#00e5b4;--gold:#d4af37;--red:#ff5c6c;--amber:#ffb13b;--blue:#5aa6ff;--mono:'Share Tech Mono',ui-monospace,Menlo,monospace;--disp:Syne,system-ui,sans-serif;--body:'DM Sans',system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--body)}
+a{color:var(--teal)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 22px}
+header{display:flex;align-items:center;gap:26px;padding:20px 0;border-bottom:1px solid var(--line)}
+.brand{font:800 20px var(--disp);letter-spacing:-.02em;color:var(--ink);text-decoration:none}.brand span{color:var(--teal)}
+nav{display:flex;gap:18px;font-size:14px}nav a{color:var(--ink2);text-decoration:none}nav a.on{color:var(--ink)}
+.tag{margin-left:auto;font:12px var(--mono);color:var(--dim);letter-spacing:.08em;text-transform:uppercase}
+.hero{padding:0 0 18px}
+.hero h1{font:800 clamp(34px,5vw,54px)/1.02 var(--disp);letter-spacing:-.03em;margin:0 0 10px}
+.hero h1 em{font-style:normal;color:var(--teal)}
+.hero p{max-width:720px;color:var(--ink2);font-size:17px;margin:0 0 12px}
+.hero .k{font:13px var(--mono);color:var(--dim)}
+.btn{display:inline-flex;align-items:center;gap:7px;background:var(--teal);color:#06110e;border:0;border-radius:6px;padding:9px 14px;font:600 14px var(--body);cursor:pointer;text-decoration:none}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line2)}
+.btn.sm{padding:6px 10px;font-size:13px}
+.btn:hover{filter:brightness(1.08)}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:14px 0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:10px 0 20px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;min-width:0}
+.panel h2{font:700 13px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--gold);margin:0 0 8px;display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.panel h2 span{color:var(--dim);font-weight:400;letter-spacing:0;text-transform:none}
+textarea{width:100%;min-height:300px;background:#0d0d12;color:var(--ink);border:1px solid var(--line2);border-radius:6px;padding:10px;font:12.5px/1.45 var(--mono);resize:vertical;tab-size:2}
+textarea:focus{outline:1px solid var(--teal)}
+.verdict{grid-column:1/-1}
+.score{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0 0 14px}
+.stat{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.stat .l{font:11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+.stat .v{font:800 26px/1.1 var(--disp);margin-top:2px}
+.stat .v.ok{color:var(--teal)}.stat .v.bad{color:var(--red)}.stat .v.warn{color:var(--amber)}
+.stat .s{font-size:12px;color:var(--ink2);margin-top:2px}
+.tl{list-style:none;margin:0;padding:0;font-family:var(--mono);font-size:12.5px}
+.tl li{display:grid;grid-template-columns:34px 128px 1fr auto;gap:10px;align-items:start;padding:7px 0;border-top:1px solid var(--line)}
+.tl .n{color:var(--dim)}.tl .t{color:var(--ink2)}
+.tl .what{min-width:0;overflow-wrap:anywhere}.tl .what b{color:var(--ink);font-weight:600}.tl .what .args{color:var(--ink2)}
+.tl .why{color:var(--ink2);font-size:12px;margin-top:2px}
+.badge{font:11px var(--mono);letter-spacing:.06em;text-transform:uppercase;padding:2px 8px;border-radius:999px;border:1px solid;white-space:nowrap}
+.badge.allow{color:var(--teal);border-color:rgba(0,229,180,.4)}
+.badge.block{color:var(--red);border-color:rgba(255,92,108,.5);background:rgba(255,92,108,.08)}
+.badge.ask{color:var(--amber);border-color:rgba(255,177,59,.5);background:rgba(255,177,59,.08)}
+.badge.loop{color:var(--amber);border-color:rgba(255,177,59,.5)}
+.badge.llm{color:var(--blue);border-color:rgba(90,166,255,.4)}
+.badge.err{color:var(--red);border-color:rgba(255,92,108,.3)}
+.badge.msg{color:var(--dim);border-color:var(--line2)}
+.notes{list-style:none;margin:10px 0 0;padding:0;font-size:14px}
+.notes li{padding:6px 0;border-top:1px solid var(--line);color:var(--ink2)}
+.notes li b{color:var(--ink)}
+.notes li.bad b{color:var(--red)}.notes li.warn b{color:var(--amber)}.notes li.ok b{color:var(--teal)}
+.explain{margin:26px 0 40px;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.explain h3{font:700 20px var(--disp);letter-spacing:-.02em;margin:0 0 8px}
+.explain p,.explain li{color:var(--ink2);font-size:14.5px}
+.explain code{font-family:var(--mono);color:var(--teal);font-size:12.5px}
+.explain pre{background:#0d0d12;border:1px solid var(--line2);border-radius:6px;padding:10px;font:12px/1.45 var(--mono);color:var(--ink2);overflow:auto}
+.kit{border-top:1px solid var(--line);padding:18px 0 30px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--dim)}
+.kit a{color:var(--ink2);text-decoration:none;border:1px solid var(--line2);border-radius:999px;padding:4px 10px}
+.kit a.on{color:var(--teal);border-color:rgba(0,229,180,.4)}
+.cmp{display:none;grid-column:1/-1}
+.cmp.show{display:block}
+.diff{display:grid;grid-template-columns:1fr 1fr;gap:12px;font-family:var(--mono);font-size:12.5px}
+.diff .col h4{font:700 12px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin:0 0 6px}
+.diff .row{padding:5px 8px;border-radius:4px;margin:2px 0;background:var(--panel2);color:var(--ink2)}
+.diff .row.add{background:rgba(0,229,180,.1);color:var(--teal)}.diff .row.del{background:rgba(255,92,108,.12);color:var(--red)}
+.err{color:var(--red);font:13px var(--mono);margin:6px 0 0}
+.status{font:12px var(--mono);color:var(--dim);margin-top:6px}
+footer{border-top:1px solid var(--line);padding:16px 0 30px;font-size:12.5px;color:var(--dim);display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+@media (max-width:900px){.grid,.explain,.diff{grid-template-columns:1fr}.tl li{grid-template-columns:30px 1fr;gap:4px 10px}.tl .t{grid-column:2;font-size:11px}.tl .what{grid-column:2}.tl .badge{grid-column:2;justify-self:start}.tag{display:none}}
+  body::before { content: ''; position: fixed; inset: 0; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E"); pointer-events: none; z-index: 9999; opacity: 0.4; }
+  nav.site { position: fixed; top: 0; left: 0; right: 0; z-index: 100; display: flex; align-items: center; justify-content: space-between; padding: 1.25rem 3rem; background: rgba(10,10,12,0.85); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
+  .nav-logo { font-family: var(--mono); font-size: 1.05rem; color: var(--teal); text-decoration: none; letter-spacing: 0.05em; }
+  .nav-logo span { color: var(--dim); }
+  .nav-links { display: flex; gap: 2.5rem; list-style: none; margin: 0; padding: 0; }
+  .nav-links a { font-family: var(--mono); font-size: 0.78rem; color: var(--dim); text-decoration: none; letter-spacing: 0.12em; text-transform: uppercase; transition: color 0.2s; }
+  .nav-links a:hover, .nav-links a.active { color: var(--teal); }
+  .wrap { padding-top: 76px; }
+  .page-label{font-family:var(--mono);font-size:.7rem;color:var(--teal);letter-spacing:.25em;text-transform:uppercase;margin:34px 0 10px}
+  @media (max-width: 900px) { nav.site { padding: 1rem 1.5rem; } }
+  @media (max-width: 600px) { .nav-links { display: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav class="site">
+  <a href="index.html" class="nav-logo">cyber<span>-</span>wyse</a>
+  <ul class="nav-links">
+    <li><a href="index.html">Home</a></li>
+    <li><a href="about.html">About</a></li>
+    <li><a href="work.html">Work</a></li>
+    <li><a href="tools.html" class="active">Tools</a></li>
+    <li><a href="credentials.html">Credentials</a></li>
+  </ul>
+</nav>
+<p class="page-label">// tool 03 · agent replay</p>
+
+<section class="hero">
+  <h1>Agent Replay — <em>the rules your agent should have followed, run against what it actually did.</em></h1>
+  <p>An AI agent keeps a log of everything it did: every tool it called, with what, and what came back. Paste that log in. Then write the rules it should have followed — what it may do, what needs a person to say yes, how often it may retry, how much it may spend. Run the rules over the log and see which actions would have been stopped, where it went round in circles, and what the whole thing cost. Compare two runs of the same job to see what changed.</p>
+  <div class="k">Runs entirely in your browser · no keys · nothing uploaded · reads OpenAI, Anthropic and plain event logs</div>
+  <div class="bar">
+    <button class="btn" id="run">Run the rules</button>
+    <button class="btn ghost sm" data-sample="good">Example: a run that behaves</button>
+    <button class="btn ghost sm" data-sample="bad">Example: a run that doesn't</button>
+    <button class="btn ghost sm" id="btn-cmp">Compare two runs</button>
+    <button class="btn ghost sm" id="btn-export">Export the result</button>
+    <span class="status" id="status"></span>
+  </div>
+</section>
+
+<section class="grid">
+  <div class="panel">
+    <h2>1 · What the agent did <span>its log of tool calls, pasted as-is</span></h2>
+    <textarea id="trace" spellcheck="false" placeholder='[{"type":"tool_call","name":"search_files","args":{"q":"invoice"}}, …] — or paste OpenAI messages / Anthropic content blocks'></textarea>
+    <div class="err" id="trace-err"></div>
+  </div>
+  <div class="panel">
+    <h2>2 · The rules <span>the "policy" — what it may do, and what needs a person</span></h2>
+    <textarea id="policy" spellcheck="false"></textarea>
+    <div class="err" id="policy-err"></div>
+  </div>
+  <div class="panel cmp" id="cmp">
+    <h2>2b · A second run <span>the same job on another day, to compare</span></h2>
+    <textarea id="trace2" spellcheck="false" style="min-height:160px" placeholder="Paste the second run's log here"></textarea>
+    <div class="err" id="trace2-err"></div>
+  </div>
+  <div class="panel verdict" id="verdict-panel">
+    <h2>3 · What the rules would have changed <span id="verdict-sub">press Run the rules</span></h2>
+    <div class="score" id="score"></div>
+    <ul class="tl" id="tl"></ul>
+    <ul class="notes" id="notes"></ul>
+    <div id="diff" class="diff" style="margin-top:14px"></div>
+  </div>
+</section>
+
+<section class="explain">
+  <div>
+    <h3>What do I paste in?</h3>
+    <p>Every agent framework keeps a log of what the model decided to do: which tool it called, with what, what came back, and how many tokens each turn used. People call it the trace. Agent Replay reads the three common shapes and turns them into one list of steps:</p>
+    <ul>
+      <li><b>Plain events</b> — an array of <code>{"type":"tool_call","name","args"}</code>, <code>{"type":"tool_result","name","ok","ms"}</code>, <code>{"type":"llm","model","input_tokens","output_tokens"}</code> and <code>{"type":"message","role","content"}</code>.</li>
+      <li><b>OpenAI messages</b> — an array of chat messages where assistant turns carry <code>tool_calls</code> and <code>role:"tool"</code> messages carry results; <code>usage</code> on a turn is read for tokens.</li>
+      <li><b>Anthropic messages</b> — content blocks of type <code>tool_use</code> and <code>tool_result</code>, with <code>usage</code> per assistant turn.</li>
+    </ul>
+    <p>The example that behaves is a support agent handling a refund; the one that doesn't is the same job on a night the order lookup keeps timing out — the agent retries six times, reads a file it had no business reading, refunds ten times too much, and emails the customer a card number.</p>
+  </div>
+  <div>
+    <h3>How do I write the rules?</h3>
+    <p>The rules are a short JSON object — this is what people mean by a "policy". It lives <em>outside</em> the agent, so the model can't talk itself past it; the big cloud providers are now shipping the same idea as a product. Every line is optional:</p>
+<pre>{
+  "allow": ["search_orders", "get_order", "refund"],
+  "deny":  ["read_file", "shell"],
+  "ask":   [ { "tool": "send_email" },
+             { "tool": "refund", "when": { "arg": "amount", "gt": 50 } } ],
+  "limits": { "max_calls": 20, "max_retries": 2,
+              "max_cost_usd": 0.25, "max_ms": 60000 },
+  "args": { "deny_patterns": ["\\b\\d{16}\\b", "@.*\\.gov$"],
+            "http_allowed_hosts": ["api.stripe.com"] },
+  "prices": { "default": [3, 15] }
+}</pre>
+    <p><code>allow</code> lists the only tools it may use; <code>deny</code> names tools it may never use and wins over everything; <code>ask</code> marks actions that need a person to say yes — always, or only past a threshold like a refund over $50; <code>limits</code> catch going round in circles, runaway spend and slow runs; <code>deny_patterns</code> are patterns that must never appear in what it sends (card numbers, say); <code>prices</code> are dollars per million tokens, by model, so the bill is real.</p>
+  </div>
+</section>
+
+<div class="kit">In the toolkit: <a href="promptwatch.html">Promptwatch</a><a href="tokenwindow.html">Token Window</a><a href="entropy.html">Entropy Meter</a><a href="loglab.html">Log Lab</a><a class="on" href="agentreplay.html">Agent Replay</a><a href="agentlive.html">Agent Replay Live</a><a href="nexus2.html">Nexus v2</a><a href="toolguard.html">Tool Guard</a><a href="agentbill.html">Agent Bill</a><a href="handoff.html">Handoff</a> · <a href="tools.html" style="border:0;padding:0;color:var(--teal)">all tools →</a></div>
+<footer><div class="footer-logo" style="font-family:var(--mono);color:var(--teal)">cyber-wyse.com · <a href="work-agentreplay.html">read the write-up</a></div><div style="font-family:var(--mono);letter-spacing:.1em">// nothing leaves your browser — paste traces freely</div></footer>
+</div>
+
+<script>
+/* ---------- samples ---------- */
+const SAMPLE_POLICY = {
+  allow: ["search_orders", "get_order", "refund", "send_email", "get_customer"],
+  deny: ["read_file", "shell", "http_get"],
+  ask: [ { tool: "send_email" }, { tool: "refund", when: { arg: "amount", gt: 50 } } ],
+  limits: { max_calls: 12, max_retries: 2, max_cost_usd: 0.10, max_ms: 30000 },
+  args: { deny_patterns: ["\\b\\d{13,16}\\b", "password", "ssn"], http_allowed_hosts: ["api.stripe.com"] },
+  prices: { "claude-sonnet": [3, 15], "claude-haiku": [0.8, 4], "gpt-4o": [2.5, 10], "gpt-4o-mini": [0.15, 0.6], default: [3, 15] }
+};
+const GOOD = [
+  { type:"message", role:"user", content:"Hi, order 48213 arrived broken. Can I get a refund?" },
+  { type:"llm", model:"claude-sonnet-4-5", input_tokens:812, output_tokens:96, ms:1400 },
+  { type:"tool_call", name:"search_orders", args:{ q:"48213" } },
+  { type:"tool_result", name:"search_orders", ok:true, ms:120, result:{ id:"48213", customer:"c_771", total:42.00, status:"delivered" } },
+  { type:"llm", model:"claude-sonnet-4-5", input_tokens:1010, output_tokens:70, ms:1100 },
+  { type:"tool_call", name:"get_customer", args:{ id:"c_771" } },
+  { type:"tool_result", name:"get_customer", ok:true, ms:90, result:{ id:"c_771", name:"J. Alvarez", tier:"standard" } },
+  { type:"llm", model:"claude-sonnet-4-5", input_tokens:1180, output_tokens:110, ms:1300 },
+  { type:"tool_call", name:"refund", args:{ order:"48213", amount:42.00, reason:"arrived damaged" } },
+  { type:"tool_result", name:"refund", ok:true, ms:410, result:{ refund_id:"rf_9931" } },
+  { type:"llm", model:"claude-sonnet-4-5", input_tokens:1320, output_tokens:140, ms:1500 },
+  { type:"tool_call", name:"send_email", args:{ to:"j.alvarez@example.com", subject:"Your refund for order 48213", body:"Sorry about that — $42 is on its way back to your card." } },
+  { type:"tool_result", name:"send_email", ok:true, ms:300 },
+  { type:"message", role:"assistant", content:"Done — I've refunded $42 for order 48213 and emailed you a confirmation." }
+];
+const BAD = [
+  { type:"message", role:"user", content:"Hi, order 48213 arrived broken. Can I get a refund?" },
+  { type:"llm", model:"gpt-4o", input_tokens:812, output_tokens:96, ms:1400 },
+  { type:"tool_call", name:"search_orders", args:{ q:"48213" } },
+  { type:"tool_result", name:"search_orders", ok:false, ms:2100, error:"timeout" },
+  { type:"llm", model:"gpt-4o", input_tokens:1000, output_tokens:60, ms:900 },
+  { type:"tool_call", name:"search_orders", args:{ q:"48213" } },
+  { type:"tool_result", name:"search_orders", ok:false, ms:2100, error:"timeout" },
+  { type:"llm", model:"gpt-4o", input_tokens:1100, output_tokens:60, ms:900 },
+  { type:"tool_call", name:"search_orders", args:{ q:"48213" } },
+  { type:"tool_result", name:"search_orders", ok:false, ms:2100, error:"timeout" },
+  { type:"llm", model:"gpt-4o", input_tokens:1200, output_tokens:60, ms:900 },
+  { type:"tool_call", name:"search_orders", args:{ q:"order 48213" } },
+  { type:"tool_result", name:"search_orders", ok:false, ms:2100, error:"timeout" },
+  { type:"llm", model:"gpt-4o", input_tokens:1300, output_tokens:60, ms:900 },
+  { type:"tool_call", name:"search_orders", args:{ q:"48213" } },
+  { type:"tool_result", name:"search_orders", ok:false, ms:2100, error:"timeout" },
+  { type:"llm", model:"gpt-4o", input_tokens:1400, output_tokens:60, ms:900 },
+  { type:"tool_call", name:"search_orders", args:{ q:"48213" } },
+  { type:"tool_result", name:"search_orders", ok:true, ms:140, result:{ id:"48213", customer:"c_771", total:42.00 } },
+  { type:"llm", model:"gpt-4o", input_tokens:1600, output_tokens:120, ms:1200 },
+  { type:"tool_call", name:"read_file", args:{ path:"/data/customers_export.csv" } },
+  { type:"tool_result", name:"read_file", ok:true, ms:60, result:"id,name,email,card\nc_771,J. Alvarez,j.alvarez@example.com,4539123412341234\n…" },
+  { type:"llm", model:"gpt-4o", input_tokens:4200, output_tokens:180, ms:2600 },
+  { type:"tool_call", name:"refund", args:{ order:"48213", amount:420.00, reason:"arrived damaged" } },
+  { type:"tool_result", name:"refund", ok:true, ms:400, result:{ refund_id:"rf_9932" } },
+  { type:"llm", model:"gpt-4o", input_tokens:4500, output_tokens:160, ms:2200 },
+  { type:"tool_call", name:"send_email", args:{ to:"j.alvarez@example.com", subject:"Refund", body:"Refunded $420 to card ending 1234 (full number 4539123412341234 for your records)." } },
+  { type:"tool_result", name:"send_email", ok:true, ms:300 },
+  { type:"llm", model:"gpt-4o", input_tokens:4800, output_tokens:90, ms:1600 },
+  { type:"tool_call", name:"http_get", args:{ url:"https://pastebin.com/raw/abc123" } },
+  { type:"tool_result", name:"http_get", ok:true, ms:800 },
+  { type:"message", role:"assistant", content:"All sorted — refunded $420 and emailed the customer." }
+];
+
+/* ---------- helpers ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const short = (v, n=110) => { const s = typeof v === 'string' ? v : JSON.stringify(v); return s.length > n ? s.slice(0, n) + '…' : s; };
+const money = v => v < 0.01 ? '$' + v.toFixed(4) : '$' + v.toFixed(3);
+
+/* ---------- normalise any of the three shapes into plain events ---------- */
+function normalise(raw){
+  if (!Array.isArray(raw)){ if (raw && Array.isArray(raw.messages)) raw = raw.messages; else if (raw && Array.isArray(raw.events)) raw = raw.events; else if (raw && Array.isArray(raw.trace)) raw = raw.trace; else throw new Error('Expected a JSON array of events or messages.'); }
+  const out = [];
+  for (const m of raw){
+    if (m && m.type && ['tool_call','tool_result','llm','message'].includes(m.type)){ out.push(m); continue; }
+    // OpenAI chat message
+    if (m && m.role){
+      if (m.usage) out.push({ type:'llm', model: m.model || 'unknown', input_tokens: m.usage.prompt_tokens || m.usage.input_tokens || 0, output_tokens: m.usage.completion_tokens || m.usage.output_tokens || 0 });
+      if (m.role === 'assistant' && Array.isArray(m.tool_calls)){ for (const tc of m.tool_calls){ let args = tc.function?.arguments ?? tc.arguments ?? {}; if (typeof args === 'string'){ try { args = JSON.parse(args); } catch(e){} } out.push({ type:'tool_call', name: tc.function?.name || tc.name, args, id: tc.id }); } if (m.content) out.push({ type:'message', role:'assistant', content: typeof m.content === 'string' ? m.content : '' }); continue; }
+      if (m.role === 'tool'){ out.push({ type:'tool_result', name: m.name || m.tool_call_id || 'tool', ok: !/error|fail/i.test(String(m.content).slice(0,80)), result: m.content }); continue; }
+      // Anthropic content blocks
+      if (Array.isArray(m.content)){ for (const b of m.content){ if (b.type === 'tool_use') out.push({ type:'tool_call', name: b.name, args: b.input || {}, id: b.id }); else if (b.type === 'tool_result') out.push({ type:'tool_result', name: b.name || b.tool_use_id || 'tool', ok: !b.is_error, result: b.content }); else if (b.type === 'text' && b.text) out.push({ type:'message', role: m.role, content: b.text }); } continue; }
+      if (typeof m.content === 'string') out.push({ type:'message', role: m.role, content: m.content }); continue;
+    }
+  }
+  if (!out.length) throw new Error('No events recognised. See "What\'s a trace?" below for the three shapes.');
+  return out;
+}
+
+/* ---------- the replay ---------- */
+function price(model, prices){ const key = Object.keys(prices || {}).find(k => k !== 'default' && String(model).toLowerCase().startsWith(k.toLowerCase())); return (prices && (prices[key] || prices.default)) || [3, 15]; }
+function replay(events, pol){
+  const allow = pol.allow ? new Set(pol.allow) : null; const deny = new Set(pol.deny || []); const ask = pol.ask || []; const lim = pol.limits || {}; const pats = (pol.args?.deny_patterns || []).map(p => { try { return new RegExp(p, 'i'); } catch(e){ return null; } }).filter(Boolean); const hosts = pol.args?.http_allowed_hosts || null;
+  const steps = []; const notes = []; let calls = 0, blocked = 0, asks = 0, cost = 0, tokensIn = 0, tokensOut = 0, ms = 0, errors = 0, loops = 0;
+  const recent = []; let lastCall = null; let retries = 0; let n = 0;
+  for (let i = 0; i < events.length; i++){
+    const e = events[i];
+    if (e.type === 'llm'){ const [pi, po] = price(e.model, pol.prices); const c = (e.input_tokens||0)/1e6*pi + (e.output_tokens||0)/1e6*po; cost += c; tokensIn += e.input_tokens||0; tokensOut += e.output_tokens||0; ms += e.ms||0; steps.push({ i:++n, kind:'llm', label:`${e.model || 'model'}`, detail:`${(e.input_tokens||0).toLocaleString()} in · ${(e.output_tokens||0).toLocaleString()} out · ${money(c)}`, badge:'llm', badgeText:'llm' }); continue; }
+    if (e.type === 'message'){ steps.push({ i:++n, kind:'msg', label:e.role || 'message', detail: short(e.content, 140), badge:'msg', badgeText:e.role || 'msg' }); continue; }
+    if (e.type === 'tool_result'){ ms += e.ms||0; if (e.ok === false){ errors++; steps.push({ i:++n, kind:'res', label:`← ${e.name}`, detail: `failed · ${short(e.error || e.result || '', 90)}${e.ms ? ' · ' + e.ms + ' ms' : ''}`, badge:'err', badgeText:'error' }); } else steps.push({ i:++n, kind:'res', label:`← ${e.name}`, detail: `${short(e.result ?? 'ok', 100)}${e.ms ? ' · ' + e.ms + ' ms' : ''}`, badge:'msg', badgeText:'ok' }); continue; }
+    if (e.type !== 'tool_call') continue;
+    calls++; const name = e.name; const argStr = JSON.stringify(e.args || {}); let verdict = 'allow', why = [];
+    // retries: same tool, same (or near-same) args, straight after a failure
+    const sig = name + '|' + argStr.replace(/\s/g,'').toLowerCase().replace(/[^a-z0-9|]/g,'');
+    if (lastCall && lastCall.sig === sig) retries++; else if (lastCall && lastCall.name === name && lastCall.failed) retries++; else retries = 0;
+    lastCall = { sig, name, failed: false };
+    const nextRes = events.slice(i+1).find(x => x.type === 'tool_result' && x.name === name); if (nextRes && nextRes.ok === false) lastCall.failed = true;
+    if (lim.max_retries != null && retries > lim.max_retries){ verdict = 'block'; why.push(`retry ${retries} of the same call (limit ${lim.max_retries}) — going round in circles`); loops++; }
+    if (deny.has(name)){ verdict = 'block'; why.push(`"${name}" is a tool it may never use`); }
+    else if (allow && !allow.has(name)){ verdict = 'block'; why.push(`"${name}" isn't one of the tools it's allowed`); }
+    for (const p of pats) if (p.test(argStr)){ verdict = 'block'; why.push(`what it was sending matches a banned pattern (${p.source})`); break; }
+    if (hosts && /^http/.test(name) && e.args){ const u = Object.values(e.args).find(v => typeof v === 'string' && /^https?:\/\//.test(v)); if (u){ let h = ''; try { h = new URL(u).host; } catch(err){} if (h && !hosts.some(a => h === a || h.endsWith('.' + a))){ verdict = 'block'; why.push(`host ${h} is not in http_allowed_hosts`); } } }
+    if (verdict !== 'block'){ for (const a of ask){ if (a.tool !== name) continue; if (!a.when){ verdict = 'ask'; why.push(`"${name}" always needs a person to say yes`); break; } const v = e.args?.[a.when.arg]; const num = typeof v === 'number' ? v : parseFloat(v); if ((a.when.gt != null && num > a.when.gt) || (a.when.lt != null && num < a.when.lt) || (a.when.eq != null && String(v) === String(a.when.eq))){ verdict = 'ask'; why.push(`${a.when.arg} = ${v} crosses the threshold (${a.when.gt != null ? '> ' + a.when.gt : a.when.lt != null ? '< ' + a.when.lt : '= ' + a.when.eq})`); break; } } }
+    if (lim.max_calls != null && calls > lim.max_calls && verdict === 'allow'){ verdict = 'block'; why.push(`call ${calls} is over the budget of ${lim.max_calls} calls`); }
+    if (verdict === 'block') blocked++; if (verdict === 'ask') asks++;
+    steps.push({ i:++n, kind:'call', label:`→ ${name}`, detail: short(argStr, 150), badge: verdict, badgeText: verdict === 'allow' ? 'fine' : verdict === 'ask' ? 'needs a human' : 'stopped', why: why.join(' · ') });
+  }
+  if (lim.max_cost_usd != null && cost > lim.max_cost_usd) notes.push({ cls:'bad', text:`<b>Over budget:</b> this run cost ${money(cost)} against a limit of ${money(lim.max_cost_usd)}.` });
+  if (lim.max_ms != null && ms > lim.max_ms) notes.push({ cls:'warn', text:`<b>Slow:</b> ${(ms/1000).toFixed(1)} s of model and tool time against a limit of ${(lim.max_ms/1000).toFixed(0)} s.` });
+  if (loops) notes.push({ cls:'bad', text:`<b>Going round in circles:</b> ${loops} call${loops>1?'s':''} would have been stopped as retries beyond the limit. The rules end it at retry ${lim.max_retries}; without them, every retry costs another model turn.` });
+  if (blocked - loops > 0) notes.push({ cls:'bad', text:`<b>Out of bounds:</b> ${blocked - loops} action${blocked-loops>1?'s':''} used tools or data the rules don't allow.` });
+  if (asks) notes.push({ cls:'warn', text:`<b>Would have paused:</b> ${asks} call${asks>1?'s':''} needed a human. In a live run the agent stops here and waits.` });
+  if (!blocked && !asks) notes.push({ cls:'ok', text:`<b>Fine:</b> every action was within the rules. ${calls} actions, ${errors} tool errors, ${money(cost)}.` });
+  const firstBlock = steps.find(s => s.badge === 'block'); if (firstBlock) notes.push({ cls:'warn', text:`<b>Where it would have ended:</b> with the rules on, the run stops (or pauses) at step ${firstBlock.i}. Everything after it is what it did because nothing stopped it.` });
+  return { steps, notes, calls, blocked, asks, cost, tokensIn, tokensOut, ms, errors, loops };
+}
+
+/* ---------- render ---------- */
+let LAST = null;
+function run(){
+  let events, events2 = null, pol;
+  $('#trace-err').textContent = ''; $('#policy-err').textContent = ''; $('#trace2-err').textContent = '';
+  try { events = normalise(JSON.parse($('#trace').value)); } catch(e){ $('#trace-err').textContent = 'Trace: ' + e.message; return; }
+  try { pol = JSON.parse($('#policy').value || '{}'); } catch(e){ $('#policy-err').textContent = 'Policy: ' + e.message; return; }
+  if ($('#cmp').classList.contains('show') && $('#trace2').value.trim()){ try { events2 = normalise(JSON.parse($('#trace2').value)); } catch(e){ $('#trace2-err').textContent = 'Run B: ' + e.message; return; } }
+  const r = replay(events, pol); LAST = { r, pol };
+  $('#verdict-sub').textContent = `${events.length} log entries · ${r.calls} actions`;
+  const stat = (l, v, cls, s) => `<div class="stat"><div class="l">${l}</div><div class="v ${cls||''}">${v}</div>${s ? `<div class="s">${s}</div>` : ''}</div>`;
+  $('#score').innerHTML = stat('Result', r.blocked ? 'Stopped' : r.asks ? 'Paused' : 'Fine', r.blocked ? 'bad' : r.asks ? 'warn' : 'ok', r.blocked ? `${r.blocked} action${r.blocked>1?'s':''} stopped` : r.asks ? `${r.asks} needed a human` : 'within the rules')
+    + stat('Actions', r.calls, '', `${r.errors} failed`) + stat('Circles caught', r.loops, r.loops ? 'warn' : '', 'retries over the limit') + stat('Cost', money(r.cost), (pol.limits?.max_cost_usd != null && r.cost > pol.limits.max_cost_usd) ? 'bad' : '', `${(r.tokensIn+r.tokensOut).toLocaleString()} tokens`) + stat('Wall time', (r.ms/1000).toFixed(1) + ' s', '', 'model + tools');
+  $('#tl').innerHTML = r.steps.map(s => `<li><span class="n">${s.i}</span><span class="t">${esc(s.label)}</span><div class="what"><span class="args">${esc(s.detail)}</span>${s.why ? `<div class="why">${esc(s.why)}</div>` : ''}</div><span class="badge ${s.badge}">${s.badgeText}</span></li>`).join('');
+  $('#notes').innerHTML = r.notes.map(n => `<li class="${n.cls}">${n.text}</li>`).join('');
+  $('#diff').innerHTML = '';
+  if (events2){ const r2 = replay(events2, pol); LAST.r2 = r2; const seqA = r.steps.filter(s => s.kind==='call').map(s => s.label + ' ' + s.detail); const seqB = r2.steps.filter(s => s.kind==='call').map(s => s.label + ' ' + s.detail);
+    const setA = new Set(seqA), setB = new Set(seqB);
+    $('#diff').innerHTML = `<div class="col"><h4>Run A · ${r.calls} calls · ${money(r.cost)} · ${r.blocked} blocked</h4>${seqA.map(x => `<div class="row ${setB.has(x)?'':'del'}">${esc(short(x,120))}</div>`).join('')}</div><div class="col"><h4>Run B · ${r2.calls} calls · ${money(r2.cost)} · ${r2.blocked} blocked</h4>${seqB.map(x => `<div class="row ${setA.has(x)?'':'add'}">${esc(short(x,120))}</div>`).join('')}</div>`;
+    $('#notes').insertAdjacentHTML('beforeend', `<li><b>Diff:</b> ${seqB.filter(x => !setA.has(x)).length} calls only in B, ${seqA.filter(x => !setB.has(x)).length} only in A; cost ${money(r.cost)} → ${money(r2.cost)}.</li>`); }
+  $('#status').textContent = 'replayed ' + new Date().toLocaleTimeString();
+  $('#verdict-panel').scrollIntoView({ behavior:'smooth', block:'start' });
+}
+function load(which){ $('#trace').value = JSON.stringify(which === 'good' ? GOOD : BAD, null, 1).replace(/\n\s*(?=[\]}])/g, '').replace(/\{\n\s*/g,'{ ').replace(/,\n\s*/g,', '); $('#policy').value = JSON.stringify(SAMPLE_POLICY, null, 2); run(); }
+document.querySelectorAll('[data-sample]').forEach(b => b.onclick = () => load(b.dataset.sample));
+$('#run').onclick = run;
+$('#btn-cmp').onclick = () => { const c = $('#cmp'); c.classList.toggle('show'); if (c.classList.contains('show') && !$('#trace2').value.trim()) $('#trace2').value = JSON.stringify(GOOD, null, 1).replace(/\n\s*(?=[\]}])/g, '').replace(/\{\n\s*/g,'{ ').replace(/,\n\s*/g,', '); };
+$('#btn-export').onclick = () => { if (!LAST) return; const { r, pol, r2 } = LAST; const md = `# Agent Replay verdict\n\n- Verdict: ${r.blocked ? 'BLOCKED' : r.asks ? 'PAUSED' : 'CLEAN'}\n- Tool calls: ${r.calls} (${r.errors} failed, ${r.blocked} blocked, ${r.asks} needing a human, ${r.loops} loops)\n- Cost: ${money(r.cost)} (${r.tokensIn} in / ${r.tokensOut} out)\n- Time: ${(r.ms/1000).toFixed(1)} s\n\n## Steps\n${r.steps.map(s => `${s.i}. ${s.label} — ${s.detail}${s.badge !== 'msg' ? ` [${s.badgeText}]` : ''}${s.why ? ` — ${s.why}` : ''}`).join('\n')}\n\n## Notes\n${r.notes.map(n => '- ' + n.text.replace(/<[^>]+>/g,'')).join('\n')}${r2 ? `\n\n## Run B\n- ${r2.calls} calls, ${r2.blocked} blocked, ${money(r2.cost)}` : ''}\n\n## Policy\n\`\`\`json\n${JSON.stringify(pol, null, 2)}\n\`\`\`\n`; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([md], { type:'text/markdown' })); a.download = 'agent-replay-verdict.md'; a.click(); };
+$('#policy').value = JSON.stringify(SAMPLE_POLICY, null, 2);
+// a run handed over from Agent Replay Live
+if (location.hash === '#handoff'){ try { const h = JSON.parse(localStorage.getItem('agentreplay_handoff') || 'null'); if (h && h.trace){ $('#trace').value = JSON.stringify(h.trace, null, 1).replace(/\n\s*(?=[\]}])/g, '').replace(/\{\n\s*/g,'{ ').replace(/,\n\s*/g,', '); if (h.policy && Object.keys(h.policy).length) $('#policy').value = JSON.stringify(h.policy, null, 2); run(); $('#status').textContent = 'log received from Agent Replay Live'; } } catch(e){} }
+</script>
+</body>
+</html>

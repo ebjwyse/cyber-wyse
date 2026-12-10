@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Log Lab — paste logs, click to filter, export the query</title>
+<meta name="description" content="Paste raw log lines — nginx, JSON, syslog, logfmt — and Log Lab detects the format, breaks each line into fields, lets you build a filter by clicking values, and exports it as grep, jq, LogQL or awk. Browser-only.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;800&family=Share+Tech+Mono&family=DM+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0a0a0c; --bg2:#101014; --bg3:#16161c; --line:#23232c; --line2:#2e2e3a;
+  --text:#e8e8ee; --muted:#8a8a99; --dim:#5a5a6a;
+  --teal:#00e5b4; --teal-dim:rgba(0,229,180,.14); --gold:#d4af37; --gold-dim:rgba(212,175,55,.14);
+  --red:#ff5c7a; --red-dim:rgba(255,92,122,.14); --green:#36e27a; --purple:#7b61ff; --blue:#5b9cf6; --orange:#ff9f43;
+  --mono:'Share Tech Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+  --sans:'DM Sans',system-ui,-apple-system,sans-serif;
+  --display:'Syne',var(--sans);
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased}
+body{min-height:100vh;background-image:radial-gradient(1200px 500px at 50% -10%,rgba(0,229,180,.08),transparent 60%)}
+a{color:var(--teal);text-decoration:none} a:hover{text-decoration:underline}
+h1,h2,h3{font-family:var(--display);margin:0;letter-spacing:-.01em}
+button,input,select,textarea{font:inherit;color:inherit}
+::selection{background:var(--teal);color:#000}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+header{padding:38px 0 26px;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.brand h1{font-size:clamp(28px,5vw,44px);font-weight:800;text-transform:uppercase;letter-spacing:.02em}
+.brand h1 span{color:var(--teal)}
+.brand .ver{font-family:var(--mono);color:var(--gold);font-size:13px}
+.tag{color:var(--muted);max-width:760px;margin-top:10px;font-size:16px}
+.tag b{color:var(--text);font-weight:500}
+.crumbs{font-family:var(--mono);font-size:12px;color:var(--dim);margin-bottom:14px;text-transform:uppercase;letter-spacing:.12em}
+.crumbs a{color:var(--muted)}
+main{padding:28px 0 60px;display:grid;gap:28px}
+section.card{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:20px}
+.sec-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.sec-head h2{font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:.14em;color:var(--teal)}
+.sec-head h2 .n{font-family:var(--mono);color:var(--gold);margin-right:10px;font-weight:400;letter-spacing:0}
+.sec-head .hint{font-size:13px;color:var(--muted);flex-basis:100%}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+.btn{appearance:none;background:var(--bg3);border:1px solid var(--line2);color:var(--text);border-radius:8px;padding:8px 14px;font-size:13px;cursor:pointer;font-family:var(--mono);letter-spacing:.04em;transition:all .15s;white-space:nowrap}
+.btn:hover{border-color:var(--teal);color:var(--teal)}
+.btn.sm{padding:5px 10px;font-size:12px}
+.btn.danger:hover{border-color:var(--red);color:var(--red)}
+select,input[type=text]{background:var(--bg);border:1px solid var(--line2);border-radius:8px;padding:8px 11px;outline:none;width:100%;font-family:var(--mono);font-size:13px}
+select:focus,input:focus{border-color:var(--teal)}
+
+.how{border:1px solid var(--line);border-left:3px solid var(--gold);border-radius:12px;padding:20px 22px;background:linear-gradient(90deg,var(--gold-dim),transparent 40%)}
+.how-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+@media(max-width:820px){.how-grid{grid-template-columns:1fr;gap:16px}}
+.how-step{position:relative;padding-left:34px}
+.how-step .k{position:absolute;left:0;top:2px;width:24px;height:24px;border-radius:50%;border:1px solid var(--gold);color:var(--gold);font-family:var(--mono);font-size:12px;display:grid;place-items:center}
+.how-step h3{font-size:15px;font-weight:800;margin-bottom:4px}
+.how-step p{margin:0;font-size:13.5px;color:var(--muted)}
+.how-step p b{color:var(--text);font-weight:600}
+.how-foot{margin:14px 0 0;font-size:13px;color:var(--muted);border-top:1px dashed var(--line);padding-top:10px}
+.how-foot b{color:var(--teal);font-weight:600;font-family:var(--mono);font-size:12px}
+.eg{margin-top:12px;border-top:1px dashed var(--line);padding-top:10px}
+.eg summary{cursor:pointer;font-family:var(--mono);font-size:12px;color:var(--teal);list-style:none;letter-spacing:.04em}
+.eg summary::-webkit-details-marker{display:none}
+.eg summary::before{content:'▸ ';color:var(--gold)} .eg[open] summary::before{content:'▾ '}
+.eg-body{margin-top:12px;font-size:14px;color:var(--muted)}
+.eg-body p{margin:0 0 10px} .eg-body p b{color:var(--text);font-weight:600}
+.eg-body i{font-family:var(--mono);font-style:normal;color:var(--gold);font-size:12.5px}
+.eg pre{background:var(--bg);border:1px solid var(--line2);border-radius:8px;padding:10px 12px;font-family:var(--mono);font-size:12px;color:var(--text);white-space:pre-wrap;margin:8px 0 12px;line-height:1.6}
+
+textarea.logs{width:100%;min-height:200px;background:var(--bg);border:1px solid var(--line2);border-radius:10px;padding:12px 14px;font-family:var(--mono);font-size:12.5px;line-height:1.55;color:var(--text);outline:none;resize:vertical;white-space:pre;overflow:auto}
+textarea.logs:focus{border-color:var(--teal)}
+.detect{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:10px;font-family:var(--mono);font-size:12.5px;color:var(--muted)}
+.detect b{color:var(--teal);font-weight:400}
+.detect select{width:auto;padding:5px 9px;font-size:12px}
+
+/* fields */
+.fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.fld{background:var(--bg);border:1px solid var(--line2);border-radius:10px;padding:10px 12px}
+.fld .name{font-family:var(--mono);font-size:12px;color:var(--gold);display:flex;justify-content:space-between;margin-bottom:6px}
+.fld .name span{color:var(--dim)}
+.fld .vals{display:flex;flex-direction:column;gap:3px}
+.val{display:flex;justify-content:space-between;gap:8px;font-family:var(--mono);font-size:11.5px;color:var(--muted);cursor:pointer;padding:2px 6px;border-radius:5px;transition:background .12s}
+.val:hover{background:var(--teal-dim);color:var(--teal)}
+.val .v{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px}
+.val .c{color:var(--dim)}
+.val .bar{height:3px;background:var(--line2);border-radius:2px;margin-top:3px}
+.val .bar i{display:block;height:100%;background:var(--teal);border-radius:2px}
+
+/* filters */
+.frow{display:grid;grid-template-columns:1.1fr 1fr 1.6fr auto;gap:8px;align-items:center;margin-bottom:8px}
+@media(max-width:700px){.frow{grid-template-columns:1fr 1fr}.frow input{grid-column:1/-1}}
+.empty{color:var(--dim);font-size:13.5px;padding:10px 0}
+.count{font-family:var(--mono);font-size:13px;color:var(--muted);margin-top:8px}
+.count b{color:var(--teal);font-weight:400}
+
+/* export */
+.exports{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:900px){.exports{grid-template-columns:1fr}}
+.ex{background:var(--bg);border:1px solid var(--line2);border-radius:10px;overflow:hidden}
+.ex .h{display:flex;justify-content:space-between;align-items:center;padding:7px 12px;background:var(--bg3);font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--gold);border-bottom:1px solid var(--line)}
+.ex .h small{color:var(--dim);letter-spacing:0;text-transform:none;font-size:11px}
+.ex pre{margin:0;padding:12px;font-family:var(--mono);font-size:12.5px;color:var(--text);white-space:pre-wrap;word-break:break-all;line-height:1.6;min-height:44px}
+.ex .btn{padding:3px 9px;font-size:11px}
+
+/* table */
+.tbl{overflow:auto;border:1px solid var(--line2);border-radius:10px;max-height:460px}
+table{border-collapse:collapse;width:100%;font-family:var(--mono);font-size:12px}
+th{position:sticky;top:0;background:var(--bg3);color:var(--gold);text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);font-weight:400;letter-spacing:.06em;white-space:nowrap}
+td{padding:5px 10px;border-bottom:1px solid var(--line);color:var(--muted);white-space:nowrap;max-width:360px;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+td:hover{color:var(--teal);background:var(--teal-dim)}
+tr.hit td{color:var(--text)}
+td.lvl-error,td.lvl-err,td.lvl-crit,td.lvl-fatal{color:var(--red)} td.lvl-warn,td.lvl-warning{color:var(--orange)} td.lvl-info{color:var(--teal)} td.lvl-debug{color:var(--dim)}
+td.st-5{color:var(--red)} td.st-4{color:var(--orange)} td.st-2{color:var(--green)} td.st-3{color:var(--blue)}
+.note{font-size:12.5px;color:var(--dim);margin-top:10px}
+footer{border-top:1px solid var(--line);padding:24px 0 40px;font-size:13px;color:var(--dim);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+footer .mono{font-family:var(--mono)}
+
+.kit{border-bottom:1px solid var(--line);background:var(--bg2)}
+.kit .wrap{display:flex;align-items:center;gap:6px 18px;flex-wrap:wrap;padding-top:9px;padding-bottom:9px;font-family:var(--mono);font-size:12px;color:var(--dim)}
+.kit a{color:var(--muted)} .kit a:hover{color:var(--teal);text-decoration:none} .kit a.cur{color:var(--teal);border-bottom:1px solid var(--teal)}
+.kit .lab{color:var(--gold);letter-spacing:.12em;text-transform:uppercase;font-size:11px}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="crumbs"><a href="/">cyber-wyse.com</a> &nbsp;/&nbsp; tools &nbsp;/&nbsp; log lab</div>
+    <div class="brand"><h1>Log<span>lab</span></h1><span class="ver">v1.0 &middot; browser-only</span></div>
+    <p class="tag"><b>Raw logs are a wall of text with an answer hidden in it.</b> Paste a chunk — nginx, JSON lines, syslog, logfmt, anything with columns — and Log Lab works out the format, splits every line into fields, and shows you what's in each one. Click a value to filter. The filter you build comes out as a <b>grep</b>, <b>jq</b>, <b>LogQL</b> or <b>awk</b> one-liner you can paste straight into a terminal or Grafana. Nothing leaves your browser.</p>
+  </div>
+</header>
+<div class="kit"><div class="wrap"><a class="lab" href="tools.html">cyber-wyse toolkit</a> <a href="promptwatch.html">Promptwatch</a> <span>&middot;</span> <a href="toolguard.html">Tool Guard</a> <span>&middot;</span> <a href="tokenwindow.html">Token Window</a> <span>&middot;</span> <a href="nexus-pilot.html">Nexus Cross-Validation</a> <span>&middot;</span> <a href="loglab.html" class="cur">Log Lab</a> <span>&middot;</span> <a href="entropy.html">Entropy Meter</a> <span>&middot;</span> <a href="plainenglish.html">Plain English</a> <span>&middot;</span> <a href="weatherwindow.html">Weather Window</a> <span>&middot;</span> <a href="firstpressing.html">First Pressing</a> <span style="margin-left:auto"><a href="tools.html">all tools &rarr;</a></span></div></div>
+
+<main class="wrap">
+
+  <section class="how">
+    <div class="how-grid">
+      <div class="how-step"><span class="k">1</span><h3>Paste some lines</h3><p>Any log you have — a web server access log, a container's JSON output, a syslog extract. The page <b>detects the format</b> and names the fields; override it if it guesses wrong.</p></div>
+      <div class="how-step"><span class="k">2</span><h3>Click what you're looking for</h3><p>Each field shows its most common values with a count. Click one — <b>status 500</b>, <b>level error</b>, a path, an IP — and it becomes a filter. Stack as many as you need.</p></div>
+      <div class="how-step"><span class="k">3</span><h3>Take the query with you</h3><p>The same filter is written out four ways: <b>grep</b> for the box, <b>jq</b> for JSON, <b>LogQL</b> for Grafana Loki, <b>awk</b> for columns. Copy the one that matches where the real logs live.</p></div>
+    </div>
+    <p class="how-foot">New here? Hit <b>Load nginx sample</b>, then click <b>500</b> under the status field. The grep and LogQL lines fill in instantly.</p>
+    <details class="eg">
+      <summary>Why not just grep? Show me an example</summary>
+      <div class="eg-body">
+        <p>You can — once you know what you're grepping for. The hard part of a 3 a.m. incident is usually the five minutes before that, when you have 20,000 lines and no idea which field matters. Say the on-call alert says "error rate up" and you pull the last few minutes of nginx access log:</p>
+        <pre>10.0.0.14 - - [28/Oct/2026:13:41:02 -0700] "POST /api/checkout HTTP/1.1" 500 212 "-" "Mozilla/5.0 …"
+10.0.0.9 - - [28/Oct/2026:13:41:02 -0700] "GET /static/app.js HTTP/1.1" 200 48211 "-" "Mozilla/5.0 …"
+10.0.0.14 - - [28/Oct/2026:13:41:03 -0700] "POST /api/checkout HTTP/1.1" 500 212 "-" "Mozilla/5.0 …"</pre>
+        <p>Paste that in and the <b>status</b> field immediately shows <i>200 × 1,840 · 500 × 61 · 404 × 12</i>. Click <b>500</b>. Now the <b>path</b> field, filtered, shows <i>/api/checkout × 58</i>. Click that too. Two clicks, and you know the problem is one endpoint, not the whole site — and the <b>ip</b> field tells you it's mostly one client hammering it.</p>
+        <p>Now you need the same question against the real logs in Loki, where the last hour lives. The export panel already has it written:</p>
+        <pre>{job="nginx"} | pattern `&lt;ip&gt; - - [&lt;ts&gt;] "&lt;method&gt; &lt;path&gt; &lt;_&gt;" &lt;status&gt; &lt;_&gt;` | status="500" | path="/api/checkout"</pre>
+        <p>That's the whole idea: do the exploring on a pasted sample where clicking is fast, then take the exact query to the system that has all the data.</p>
+      </div>
+    </details>
+  </section>
+
+  <!-- 01 INPUT -->
+  <section class="card">
+    <div class="sec-head"><h2><span class="n">01</span>Log lines</h2>
+      <div class="tools">
+        <button class="btn sm" data-sample="nginx">Load nginx sample</button>
+        <button class="btn sm" data-sample="json">Load JSON sample</button>
+        <button class="btn sm" data-sample="syslog">Load syslog sample</button>
+        <button class="btn sm" data-sample="logfmt">Load logfmt sample</button>
+        <button class="btn sm danger" id="btn-clear">Clear</button>
+      </div></div>
+    <textarea class="logs" id="logs" spellcheck="false" placeholder="Paste log lines here — up to a few thousand is fine."></textarea>
+    <div class="detect">
+      <span>detected: <b id="fmt-name">—</b></span>
+      <span>lines: <b id="line-count">0</b></span>
+      <span>parsed: <b id="parsed-count">0</b></span>
+      <label>format <select id="fmt-override"><option value="auto">auto</option><option value="nginx">nginx / apache combined</option><option value="json">JSON lines</option><option value="syslog">syslog</option><option value="logfmt">logfmt (key=value)</option><option value="columns">whitespace columns</option></select></label>
+    </div>
+  </section>
+
+  <!-- 02 FIELDS -->
+  <section class="card">
+    <div class="sec-head"><h2><span class="n">02</span>Fields</h2><span class="hint">Top values per field, counted across the lines that match the current filter. Click a value to filter on it.</span></div>
+    <div class="fields" id="fields"><div class="empty">Paste some logs or load a sample.</div></div>
+  </section>
+
+  <!-- 03 FILTER -->
+  <section class="card">
+    <div class="sec-head"><h2><span class="n">03</span>Filter</h2>
+      <div class="tools"><button class="btn sm" id="btn-add">+ Add condition</button><button class="btn sm danger" id="btn-reset">Reset</button></div>
+      <span class="hint">Conditions are ANDed. "contains" and "regex" are case-insensitive; "regex" uses JavaScript syntax.</span></div>
+    <div id="filters"><div class="empty">No conditions — click a value above, or add one.</div></div>
+    <div class="count" id="count"></div>
+  </section>
+
+  <!-- 04 EXPORT -->
+  <section class="card">
+    <div class="sec-head"><h2><span class="n">04</span>The same filter, four ways</h2></div>
+    <div class="exports" id="exports"></div>
+    <p class="note">grep works on the raw text, so it matches the value anywhere in the line and is the loosest of the four. jq and LogQL filter by named field and are exact. awk uses column numbers for whitespace-separated formats. For LogQL, change <code style="color:var(--gold)">{job="…"}</code> to your stream selector.</p>
+  </section>
+
+  <!-- 05 TABLE -->
+  <section class="card">
+    <div class="sec-head"><h2><span class="n">05</span>Matching lines</h2><span class="hint">Click any cell to filter on it. Showing up to 500 rows.</span></div>
+    <div class="tbl" id="tbl"></div>
+  </section>
+
+</main>
+
+<footer class="wrap">
+  <div>Log Lab is a <a href="/">cyber-wyse.com</a> tool. Built as the day-to-day companion to the <a href="work-hardening.html">Grafana / Loki detection stack</a> write-up.</div>
+  <div class="mono">single file &middot; no network &middot; MIT</div>
+</footer>
+
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ---------- samples ---------- */
+function ts(i, base){ const d = new Date(base + i*1300); const p = n => String(n).padStart(2,'0'); return `${p(d.getDate())}/Oct/2026:${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())} -0700`; }
+const SAMPLES = {
+  nginx(){ const base = Date.UTC(2026,9,28,20,41,0); const ips=['10.0.0.14','10.0.0.9','203.0.113.42','198.51.100.7','10.0.0.22','192.0.2.88']; const paths=[['GET','/',200,5120],['GET','/static/app.js',200,48211],['GET','/api/products',200,2310],['POST','/api/checkout',500,212],['POST','/api/checkout',200,340],['GET','/favicon.ico',404,153],['GET','/admin',403,98],['GET','/api/products?page=2',200,2290],['POST','/api/login',401,77],['GET','/healthz',200,2]]; const ua=['Mozilla/5.0 (Macintosh)','Mozilla/5.0 (iPhone)','curl/8.4.0','python-requests/2.31','Mozilla/5.0 (Windows NT 10.0)'];
+    let out=[]; for (let i=0;i<180;i++){ let p = paths[(i*7+3)%paths.length]; if (i%3===0 && i>60) p = paths[3]; const ip = (p===paths[3] && i%4) ? ips[2] : ips[i%ips.length]; out.push(`${ip} - - [${ts(i,base)}] "${p[0]} ${p[1]} HTTP/1.1" ${p[2]} ${p[3]} "-" "${ua[i%ua.length]}"`); } return out.join('\n'); },
+  json(){ const base = Date.UTC(2026,9,28,20,41,0); const lv=['info','info','info','debug','warn','error','info']; const svc=['api','api','worker','auth','api','cache']; const msgs={info:['request complete','cache hit','job finished','session refreshed'],debug:['pool checkout','retry scheduled'],warn:['slow query','upstream latency high','rate limit near'],error:['db connection reset','payment gateway timeout','unhandled exception']};
+    let out=[]; for (let i=0;i<160;i++){ const l = i>90 && i%4===0 ? 'error' : lv[i%lv.length]; const m = msgs[l][i%msgs[l].length]; const o = {ts:new Date(base+i*900).toISOString(), level:l, service: l==='error' && i>90 ? 'api' : svc[i%svc.length], msg:m, request_id:'req_'+(1000+i*17%9000).toString(36), duration_ms: l==='warn'? 1200+i%800 : 20+i%140}; if (l==='error') o.err = m==='payment gateway timeout' ? 'ETIMEDOUT' : 'ECONNRESET'; if (o.service==='api') o.path = ['/api/products','/api/checkout','/api/cart'][i%3]; out.push(JSON.stringify(o)); } return out.join('\n'); },
+  syslog(){ const host=['web-01','web-02','db-01','bastion']; const progs=['sshd','kernel','systemd','cron','nginx','fail2ban']; const lines={sshd:['Accepted publickey for deploy from 10.0.0.5 port 51234 ssh2','Failed password for invalid user admin from 203.0.113.42 port 44112 ssh2','Failed password for root from 203.0.113.42 port 44120 ssh2','Disconnected from 203.0.113.42 port 44120'],kernel:['[UFW BLOCK] IN=eth0 SRC=198.51.100.7 DST=10.0.0.14 PROTO=TCP DPT=23','usb 1-1: new high-speed USB device'],systemd:['Started Session 412 of user deploy.','Reloading.'],cron:['(root) CMD (/usr/local/bin/backup.sh)'],nginx:['worker process 1832 exited on signal 9','signal process started'],fail2ban:['[sshd] Ban 203.0.113.42','[sshd] Found 203.0.113.42']};
+    let out=[]; for (let i=0;i<140;i++){ const p = i%5===0 ? 'sshd' : progs[(i*3)%progs.length]; const h = p==='sshd'? 'bastion' : host[i%host.length]; const arr = lines[p]; const l = p==='sshd' && i>40 ? arr[1+(i%3)] : arr[i%arr.length]; const m = String(41 + Math.floor(i/40)).padStart(2,'0'); const s = String((i*13)%60).padStart(2,'0'); out.push(`Oct 28 13:${m}:${s} ${h} ${p}[${1000+i*31%9000}]: ${l}`); } return out.join('\n'); },
+  logfmt(){ const base = Date.UTC(2026,9,28,20,41,0); const lv=['info','info','warn','info','error','info']; const routes=['/api/products','/api/checkout','/api/cart','/healthz'];
+    let out=[]; for (let i=0;i<150;i++){ const l = i>70 && i%5===0 ? 'error' : lv[i%lv.length]; const r = l==='error' ? '/api/checkout' : routes[i%routes.length]; const st = l==='error'?502: l==='warn'?429:200; out.push(`time=${new Date(base+i*1100).toISOString()} level=${l} method=${i%4?'GET':'POST'} route=${r} status=${st} dur=${l==='warn'?900+i%500:15+i%120}ms user=u${100+i%23}${l==='error'?' err="upstream closed connection"':''}`); } return out.join('\n'); }
+};
+
+/* ---------- parsers ---------- */
+const NGINX_RE = /^(\S+) (\S+) (\S+) \[([^\]]+)\] "(\S+) (\S+)(?: (\S+))?" (\d{3}) (\S+)(?: "([^"]*)" "([^"]*)")?/;
+const SYSLOG_RE = /^([A-Z][a-z]{2}\s+\d{1,2} \d{2}:\d{2}:\d{2}) (\S+) ([^\s\[:]+)(?:\[(\d+)\])?: (.*)$/;
+const PARSERS = {
+  nginx:{ name:'nginx / apache combined', test:l => NGINX_RE.test(l), parse(l){ const m = l.match(NGINX_RE); if(!m) return null; return {ip:m[1], user:m[3], ts:m[4], method:m[5], path:m[6], status:m[8], bytes:m[9], referer:m[10]||'-', agent:m[11]||'-'}; } },
+  json:{ name:'JSON lines', test:l => /^\s*\{.*\}\s*$/.test(l), parse(l){ try { const o = JSON.parse(l); const out = {}; for (const [k,v] of Object.entries(o)) out[k] = (v && typeof v === 'object') ? JSON.stringify(v) : String(v); return out; } catch(e){ return null; } } },
+  syslog:{ name:'syslog', test:l => SYSLOG_RE.test(l), parse(l){ const m = l.match(SYSLOG_RE); if(!m) return null; return {ts:m[1], host:m[2], program:m[3], pid:m[4]||'-', message:m[5]}; } },
+  logfmt:{ name:'logfmt (key=value)', test:l => (l.match(/\b[\w.-]+=(?:"[^"]*"|\S+)/g)||[]).length >= 2, parse(l){ const out = {}; for (const m of l.matchAll(/([\w.-]+)=("([^"]*)"|\S+)/g)) out[m[1]] = m[3] !== undefined ? m[3] : m[2]; return Object.keys(out).length ? out : null; } },
+  columns:{ name:'whitespace columns', test:() => true, parse(l){ const c = l.trim().split(/\s+/); const out = {}; c.forEach((v,i) => out['col'+(i+1)] = v); return out; } },
+};
+function detect(lines){
+  const sample = lines.slice(0, 40);
+  for (const k of ['nginx','json','syslog','logfmt']){ const hits = sample.filter(PARSERS[k].test).length; if (hits >= sample.length * 0.6) return k; }
+  return 'columns';
+}
+
+/* ---------- state ---------- */
+let rows = [], fmt = 'columns', filters = [];
+const OPS = [['eq','equals'],['ne','not equals'],['contains','contains'],['ncontains','not contains'],['regex','matches regex'],['gte','≥ (numeric)'],['lte','≤ (numeric)']];
+
+function parseAll(){
+  const text = $('#logs').value; const lines = text.split(/\r?\n/).filter(l => l.trim());
+  const ov = $('#fmt-override').value; fmt = ov === 'auto' ? (lines.length ? detect(lines) : 'columns') : ov;
+  const P = PARSERS[fmt];
+  rows = lines.map(l => { const f = P.parse(l); return f ? {raw:l, f} : null; }).filter(Boolean);
+  $('#fmt-name').textContent = lines.length ? P.name + (ov==='auto' ? '' : ' (manual)') : '—';
+  $('#line-count').textContent = lines.length; $('#parsed-count').textContent = rows.length;
+  render();
+}
+function matches(r){
+  return filters.every(fl => {
+    const v = r.f[fl.field]; if (v === undefined) return fl.op === 'ne' || fl.op === 'ncontains';
+    const a = String(v), b = fl.value;
+    switch (fl.op){
+      case 'eq': return a === b; case 'ne': return a !== b;
+      case 'contains': return a.toLowerCase().includes(b.toLowerCase()); case 'ncontains': return !a.toLowerCase().includes(b.toLowerCase());
+      case 'regex': try { return new RegExp(b,'i').test(a); } catch(e){ return false; }
+      case 'gte': return parseFloat(a) >= parseFloat(b); case 'lte': return parseFloat(a) <= parseFloat(b);
+    } return true;
+  });
+}
+function addFilter(field, op, value){ filters.push({field, op, value}); render(); }
+
+/* ---------- render ---------- */
+function render(){
+  const hit = rows.filter(matches);
+  // fields
+  const fieldNames = []; const seen = new Set();
+  for (const r of rows) for (const k of Object.keys(r.f)) if (!seen.has(k)) { seen.add(k); fieldNames.push(k); }
+  const fh = $('#fields');
+  if (!rows.length) fh.innerHTML = '<div class="empty">Paste some logs or load a sample.</div>';
+  else fh.innerHTML = fieldNames.map(k => {
+    const counts = new Map(); for (const r of hit){ const v = r.f[k]; if (v !== undefined) counts.set(v, (counts.get(v)||0)+1); }
+    const top = [...counts.entries()].sort((a,b)=>b[1]-a[1]).slice(0,6); const max = top[0]?.[1] || 1;
+    return `<div class="fld"><div class="name">${esc(k)}<span>${counts.size} distinct</span></div><div class="vals">${top.map(([v,c]) => `<div class="val" data-f="${esc(k)}" data-v="${esc(v)}" title="filter ${esc(k)} = ${esc(v)}"><div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;gap:8px"><span class="v">${esc(v)}</span><span class="c">${c}</span></div><div class="bar"><i style="width:${c/max*100}%"></i></div></div></div>`).join('')}</div></div>`;
+  }).join('');
+  fh.querySelectorAll('.val').forEach(el => el.onclick = () => addFilter(el.dataset.f, 'eq', el.dataset.v));
+  // filters
+  const ff = $('#filters');
+  if (!filters.length) ff.innerHTML = '<div class="empty">No conditions — click a value above, or add one.</div>';
+  else ff.innerHTML = filters.map((fl,i) => `<div class="frow"><select data-i="${i}" data-k="field">${fieldNames.map(k=>`<option ${k===fl.field?'selected':''}>${esc(k)}</option>`).join('')}</select><select data-i="${i}" data-k="op">${OPS.map(([o,l])=>`<option value="${o}" ${o===fl.op?'selected':''}>${l}</option>`).join('')}</select><input type="text" data-i="${i}" data-k="value" value="${esc(fl.value)}" spellcheck="false"><button class="btn sm danger" data-del="${i}">×</button></div>`).join('');
+  ff.querySelectorAll('select,input').forEach(el => el.oninput = e => { filters[+el.dataset.i][el.dataset.k] = el.value; render(); });
+  ff.querySelectorAll('[data-del]').forEach(el => el.onclick = () => { filters.splice(+el.dataset.del,1); render(); });
+  $('#count').innerHTML = rows.length ? `<b>${hit.length}</b> of ${rows.length} lines match${filters.length ? ` (${Math.round(hit.length/rows.length*100)}%)` : ''}` : '';
+  // exports
+  renderExports(fieldNames);
+  // table
+  const t = $('#tbl');
+  if (!rows.length) { t.innerHTML = ''; return; }
+  const cols = fieldNames.filter(k => !['referer','agent'].includes(k) || fieldNames.length < 6);
+  t.innerHTML = `<table><thead><tr>${cols.map(k=>`<th>${esc(k)}</th>`).join('')}</tr></thead><tbody>${hit.slice(0,500).map(r => `<tr class="hit">${cols.map(k => { const v = r.f[k] ?? ''; const cls = k==='level' ? ' lvl-'+String(v).toLowerCase() : k==='status' && /^\d/.test(v) ? ' st-'+String(v)[0] : ''; return `<td class="${cls}" data-f="${esc(k)}" data-v="${esc(v)}" title="${esc(v)}">${esc(v)}</td>`; }).join('')}</tr>`).join('')}</tbody></table>`;
+  t.querySelectorAll('td').forEach(el => el.onclick = () => addFilter(el.dataset.f, 'eq', el.dataset.v));
+}
+
+/* ---------- query generation ---------- */
+const sq = s => `'${String(s).replace(/'/g,`'\\''`)}'`;
+const reEsc = s => String(s).replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&');
+function renderExports(fieldNames){
+  const ex = $('#exports');
+  const f = filters.filter(x => x.value !== '' || x.op === 'ne');
+  // grep: chain of grep -E / grep -v
+  const grep = f.length ? f.map(x => { const neg = x.op==='ne'||x.op==='ncontains'; const pat = x.op==='regex' ? x.value : (x.op==='eq'||x.op==='ne') ? (fmt==='json' ? `"${reEsc(x.field)}":\\s*"?${reEsc(x.value)}"?` : fmt==='logfmt' ? `${reEsc(x.field)}=${reEsc(x.value)}\\b` : `\\b${reEsc(x.value)}\\b`) : reEsc(x.value); return `grep -Ei${neg?'v':''} ${sq(pat)}`; }).join(' | ').replace(/^grep/, 'grep') : 'grep -E . access.log   # no conditions yet';
+  const fname = fmt==='json'||fmt==='logfmt' ? 'app.log' : fmt==='syslog' ? '/var/log/syslog' : 'access.log';
+  const grepLine = f.length ? grep.replace(/^grep/, `cat ${fname} | grep`) : grep.replace('access.log', fname);
+  // jq
+  const jqCond = f.map(x => { const k = `.${/^[A-Za-z_]\w*$/.test(x.field)?x.field:`"${x.field}"`}`; const v = JSON.stringify(x.value); switch(x.op){ case 'eq': return `${k} == ${v}`; case 'ne': return `${k} != ${v}`; case 'contains': return `(${k} | tostring | ascii_downcase | contains(${JSON.stringify(x.value.toLowerCase())}))`; case 'ncontains': return `(${k} | tostring | ascii_downcase | contains(${JSON.stringify(x.value.toLowerCase())}) | not)`; case 'regex': return `(${k} | tostring | test(${v}; "i"))`; case 'gte': return `(${k} | tonumber) >= ${parseFloat(x.value)||0}`; case 'lte': return `(${k} | tonumber) <= ${parseFloat(x.value)||0}`; } }).join(' and ');
+  const jq = fmt === 'json' ? `jq -c ${sq(f.length ? `select(${jqCond})` : '.')} app.log` : `# jq is for JSON lines — this input is ${PARSERS[fmt].name}`;
+  // LogQL
+  const parserStage = fmt==='json' ? '| json' : fmt==='logfmt' ? '| logfmt' : fmt==='nginx' ? '| pattern `<ip> - <user> [<ts>] "<method> <path> <_>" <status> <bytes> "<referer>" "<agent>"`' : fmt==='syslog' ? '| regexp `^(?P<ts>\\w{3}\\s+\\d+ \\S+) (?P<host>\\S+) (?P<program>[^\\s\\[:]+)(\\[(?P<pid>\\d+)\\])?: (?P<message>.*)$`' : '| pattern `<col1> <col2> <col3> <col4> <col5>`';
+  const lq = f.map(x => { const v = JSON.stringify(x.value); switch(x.op){ case 'eq': return `${x.field}=${v}`; case 'ne': return `${x.field}!=${v}`; case 'contains': return `${x.field}=~${JSON.stringify('(?i).*'+reEsc(x.value)+'.*')}`; case 'ncontains': return `${x.field}!~${JSON.stringify('(?i).*'+reEsc(x.value)+'.*')}`; case 'regex': return `${x.field}=~${JSON.stringify('(?i)'+x.value)}`; case 'gte': return `${x.field} >= ${parseFloat(x.value)||0}`; case 'lte': return `${x.field} <= ${parseFloat(x.value)||0}`; } }).join(' | ');
+  const logql = `{job="app"} ${parserStage}${lq ? ' | ' + lq : ''}`;
+  // awk (columns / nginx / syslog by column index)
+  let awk;
+  if (fmt === 'json') awk = '# awk is for columnar text — use jq for JSON lines';
+  else {
+    const colIdx = k => { if (fmt==='columns') return parseInt(k.replace('col',''),10); const map = fmt==='nginx' ? {ip:1,user:3,ts:4,method:6,path:7,status:9,bytes:10} : fmt==='syslog' ? {ts:1,host:4,program:5} : null; return map && map[k] ? map[k] : null; };
+    const conds = f.map(x => { const i = colIdx(x.field); if (!i) return null; const fld = fmt==='nginx' && x.field==='method' ? 'substr($6,2)' : `$${i}`; const v = JSON.stringify(x.value); switch(x.op){ case 'eq': return `${fld} == ${v}`; case 'ne': return `${fld} != ${v}`; case 'contains': return `tolower(${fld}) ~ ${JSON.stringify(reEsc(x.value.toLowerCase()))}`; case 'ncontains': return `tolower(${fld}) !~ ${JSON.stringify(reEsc(x.value.toLowerCase()))}`; case 'regex': return `${fld} ~ ${v}`; case 'gte': return `${fld}+0 >= ${parseFloat(x.value)||0}`; case 'lte': return `${fld}+0 <= ${parseFloat(x.value)||0}`; } });
+    const skipped = conds.filter(c => c === null).length; const ok = conds.filter(Boolean);
+    awk = ok.length ? `awk ${sq(ok.join(' && '))} ${fname}${skipped ? `   # ${skipped} condition(s) not expressible by column` : ''}` : `awk ${sq('{print}')} ${fname}   # no column conditions yet`;
+  }
+  const blocks = [['grep','raw text · loosest match', grepLine],['jq','JSON lines · exact fields', jq],['LogQL','Grafana Loki', logql],['awk','whitespace columns', awk]];
+  ex.innerHTML = blocks.map(([n,s,c]) => `<div class="ex"><div class="h"><span>${n} <small>${s}</small></span><button class="btn" data-copy>copy</button></div><pre>${esc(c)}</pre></div>`).join('');
+  ex.querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText(b.closest('.ex').querySelector('pre').textContent); b.textContent = 'copied'; setTimeout(()=>b.textContent='copy', 1200); } catch(e){ b.textContent='select & copy'; } });
+}
+
+/* ---------- wiring ---------- */
+let t; $('#logs').addEventListener('input', () => { clearTimeout(t); t = setTimeout(parseAll, 150); });
+$('#fmt-override').onchange = parseAll;
+document.querySelectorAll('[data-sample]').forEach(b => b.onclick = () => { $('#logs').value = SAMPLES[b.dataset.sample](); $('#fmt-override').value = 'auto'; filters = []; parseAll(); });
+$('#btn-clear').onclick = () => { $('#logs').value = ''; filters = []; parseAll(); };
+$('#btn-add').onclick = () => { const names = Object.keys(rows[0]?.f || {col1:1}); addFilter(names[0], 'contains', ''); };
+$('#btn-reset').onclick = () => { filters = []; render(); };
+parseAll();
+})();
+</script>
+</body>
+</html>

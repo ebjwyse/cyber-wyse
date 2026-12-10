@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plain English — what does this letter actually say?</title>
+<meta name="description" content="Paste a confusing letter, bill, lease clause, insurance notice or terms email and get back what it actually says, what it means for you, the questions to ask, and anything that looks like a red flag.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;800&family=Share+Tech+Mono&family=DM+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0a0a0c; --bg2:#101014; --bg3:#16161c; --line:#23232c; --line2:#2e2e3a;
+  --text:#e8e8ee; --muted:#8a8a99; --dim:#5a5a6a;
+  --teal:#00e5b4; --teal-dim:rgba(0,229,180,.14); --gold:#d4af37; --gold-dim:rgba(212,175,55,.14);
+  --red:#ff5c7a; --red-dim:rgba(255,92,122,.14); --green:#36e27a; --blue:#5b9cf6;
+  --mono:'Share Tech Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+  --sans:'DM Sans',system-ui,-apple-system,sans-serif;
+  --display:'Syne',var(--sans);
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased}
+body{min-height:100vh;background-image:radial-gradient(1200px 500px at 50% -10%,rgba(0,229,180,.08),transparent 60%)}
+a{color:var(--teal);text-decoration:none} a:hover{text-decoration:underline}
+h1,h2,h3{font-family:var(--display);margin:0;letter-spacing:-.01em}
+button,input,select,textarea{font:inherit;color:inherit}
+::selection{background:var(--teal);color:#000}
+.wrap{max-width:960px;margin:0 auto;padding:0 20px}
+header{padding:38px 0 26px;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.brand h1{font-size:clamp(28px,5vw,44px);font-weight:800;text-transform:uppercase;letter-spacing:.02em}
+.brand h1 span{color:var(--teal)}
+.brand .ver{font-family:var(--mono);color:var(--gold);font-size:13px}
+.tag{color:var(--muted);max-width:720px;margin-top:10px;font-size:17px}
+.tag b{color:var(--text);font-weight:500}
+.crumbs{font-family:var(--mono);font-size:12px;color:var(--dim);margin-bottom:14px;text-transform:uppercase;letter-spacing:.12em}
+.crumbs a{color:var(--muted)}
+main{padding:28px 0 60px;display:grid;gap:24px}
+section.card{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:22px}
+.sec-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.sec-head h2{font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:.14em;color:var(--teal)}
+.sec-head h2 .n{font-family:var(--mono);color:var(--gold);margin-right:10px;font-weight:400;letter-spacing:0}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+.btn{appearance:none;background:var(--bg3);border:1px solid var(--line2);color:var(--text);border-radius:8px;padding:9px 14px;font-size:14px;cursor:pointer;font-family:var(--sans);transition:all .15s;white-space:nowrap}
+.btn:hover{border-color:var(--teal);color:var(--teal)}
+.btn.sm{padding:5px 11px;font-size:13px}
+.btn.primary{background:var(--teal);color:#000;border-color:var(--teal);font-weight:600;padding:13px 24px;font-size:16px}
+.btn.primary:hover{background:#2affc9;color:#000}
+.btn.primary:disabled{opacity:.45;cursor:not-allowed}
+select,input[type=text]{background:var(--bg);border:1px solid var(--line2);border-radius:8px;padding:10px 12px;outline:none;width:100%;font-size:15px}
+select:focus,input:focus,textarea:focus{border-color:var(--teal)}
+.field label{display:block;font-family:var(--mono);font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.row{display:grid;grid-template-columns:1fr 1.4fr;gap:12px;margin-bottom:12px}
+@media(max-width:700px){.row{grid-template-columns:1fr}}
+textarea.doc{width:100%;min-height:220px;background:var(--bg);border:1px solid var(--line2);border-radius:10px;padding:14px 16px;font-size:15px;line-height:1.55;color:var(--text);outline:none;resize:vertical}
+.meta{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px;font-size:13.5px;color:var(--muted)}
+.meta .count{font-family:var(--mono);font-size:12px;color:var(--dim)}
+.privacy{margin-top:12px;font-size:13.5px;color:var(--muted);border-top:1px dashed var(--line);padding-top:10px}
+.privacy b{color:var(--text);font-weight:500}
+.go{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:14px}
+.status{font-family:var(--mono);font-size:12.5px;color:var(--muted);min-height:18px}
+.status.err{color:var(--red)} .status.ok{color:var(--teal)}
+.spin{display:inline-block;width:10px;height:10px;border:2px solid var(--line2);border-top-color:var(--teal);border-radius:50%;animation:sp .8s linear infinite;vertical-align:-1px;margin-right:6px}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+/* how */
+.how{border:1px solid var(--line);border-left:3px solid var(--gold);border-radius:12px;padding:20px 22px;background:linear-gradient(90deg,var(--gold-dim),transparent 40%)}
+.how-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+@media(max-width:820px){.how-grid{grid-template-columns:1fr;gap:16px}}
+.how-step{position:relative;padding-left:34px}
+.how-step .k{position:absolute;left:0;top:2px;width:24px;height:24px;border-radius:50%;border:1px solid var(--gold);color:var(--gold);font-family:var(--mono);font-size:12px;display:grid;place-items:center}
+.how-step h3{font-size:15px;font-weight:800;margin-bottom:4px}
+.how-step p{margin:0;font-size:14px;color:var(--muted)}
+.how-step p b{color:var(--text);font-weight:600}
+.how-foot{margin:14px 0 0;font-size:14px;color:var(--muted);border-top:1px dashed var(--line);padding-top:10px}
+.how-foot b{color:var(--teal);font-weight:600}
+
+/* results */
+.result{display:none}
+.result.show{display:block}
+.summary{font-size:19px;line-height:1.5;color:var(--text);padding:16px 18px;background:var(--bg);border:1px solid var(--line2);border-left:3px solid var(--teal);border-radius:0 10px 10px 0;margin-bottom:16px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:760px){.grid2{grid-template-columns:1fr}}
+.panel{background:var(--bg);border:1px solid var(--line2);border-radius:10px;padding:16px 18px}
+.panel h3{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);margin-bottom:10px}
+.panel ul{margin:0;padding-left:20px;display:grid;gap:8px;font-size:15px;color:var(--text)}
+.panel li::marker{color:var(--teal)}
+.panel.flags h3{color:var(--red)} .panel.flags li::marker{color:var(--red)}
+.panel.flags .none{color:var(--muted);font-size:14.5px}
+.panel.ask li::marker{color:var(--gold)}
+.next{margin-top:14px;padding:14px 18px;background:var(--bg);border:1px solid var(--line2);border-radius:10px;font-size:15px}
+.next b{color:var(--teal);font-weight:600}
+.disclaimer{margin-top:14px;font-size:13px;color:var(--dim);line-height:1.5}
+.raw{margin-top:14px;white-space:pre-wrap;font-size:15px;color:var(--text);background:var(--bg);border:1px solid var(--line2);border-radius:10px;padding:16px 18px}
+.jargon{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.jg{background:var(--bg3);border:1px solid var(--line2);border-radius:8px;padding:8px 12px;font-size:14px;max-width:100%}
+.jg b{color:var(--gold);font-weight:600;font-family:var(--mono);font-size:13px}
+.jg span{color:var(--muted)}
+footer{border-top:1px solid var(--line);padding:24px 0 40px;font-size:13px;color:var(--dim);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+footer .mono{font-family:var(--mono)}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="crumbs"><a href="/">cyber-wyse.com</a> &nbsp;/&nbsp; <a href="tools.html">tools</a> &nbsp;/&nbsp; plain english</div>
+    <div class="brand"><h1>Plain<span>English</span></h1><span class="ver">v1.0</span></div>
+    <p class="tag"><b>Everyone gets letters they can't quite read.</b> A note from the doctor's office, a clause in a lease, an insurance decision, a bill with a code on it, a "we've updated our terms" email. Paste it here and get back what it actually says, what it means for you, the questions to ask, and anything that looks like it needs a second look.</p>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="how">
+    <div class="how-grid">
+      <div class="how-step"><span class="k">1</span><h3>Paste the letter</h3><p>Type or paste the confusing bit — a paragraph or the whole thing. Say what kind of document it is if you know, and add a line about <b>your situation</b> if it helps ("I'm the tenant", "this is for my mum").</p></div>
+      <div class="how-step"><span class="k">2</span><h3>Take out the private bits</h3><p>Hit <b>Remove personal details</b> and names, account numbers, emails and phone numbers are blanked before anything is sent. The explanation works just as well without them.</p></div>
+      <div class="how-step"><span class="k">3</span><h3>Read it plainly</h3><p>You get a <b>one-paragraph summary</b>, what it means for you, the <b>questions to ask</b> whoever sent it, any red flags, and who to talk to next. Not advice — a translation.</p></div>
+    </div>
+    <p class="how-foot">Not sure what to paste? Hit <b>Try an example</b> — it's a real-shaped insurance letter, and it shows what you'll get back.</p>
+  </section>
+
+  <section class="card">
+    <div class="sec-head"><h2><span class="n">01</span>The letter</h2>
+      <div class="tools"><button class="btn sm" id="btn-example">Try an example</button><button class="btn sm" id="btn-scrub">Remove personal details</button><button class="btn sm" id="btn-clear">Clear</button></div></div>
+    <div class="row">
+      <div class="field"><label>What kind of thing is it?</label>
+        <select id="kind">
+          <option value="not sure">Not sure / other</option>
+          <option value="medical">Letter from a doctor, hospital or clinic</option>
+          <option value="insurance">Insurance letter or decision</option>
+          <option value="lease">Lease, rental or landlord letter</option>
+          <option value="bill">Bill, invoice or statement</option>
+          <option value="contract">Contract or agreement</option>
+          <option value="government">Government, tax or benefits letter</option>
+          <option value="employment">Work, HR or employment letter</option>
+          <option value="school">School or college letter</option>
+          <option value="terms">Terms of service / privacy update</option>
+          <option value="debt">Debt, collections or credit letter</option>
+        </select></div>
+      <div class="field"><label>Your situation (optional)</label><input type="text" id="situation" placeholder="e.g. I'm the tenant and I've already paid March" maxlength="200"></div>
+    </div>
+    <textarea class="doc" id="doc" placeholder="Paste the confusing text here…" spellcheck="false" maxlength="12000"></textarea>
+    <div class="meta"><span class="count" id="count">0 / 12,000 characters</span><span id="scrubbed"></span></div>
+    <div class="go"><button class="btn primary" id="btn-go">Explain it plainly</button><span class="status" id="status"></span></div>
+    <div class="privacy"><b>Where your text goes:</b> to this site's server, which passes it to an AI model (Anthropic's Claude) for the explanation, and back. It isn't stored or logged here. Still — use the <b>Remove personal details</b> button; a good explanation never needs your account number.</div>
+  </section>
+
+  <section class="card result" id="result">
+    <div class="sec-head"><h2><span class="n">02</span>In plain English</h2><div class="tools"><button class="btn sm" id="btn-copy">Copy</button></div></div>
+    <div class="summary" id="r-summary"></div>
+    <div class="grid2">
+      <div class="panel"><h3>What this means for you</h3><ul id="r-means"></ul></div>
+      <div class="panel ask"><h3>Questions worth asking</h3><ul id="r-ask"></ul></div>
+      <div class="panel flags"><h3>Worth a second look</h3><ul id="r-flags"></ul></div>
+      <div class="panel"><h3>Jargon, translated</h3><div class="jargon" id="r-jargon"></div></div>
+    </div>
+    <div class="next" id="r-next"></div>
+    <div class="raw" id="r-raw" style="display:none"></div>
+    <div class="disclaimer">This is a translation to help you understand what you were sent, written by an AI from the text you pasted. It isn't legal, medical or financial advice, it can get things wrong, and it can't see anything you didn't paste. For anything with a deadline, money, your health or your home, the "who to talk to" line above is the important one.</div>
+  </section>
+
+</main>
+
+<footer class="wrap">
+  <div>Plain English is a <a href="/">cyber-wyse.com</a> tool. Part of the <a href="tools.html">toolkit</a> — this one's for everyone.</div>
+  <div class="mono">no sign-up &middot; nothing stored &middot; MIT</div>
+</footer>
+
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ENDPOINT = 'plainenglish.php';
+
+const EXAMPLE = { kind:'insurance', situation:'This is about my knee MRI last month', text:`RE: Claim #[number] — Date of Service [date]
+
+Dear Member,
+
+This letter is to inform you that the claim submitted by [provider] for services rendered on the above date has been adjudicated and a determination has been made that the services billed under CPT 73721 are not eligible for reimbursement under your plan's Schedule of Benefits, as prior authorization was not obtained in accordance with Section 4.2 of your Evidence of Coverage. As such, the allowed amount has been applied as a member responsibility.
+
+You may be entitled to request a redetermination of this decision. Requests for a first-level internal appeal must be received in writing within 180 calendar days of the date of this notice and must include any additional documentation supporting medical necessity. Should the internal appeal be unsuccessful, you may have the right to an external review by an Independent Review Organization as provided under applicable state and federal law.
+
+Please note that this is not a bill. Your provider may bill you separately for any amount determined to be your responsibility.
+
+If you have questions, please contact Member Services at the number on the back of your ID card.` };
+
+/* ---- scrubber: blank things that look personal ---- */
+function scrub(t){
+  let n = 0; const sub = (re, rep) => { t = t.replace(re, m => { n++; return rep; }); };
+  sub(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '[email]');
+  sub(/\b(?:\+?1[\s.-]?)?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}\b/g, '[phone]');
+  sub(/\b\d{3}-\d{2}-\d{4}\b/g, '[ssn]');
+  sub(/\b(?:\d[ -]?){13,19}\b/g, '[card number]');
+  sub(/\b(?:account|acct|policy|member|claim|reference|ref|invoice|case|file|id)\s*(?:#|no\.?|number|:)?\s*[:#]?\s*[A-Z0-9-]{5,}\b/gi, m => m.replace(/[A-Z0-9-]{5,}$/i, '[number]'));
+  sub(/\b\d{1,5}\s+[A-Z][a-z]+(?:\s+[A-Z][a-z]+)*\s+(?:Street|St|Avenue|Ave|Road|Rd|Lane|Ln|Drive|Dr|Court|Ct|Way|Boulevard|Blvd|Place|Pl)\b\.?/g, '[address]');
+  sub(/\b(?:Dear|Mr|Mrs|Ms|Dr|Mx)\.?\s+[A-Z][a-z]+(?:\s+[A-Z][a-z]+)?/g, m => m.split(/\s+/)[0] + ' [name]');
+  sub(/\b(?:\d{1,2}[\/-]\d{1,2}[\/-]\d{2,4})\b/g, '[date]');
+  return [t, n];
+}
+
+/* ---- demo answer when the proxy isn't wired yet ---- */
+const DEMO = { summary:"The insurer won't pay for your knee MRI because nobody got their approval before the scan. You can appeal, and you have 180 days from the date on the letter.",
+  means:["The clinic may send you a bill for the full amount.","If the clinic was supposed to get the approval, that's your appeal.","An outside reviewer can overrule the insurer if the first appeal fails."],
+  ask:["Was it me or the clinic who was meant to get the approval?","Can the clinic ask for approval now, after the fact?","What is the 'allowed amount' in dollars?"],
+  flags:["The 180 days started on the letter's date, not today.","\"Not a bill\" means a bill is coming.","Appeals must be in writing."],
+  jargon:[["prior authorization","the insurer's approval in advance"],["member responsibility","the part you're asked to pay"],["redetermination","an appeal"]],
+  next:"Call the clinic's billing office first and ask who was meant to get the approval; then write the appeal." };
+
+/* ---- UI ---- */
+const doc = $('#doc');
+doc.addEventListener('input', () => { $('#count').textContent = `${doc.value.length.toLocaleString()} / 12,000 characters`; });
+$('#btn-example').onclick = () => { doc.value = EXAMPLE.text; $('#kind').value = EXAMPLE.kind; $('#situation').value = EXAMPLE.situation; doc.dispatchEvent(new Event('input')); setStatus('Example loaded — hit Explain it plainly.', 'ok'); };
+$('#btn-scrub').onclick = () => { const [t, n] = scrub(doc.value); doc.value = t; doc.dispatchEvent(new Event('input')); $('#scrubbed').textContent = n ? `${n} personal detail${n>1?'s':''} blanked` : 'nothing that looked personal found'; };
+$('#btn-clear').onclick = () => { doc.value = ''; $('#situation').value = ''; $('#scrubbed').textContent=''; doc.dispatchEvent(new Event('input')); $('#result').classList.remove('show'); setStatus(''); };
+function setStatus(m, c=''){ const s = $('#status'); s.className = 'status ' + c; s.innerHTML = m; }
+
+function render(r){
+  $('#r-summary').textContent = r.summary || '';
+  const li = arr => (arr||[]).map(x => `<li>${esc(x)}</li>`).join('');
+  $('#r-means').innerHTML = li(r.means);
+  $('#r-ask').innerHTML = li(r.ask);
+  $('#r-flags').innerHTML = (r.flags && r.flags.length) ? li(r.flags) : '<div class="none">Nothing in this text looks like a trap or an unusual condition. That doesn\'t mean it\'s fine — just that nothing stood out.</div>';
+  $('#r-jargon').innerHTML = (r.jargon||[]).map(([k,v]) => `<div class="jg"><b>${esc(k)}</b> <span>— ${esc(v)}</span></div>`).join('') || '<span style="color:var(--muted);font-size:14px">No jargon worth flagging.</span>';
+  $('#r-next').innerHTML = `<b>Who to talk to next:</b> ${esc(r.next || '')}`;
+  $('#r-raw').style.display = 'none';
+  $('#result').classList.add('show'); $('#result').scrollIntoView({behavior:'smooth', block:'start'});
+}
+function renderRaw(text){ text = String(text).replace(/^\s*[{\[]|[}\]]\s*$/g,'').replace(/"(summary|means|ask|flags|jargon|next)"\s*:/g, (m,k)=>'\n\n'+k.toUpperCase()+'\n').replace(/[\[\]{}"]/g,'').replace(/,\s*\n/g,'\n').trim(); $('#r-summary').textContent = ''; ['#r-means','#r-ask','#r-flags'].forEach(s => $(s).innerHTML=''); $('#r-jargon').innerHTML=''; $('#r-next').innerHTML=''; const raw = $('#r-raw'); raw.style.display='block'; raw.textContent = text; $('#result').classList.add('show'); }
+
+async function go(){
+  const text = doc.value.trim(); if (text.length < 40) return setStatus('Paste a bit more — at least a sentence or two.', 'err');
+  $('#btn-go').disabled = true; setStatus('<span class="spin"></span>Reading it…');
+  try {
+    const r = await fetch(ENDPOINT, { method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify({ text, kind: $('#kind').value, situation: $('#situation').value.trim() }) });
+    if (r.status === 404) { // proxy not deployed yet — show the demo for the example, explain otherwise
+      if (text === EXAMPLE.text.trim()) { render(DEMO); setStatus('Demo answer (the server piece isn\'t connected on this copy).', 'ok'); }
+      else setStatus('The explainer isn\'t connected on this copy of the page yet — try the example to see what it does.', 'err');
+      return;
+    }
+    const j = await r.json();
+    if (!r.ok || j.error) throw new Error(j.error || `HTTP ${r.status}`);
+    if (j.result && j.result.summary) render(j.result); else renderRaw(j.text || JSON.stringify(j, null, 2));
+    setStatus('Done.', 'ok');
+  } catch(e){ setStatus('Something went wrong: ' + esc(e.message), 'err'); }
+  finally { $('#btn-go').disabled = false; }
+}
+$('#btn-go').onclick = go;
+$('#btn-copy').onclick = async () => {
+  const t = [$('#r-summary').textContent, '', 'What this means for you:', ...[...$('#r-means').children].map(l=>'- '+l.textContent), '', 'Questions to ask:', ...[...$('#r-ask').children].map(l=>'- '+l.textContent), '', 'Worth a second look:', ...[...$('#r-flags').querySelectorAll('li')].map(l=>'- '+l.textContent), '', $('#r-next').textContent].join('\n');
+  try { await navigator.clipboard.writeText(t); setStatus('Copied.', 'ok'); } catch(e){ setStatus('Couldn\'t copy — select the text instead.', 'err'); }
+};
+})();
+</script>
+</body>
+</html>

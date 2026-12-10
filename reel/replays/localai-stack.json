@@ -1,0 +1,97 @@
+{
+"title": "eamon@ai-rig: ~/ai-stack",
+"badge": "replayed from the build log",
+"steps": [
+{
+"cmd": "mkdir -p ~/ai-stack/searxng && cd ~/ai-stack/searxng"
+},
+{
+"cmd": "python3 -c \"import secrets; print(secrets.token_hex(32))\""
+},
+{
+"file": "searxng/settings.yml",
+"lines": [
+"use_default_settings: true",
+"",
+"server:",
+"  secret_key: \"your-generated-key-here\"",
+"  limiter: false",
+"  image_proxy: true",
+"",
+"ui:",
+"  default_theme: simple",
+"  default_lang: en",
+"",
+"search:",
+"\u2026"
+],
+"kind": "yaml",
+"ms": 45
+},
+{
+"cmd": "cd ~/ai-stack && docker compose up -d searxng"
+},
+{
+"cmd": "docker compose logs -f searxng"
+},
+{
+"file": "web_search.py",
+"lines": [
+"import httpx",
+"",
+"async def web_search(query: str, num_results: int = 10):",
+"    url = \"http://localhost:8080/search\"",
+"    params = {\"q\": query, \"format\": \"json\",",
+"              \"categories\": \"general\", \"language\": \"en\"}",
+"    async with httpx.AsyncClient() as client:",
+"        response = await client.get(url, params=params, timeout=10)",
+"        data = response.json()",
+"    results = data.get(\"results\", [])",
+"    return [{\"title\": r[\"title\"], \"url\": r[\"url\"],",
+"             \"snippet\": r.get(\"content\", \"\")}",
+"            for r in results[:num_results]]"
+],
+"kind": "py",
+"ms": 45
+},
+{
+"cmd": "docker compose up -d meilisearch"
+},
+{
+"cmd": "pip install meilisearch --break-system-packages"
+},
+{
+"file": "indexer.py",
+"lines": [
+"import time, hashlib, logging, meilisearch",
+"from pathlib import Path",
+"from watchdog.observers import Observer",
+"from watchdog.events import FileSystemEventHandler",
+"import fitz",
+"from docx import Document as DocxDoc",
+"",
+"WATCH_PATHS = [\"/home/eamon/docs\", \"/home/eamon/dev/wysedsp\"]",
+"EXTENSIONS  = {\".pdf\", \".docx\", \".md\", \".txt\", \".py\", \".cpp\", \".h\"}",
+"client      = meilisearch.Client(\"http://localhost:7700\", \"your-key\")",
+"",
+"def extract_text(path):",
+"    ext = path.suffix.lower()",
+"    if ext == \".pdf\":  return \" \".join(p.get_text() for p in fitz.open(str(path)))",
+"    if ext == \".docx\": return \" \".join(p.text for p in DocxDoc(str(path)).paragraphs)",
+"    return path.read_text(errors=\"ignore\")",
+"\u2026"
+],
+"kind": "py",
+"ms": 35
+},
+{
+"cmd": "sudo systemctl daemon-reload && sudo systemctl enable ai-indexer"
+},
+{
+"cmd": "sudo systemctl start ai-indexer && sudo systemctl status ai-indexer"
+},
+{
+"wait": 400
+}
+]
+}

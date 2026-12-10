@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Smarter Than 1981 &#8212; An Adaptive Shoot-'Em-Up &#8212; cyber-wyse</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400&family=Share+Tech+Mono&family=Syne:wght@700;800&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #0a0a0c; --bg2: #101014; --bg3: #16161c;
+    --border: #2a2a38; --accent: #00e5b4; --accent2: #7b61ff; --accent3: #ff4d6d;
+    --gold: #d4af37; --gold-bright: #f4c950;
+    --text: #e8e8f0; --muted: #7070a0;
+    --mono: 'Share Tech Mono', monospace;
+    --display: 'Syne', sans-serif;
+    --body: 'DM Sans', sans-serif;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body { background: var(--bg); color: var(--text); font-family: var(--body); font-weight: 300; line-height: 1.7; overflow-x: hidden; }
+  body::before { content: ''; position: fixed; inset: 0; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E"); pointer-events: none; z-index: 9999; opacity: 0.4; }
+
+  nav { position: fixed; top: 0; left: 0; right: 0; z-index: 100; display: flex; align-items: center; justify-content: space-between; padding: 1.25rem 3rem; background: rgba(10,10,12,0.85); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); }
+  .nav-logo { font-family: var(--mono); font-size: 1.05rem; color: var(--accent); text-decoration: none; letter-spacing: 0.05em; }
+  .nav-logo span { color: var(--muted); }
+  .nav-links { display: flex; gap: 2.5rem; list-style: none; }
+  .nav-links a { font-family: var(--mono); font-size: 0.78rem; color: var(--muted); text-decoration: none; letter-spacing: 0.12em; text-transform: uppercase; transition: color 0.2s; }
+  .nav-links a:hover, .nav-links a.active { color: var(--accent); }
+
+  .article-hero { padding: 10rem 3rem 4rem; border-bottom: 1px solid var(--border); position: relative; }
+  .article-hero-bg { position: absolute; inset: 0; background-image: linear-gradient(rgba(0,229,180,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(0,229,180,0.03) 1px, transparent 1px); background-size: 60px 60px; mask-image: radial-gradient(ellipse 80% 100% at 20% 50%, black, transparent); }
+  .article-hero-inner { max-width: 900px; margin: 0 auto; position: relative; }
+  .back-link { font-family: var(--mono); font-size: 0.7rem; color: var(--muted); letter-spacing: 0.12em; text-transform: uppercase; text-decoration: none; margin-bottom: 2rem; display: inline-block; transition: color 0.2s; }
+  .back-link:hover { color: var(--accent); }
+  .article-label { font-family: var(--mono); font-size: 0.7rem; color: var(--accent); letter-spacing: 0.25em; text-transform: uppercase; margin-bottom: 1rem; }
+  .article-title { font-family: var(--display); font-size: clamp(2.5rem, 6vw, 4.5rem); font-weight: 800; letter-spacing: -0.02em; line-height: 1.0; }
+  .article-title em { color: var(--accent); font-style: normal; }
+  .article-sub { max-width: 620px; color: var(--muted); margin-top: 1.5rem; font-size: 1.05rem; }
+
+  .meta-bar { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 1px; background: var(--border); border: 1px solid var(--border); margin-top: 3rem; }
+  .meta-cell { background: var(--bg2); padding: 1rem 1.25rem; }
+  .meta-label { font-family: var(--mono); font-size: 0.6rem; color: var(--muted); letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.4rem; }
+  .meta-value { font-family: var(--mono); font-size: 0.82rem; color: var(--text); }
+  .meta-value a { color: var(--accent); text-decoration: none; }
+  .meta-value a:hover { color: var(--gold); }
+
+  .article-body { max-width: 800px; margin: 0 auto; padding: 5rem 3rem; }
+  .section { margin-bottom: 4rem; }
+  .section:last-child { margin-bottom: 0; }
+  .section-label { font-family: var(--mono); font-size: 0.7rem; color: var(--accent); letter-spacing: 0.25em; text-transform: uppercase; margin-bottom: 1rem; }
+  .section h2 { font-family: var(--display); font-size: 2rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; margin-bottom: 1.5rem; }
+  .section h3 { font-family: var(--display); font-size: 1.25rem; font-weight: 700; letter-spacing: -0.01em; margin: 2rem 0 1rem; }
+  .section p { color: var(--muted); margin-bottom: 1.2rem; font-size: 1rem; line-height: 1.75; }
+  .section p:last-child { margin-bottom: 0; }
+  .section p strong { color: var(--text); font-weight: 400; }
+  .section a { color: var(--accent); text-decoration: none; }
+  .section a:hover { color: var(--gold); }
+  .section code { font-family: var(--mono); font-size: 0.85em; color: var(--gold); background: var(--bg3); padding: 0.1em 0.35em; border-radius: 2px; }
+
+  .embed-wrap { margin: 1rem auto 0; max-width: 640px; }
+  .embed-frame { width: 100%; border: 1px solid var(--border); background: #06060a; box-shadow: 0 0 60px rgba(0,229,180,0.07); display: block; }
+  .embed-cap { font-family: var(--mono); font-size: 0.62rem; color: var(--muted); letter-spacing: 0.08em; text-align: center; margin-top: 0.8rem; }
+  .embed-cap a { color: var(--accent); text-decoration: none; }
+
+  .step { margin: 2.5rem 0; }
+  .step-num { font-family: var(--mono); font-size: 0.62rem; color: var(--accent); letter-spacing: 0.2em; text-transform: uppercase; margin-bottom: 0.5rem; }
+
+  .code-block { background: #0d0d0d; border: 1px solid #222; border-left: 3px solid var(--accent); margin: 1.2rem 0 1.8rem; overflow: hidden; }
+  .code-head { font-family: var(--mono); font-size: 0.6rem; color: var(--muted); letter-spacing: 0.12em; text-transform: uppercase; padding: 0.6rem 1.2rem; border-bottom: 1px solid #222; background: #0a0a0a; }
+  .code-block pre { font-family: var(--mono); font-size: 0.76rem; line-height: 1.8; color: #b8b8d0; padding: 1.2rem 1.4rem; overflow-x: auto; white-space: pre; }
+  .code-block pre .c-c { color: #555; }
+  .code-block pre .c-k { color: var(--accent); }
+  .code-block pre .c-g { color: var(--gold); }
+  .code-block pre .c-s { color: #c98a8a; }
+
+  .stack-list { list-style: none; padding: 0; margin: 1.5rem 0; }
+  .stack-list li { padding: 1rem 0; border-bottom: 1px solid var(--border); display: grid; grid-template-columns: 200px 1fr; gap: 1.5rem; align-items: baseline; }
+  .stack-list li:last-child { border-bottom: none; }
+  .stack-name { font-family: var(--mono); font-size: 0.82rem; color: var(--accent); letter-spacing: 0.05em; }
+  .stack-desc { color: var(--muted); font-size: 0.95rem; }
+  .stack-desc code { font-family: var(--mono); font-size: 0.85em; color: var(--gold); }
+
+  .callout { background: var(--bg2); border: 1px solid var(--border); border-left: 3px solid var(--accent); padding: 1.4rem 1.6rem; margin: 1.8rem 0; }
+  .callout-label { font-family: var(--mono); font-size: 0.62rem; color: var(--accent); letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.6rem; }
+  .callout p { color: var(--muted); margin: 0; font-size: 0.95rem; line-height: 1.75; }
+  .callout code { font-family: var(--mono); font-size: 0.85em; color: var(--gold); }
+
+  .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--border); border: 1px solid var(--border); margin: 1.8rem 0; }
+  .compare > div { background: var(--bg2); padding: 1.4rem 1.6rem; }
+  .compare h4 { font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 0.8rem; }
+  .compare .old h4 { color: var(--muted); }
+  .compare .new h4 { color: var(--accent); }
+  .compare p { color: var(--muted); font-size: 0.9rem; margin: 0; }
+
+  .cta-bar { border-top: 1px solid var(--border); padding: 3rem; text-align: center; }
+  .cta-bar p { color: var(--muted); font-size: 0.9rem; margin-bottom: 1.2rem; }
+  .visit-btn { font-family: var(--mono); font-size: 0.78rem; letter-spacing: 0.12em; text-transform: uppercase; padding: 0.9rem 2.2rem; background: var(--accent); color: #000; border: 1px solid var(--accent); text-decoration: none; transition: all 0.2s; display: inline-block; }
+  .visit-btn:hover { background: transparent; color: var(--accent); }
+
+  .nav-foot { border-top: 1px solid var(--border); display: grid; grid-template-columns: 1fr 1fr; }
+  .nav-foot a { padding: 2rem 3rem; font-family: var(--mono); font-size: 0.78rem; color: var(--muted); text-decoration: none; letter-spacing: 0.05em; transition: color 0.2s, background 0.2s; }
+  .nav-foot a:hover { color: var(--accent); background: var(--bg2); }
+  .nav-foot a.next { text-align: right; border-left: 1px solid var(--border); }
+
+  footer { border-top: 1px solid var(--border); padding: 2.5rem 3rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; }
+  .footer-logo { font-family: var(--mono); font-size: 0.85rem; color: var(--accent); }
+  .footer-note { font-family: var(--mono); font-size: 0.65rem; color: var(--muted); letter-spacing: 0.1em; }
+
+  @media (max-width: 900px) {
+    nav { padding: 1rem 1.5rem; }
+    .article-hero { padding: 8rem 1.5rem 3rem; }
+    .article-body { padding: 3rem 1.5rem; }
+    .stack-list li { grid-template-columns: 1fr; gap: 0.3rem; }
+    .compare { grid-template-columns: 1fr; }
+    .nav-foot { grid-template-columns: 1fr; }
+    .nav-foot a.next { text-align: left; border-left: none; border-top: 1px solid var(--border); }
+    footer { padding: 2rem 1.5rem; }
+  }
+  @media (max-width: 600px) { .nav-links { display: none; } }
+</style>
+</head>
+<body>
+
+<nav>
+  <a href="index.html" class="nav-logo">cyber<span>-wyse</span></a>
+  <ul class="nav-links">
+    <li><a href="index.html">Home</a></li>
+    <li><a href="about.html">About</a></li>
+    <li><a href="work.html" class="active">Work</a></li>
+    <li><a href="tools.html">Tools</a></li>
+    <li><a href="credentials.html">Credentials</a></li>
+  </ul>
+</nav>
+
+<section class="article-hero">
+  <div class="article-hero-bg"></div>
+  <div class="article-hero-inner">
+    <a href="work.html" class="back-link">&#8592; Back to work</a>
+    <p class="article-label">// 13 / Adaptive Shoot-'Em-Up &nbsp;&middot;&nbsp; 08 Jun 2026</p>
+    <h1 class="article-title">Smarter<br>Than <em>1981</em></h1>
+    <p class="article-sub">The aliens in Galaxian fly the same dive whether you're a beginner or a world record holder, because their attack is a fixed table baked into ROM. This is a browser shoot-'em-up that does the opposite: an enemy director that builds a model of how <em>you</em> play and reshapes its attacks to match. Playable below, source to download, and the whole thing explained.</p>
+
+    <div class="meta-bar">
+      <div class="meta-cell"><div class="meta-label">Type</div><div class="meta-value">Game + tutorial</div></div>
+      <div class="meta-cell"><div class="meta-label">Tech</div><div class="meta-value">Canvas &middot; vanilla JS</div></div>
+      <div class="meta-cell"><div class="meta-label">Deps</div><div class="meta-value">None &middot; single file</div></div>
+      <div class="meta-cell"><div class="meta-label">The AI</div><div class="meta-value">Player model + DDA + bandit</div></div>
+      <div class="meta-cell"><div class="meta-label">Play it</div><div class="meta-value"><a href="shmup.html" target="_blank">full screen &#8599;</a></div></div>
+      <div class="meta-cell"><div class="meta-label">Source</div><div class="meta-value"><a href="adaptive-shmup.zip">download .zip</a></div></div>
+    </div>
+  </div>
+</section>
+
+<article class="article-body">
+
+  <div class="section">
+    <div class="callout" style="border-left-color: var(--accent2);">
+      <div class="callout-label" style="color: var(--accent2);">// now available</div>
+      <p style="color: var(--text);"><strong>This game is one chapter of a book.</strong> <em>Smarter Than the 80s &#8212; A History of Artificial Intelligence in Games, and How to Build It Better</em> takes the same approach across twelve chapters: build the brain of an arcade defender, a stealth guard, a swarming horde, a living economy and a learning opponent &#8212; in plain JavaScript you can type in and run, with no experience required. <a href="https://a.co/d/008v5IRj" target="_blank" rel="noopener">Read it on Amazon &#8599;</a></p>
+    </div>
+  </div>
+
+  <div class="section">
+    <p class="section-label">// play first</p>
+    <h2>Watch it learn you</h2>
+    <p>Before any code, play a round. Use the arrow keys to move and space to fire &#8212; but the part to actually watch is the panel underneath the game. The teal squares are a live map of where you spend your time. The difficulty number drifts as you cope or struggle. And the four coloured bars are the director working out which kind of attack troubles <strong>you</strong> specifically.</p>
+
+    <div class="embed-wrap">
+      <iframe class="embed-frame" src="shmup.html" width="600" height="820" loading="lazy" title="Adaptive shoot-'em-up"></iframe>
+      <p class="embed-cap">Trouble with the embed? <a href="shmup.html" target="_blank">Open it full screen &#8599;</a> &nbsp;&middot;&nbsp; press <strong>TAB</strong> to toggle the AI overlay</p>
+    </div>
+
+    <p>Try this: camp in one corner and hold still. Within a few waves you'll notice the volleys start arriving exactly where you're sitting, and pressure building from the side you've been avoiding. Now keep moving instead &#8212; the director shifts toward sweeping arcs and spirals that punish standing still. It isn't scripted to do either. It worked out what bothers you and leaned into it.</p>
+  </div>
+
+  <div class="section">
+    <p class="section-label">// the contrast</p>
+    <h2>What "enemy AI" meant in 1981</h2>
+    <p>The arcade classics we think of as having clever enemies almost never did, in any learning sense. Their brilliance was in <em>authored</em> motion, not adaptation.</p>
+
+    <div class="compare">
+      <div class="old">
+        <h4>// fixed-pattern (Galaxian, Galaga)</h4>
+        <p>Enemies follow pre-authored flight paths stored as data. The same input frame produces the same dive every time. Difficulty comes from speed and volume, not decisions. The game has no concept of who's holding the joystick.</p>
+      </div>
+      <div class="new">
+        <h4>// adaptive director (this)</h4>
+        <p>Enemies are composed at runtime from a model of the player. The same screen produces different attacks depending on how you've been playing. Difficulty is a control loop. The game has a representation of <em>you</em>.</p>
+      </div>
+    </div>
+
+    <p>None of this needs a neural network, and deliberately doesn't &#8212; a black box would defeat the point of a tutorial. The whole director is a few hundred lines of plain arithmetic you can read, reason about, and watch operate live. It's built from four small parts.</p>
+
+    <ul class="stack-list">
+      <li>
+        <span class="stack-name">1 &#183; player model</span>
+        <span class="stack-desc">A decaying heat grid of where the player spends time on screen. The thing you see as the teal overlay.</span>
+      </li>
+      <li>
+        <span class="stack-name">2 &#183; DDA governor</span>
+        <span class="stack-desc">Dynamic difficulty adjustment &#8212; a feedback loop that nudges challenge up or down to hold the player in a flow channel.</span>
+      </li>
+      <li>
+        <span class="stack-name">3 &#183; pattern generator</span>
+        <span class="stack-desc">Composes each attack wave procedurally from primitives, aimed using the player model and scaled by the governor.</span>
+      </li>
+      <li>
+        <span class="stack-name">4 &#183; pattern bandit</span>
+        <span class="stack-desc">A multi-armed bandit that learns which family of attack applies the most pressure to this particular player.</span>
+      </li>
+    </ul>
+  </div>
+
+  <div class="section">
+    <p class="section-label">// layer 1</p>
+    <h2>The player model: a map of your habits</h2>
+    <p>Everything starts with noticing where the player lives. The screen is divided into a coarse grid and we add weight to whichever cell the ship is in, a few times a second. Crucially, every cell decays slightly on each observation &#8212; so the model reflects <em>recent</em> habit, and follows you when you change tactics rather than remembering forever.</p>
+
+    <div class="code-block">
+      <div class="code-head">shmup.html &#8212; the player model</div>
+<pre><span class="c-k">const</span> playerModel = {
+  grid: <span class="c-k">new</span> Array(PM_COLS * PM_ROWS).fill(<span class="c-g">0</span>),
+  observe(nx, ny) {           <span class="c-c">// nx, ny are normalised 0..1</span>
+    <span class="c-c">// decay everything first, so old habits fade</span>
+    <span class="c-k">for</span> (<span class="c-k">let</span> i = <span class="c-g">0</span>; i &lt; <span class="c-k">this</span>.grid.length; i++) <span class="c-k">this</span>.grid[i] *= PM_DECAY;
+    <span class="c-k">const</span> cx = clamp(Math.floor(nx * PM_COLS), <span class="c-g">0</span>, PM_COLS - <span class="c-g">1</span>);
+    <span class="c-k">const</span> cy = clamp(Math.floor(ny * PM_ROWS), <span class="c-g">0</span>, PM_ROWS - <span class="c-g">1</span>);
+    <span class="c-k">this</span>.grid[cy * PM_COLS + cx] += <span class="c-g">1</span>;
+  },
+  coldestCol() {  <span class="c-c">// the column the player AVOIDS — aim here to force movement</span>
+    <span class="c-k">const</span> colSum = <span class="c-k">new</span> Array(PM_COLS).fill(<span class="c-g">0</span>);
+    <span class="c-k">for</span> (<span class="c-k">let</span> i = <span class="c-g">0</span>; i &lt; <span class="c-k">this</span>.grid.length; i++) colSum[i % PM_COLS] += <span class="c-k">this</span>.grid[i];
+    <span class="c-k">let</span> best = <span class="c-g">0</span>;
+    <span class="c-k">for</span> (<span class="c-k">let</span> i = <span class="c-g">1</span>; i &lt; PM_COLS; i++) <span class="c-k">if</span> (colSum[i] &lt; colSum[best]) best = i;
+    <span class="c-k">return</span> best;
+  }
+};</pre>
+    </div>
+
+    <p>That <code>coldestCol()</code> method is the first sign of intent. A fixed-pattern game fires where it always fires. This one can ask "where is the player <em>refusing</em> to go?" and deliberately apply pressure there, to dislodge them from a safe spot. The heat overlay you see in-game is just this grid drawn back onto the canvas &#8212; the faint red column is the cold one being targeted.</p>
+  </div>
+
+  <div class="section">
+    <p class="section-label">// layer 2</p>
+    <h2>The governor: a thermostat for difficulty</h2>
+    <p>Dynamic difficulty adjustment has a bad reputation from games that did it clumsily &#8212; "rubber-banding" that feels like cheating. Done honestly it's just a thermostat. We define a performance signal between 0 and 1, pick a target (here <code>0.55</code> &#8212; challenged but coping), and nudge difficulty toward closing the gap. It's bounded, it's smooth, and it never lurches.</p>
+
+    <div class="code-block">
+      <div class="code-head">shmup.html &#8212; the DDA governor</div>
+<pre><span class="c-k">const</span> governor = {
+  difficulty: <span class="c-g">1.0</span>, target: <span class="c-g">0.55</span>, min: <span class="c-g">0.45</span>, max: <span class="c-g">2.2</span>, step: <span class="c-g">0.05</span>,
+  tick(perf) {
+    <span class="c-c">// perf above target → player coping → harder. Below → ease off.</span>
+    <span class="c-k">this</span>.difficulty = clamp(
+      <span class="c-k">this</span>.difficulty + (perf - <span class="c-k">this</span>.target) * <span class="c-k">this</span>.step,
+      <span class="c-k">this</span>.min, <span class="c-k">this</span>.max
+    );
+    <span class="c-k">return</span> <span class="c-k">this</span>.difficulty;
+  }
+};</pre>
+    </div>
+
+    <p>The difficulty value feeds straight into the pattern generator: more shots, faster, with tighter wave timing. The governor doesn't decide <em>what</em> the enemies do &#8212; only how hard they lean. That separation is what keeps it from feeling like cheating: the game gets more intense, not more unfair.</p>
+
+    <div class="callout">
+      <div class="callout-label">// a real bug this caught</div>
+      <p>The performance signal is wired so that getting hit pushes it down and surviving while being pressured pushes it up. An early version only re-evaluated the loop under a condition that, in practice, almost never held during fast play &#8212; so the difficulty silently froze. It was invisible by eye; it only showed up because the whole thing is tested headlessly, running thousands of simulated frames and asserting the loop actually moves. More on that below.</p>
+    </div>
+  </div>
+
+  <div class="section">
+    <p class="section-label">// layer 3</p>
+    <h2>The generator: attacks built, not stored</h2>
+    <p>This is the direct inversion of the 1981 model. Instead of replaying stored flight paths, each wave is <em>composed</em> when it spawns. There are four families &#8212; <strong>arc</strong> (a sweeping fan), <strong>aimed</strong> (volleys at where you sit), <strong>spiral</strong> (punishes standing still), and <strong>pincer</strong> (squeezes the column you avoid). Each is a tiny function of the current difficulty and the player model. Here's the one that reads your habits most directly:</p>
+
+    <div class="code-block">
+      <div class="code-head">shmup.html &#8212; the "pincer" family</div>
+<pre><span class="c-c">// pincer — squeeze in from the column the player avoids,</span>
+<span class="c-c">// forcing them out of their safe spot</span>
+<span class="c-k">const</span> coldCol = playerModel.coldestCol();
+<span class="c-k">const</span> px = (coldCol + <span class="c-g">0.5</span>) / PM_COLS * W;
+<span class="c-k">for</span> (<span class="c-k">let</span> i = <span class="c-g">0</span>; i &lt; density; i++) {
+  <span class="c-k">const</span> side = i % <span class="c-g">2</span> === <span class="c-g">0</span> ? -<span class="c-g">1</span> : <span class="c-g">1</span>;
+  shots.push({
+    x: clamp(px + side * <span class="c-g">75</span>, <span class="c-g">20</span>, W - <span class="c-g">20</span>),
+    y: -<span class="c-g">10</span> - (i &gt;&gt; <span class="c-g">1</span>) * <span class="c-g">44</span>,
+    vx: -side * <span class="c-g">0.8</span>, vy: speed, fam: arm
+  });
+}</pre>
+    </div>
+
+    <p>Both <code>density</code> and <code>speed</code> are derived from the governor's difficulty, so the same pincer is gentle early and brutal late. Because the shape is generated rather than stored, no two pincers are identical &#8212; and because it's aimed by the live player model, it's about <em>you</em>, not a designer's guess made years ago.</p>
+  </div>
+
+  <div class="section">
+    <p class="section-label">// layer 4</p>
+    <h2>The bandit: learning which weapon works on you</h2>
+    <p>The generator knows <em>how</em> to build four kinds of attack. The bandit decides <em>which</em> to reach for &#8212; and this is where genuine learning happens. It's a textbook <strong>epsilon-greedy multi-armed bandit</strong>: four arms, one per family. Most of the time it plays the arm with the best track record (exploit); occasionally it tries a random one to keep learning (explore), with that exploration rate decaying as it grows confident.</p>
+
+    <div class="code-block">
+      <div class="code-head">shmup.html &#8212; the pattern bandit</div>
+<pre><span class="c-k">const</span> bandit = {
+  counts: [<span class="c-g">0</span>,<span class="c-g">0</span>,<span class="c-g">0</span>,<span class="c-g">0</span>], values: [<span class="c-g">0</span>,<span class="c-g">0</span>,<span class="c-g">0</span>,<span class="c-g">0</span>],
+  epsilon: <span class="c-g">0.35</span>, epsilonMin: <span class="c-g">0.06</span>, decay: <span class="c-g">0.99</span>,
+  select() {
+    <span class="c-k">if</span> (Math.random() &lt; <span class="c-k">this</span>.epsilon) <span class="c-k">return</span> (Math.random() * <span class="c-g">4</span>) | <span class="c-g">0</span>;  <span class="c-c">// explore</span>
+    <span class="c-k">let</span> best = <span class="c-g">0</span>;                                          <span class="c-c">// exploit</span>
+    <span class="c-k">for</span> (<span class="c-k">let</span> i = <span class="c-g">1</span>; i &lt; <span class="c-g">4</span>; i++) <span class="c-k">if</span> (<span class="c-k">this</span>.values[i] &gt; <span class="c-k">this</span>.values[best]) best = i;
+    <span class="c-k">return</span> best;
+  },
+  update(arm, reward) {
+    <span class="c-k">this</span>.counts[arm]++;
+    <span class="c-c">// incremental average: Q ← Q + (1/N)(reward − Q)</span>
+    <span class="c-k">this</span>.values[arm] += (reward - <span class="c-k">this</span>.values[arm]) / <span class="c-k">this</span>.counts[arm];
+    <span class="c-k">this</span>.epsilon = Math.max(<span class="c-k">this</span>.epsilonMin, <span class="c-k">this</span>.epsilon * <span class="c-k">this</span>.decay);
+  }
+};</pre>
+    </div>
+
+    <p>The clever bit is the <strong>reward</strong>. We don't reward the bandit for killing the player &#8212; that would just make the game cruel. We reward it for <em>near-misses</em>: shots that pass close enough to force a dodge without landing. A pattern that makes you scramble scores well; one you ignore scores poorly. So the bandit converges on the family that keeps you on edge, which is exactly what "never boring" means in design terms. The coloured bars in the live panel are these four <code>values</code>, drawn in real time.</p>
+  </div>
+
+  <div class="section">
+    <p class="section-label">// putting it together</p>
+    <h2>One decision, every wave</h2>
+    <p>The four parts meet in a single function that runs each time a wave spawns. Read top to bottom, it's the whole director in six lines: the governor reads your performance, the bandit picks a family, the generator builds it aimed by your model, and when the wave ends the bandit is told how much pressure it actually applied.</p>
+
+    <div class="code-block">
+      <div class="code-head">shmup.html &#8212; the director's decision point</div>
+<pre><span class="c-k">function</span> launchWave() {
+  settleWave();                          <span class="c-c">// 4. score the previous wave, teach the bandit</span>
+  <span class="c-k">const</span> diff = governor.tick(perf);        <span class="c-c">// 2. read performance → difficulty</span>
+  currentArm = bandit.select();          <span class="c-c">// 4. choose an attack family</span>
+  <span class="c-k">const</span> shots = buildPattern(currentArm, diff); <span class="c-c">// 3. build it (1. aimed by player model)</span>
+  <span class="c-k">for</span> (<span class="c-k">const</span> s <span class="c-k">of</span> shots) enemyShots.push(s);
+  waveTimer = clamp(<span class="c-g">150</span> - diff * <span class="c-g">30</span>, <span class="c-g">55</span>, <span class="c-g">150</span>); <span class="c-c">// harder = faster waves</span>
+}</pre>
+    </div>
+
+    <p>That's the entire intelligence of the game, in one place. Everything else is rendering and input.</p>
+  </div>
+
+  <div class="section">
+    <p class="section-label">// proving it works</p>
+    <h2>You can't see a bandit converge by squinting</h2>
+    <p>A control loop and a learning algorithm have a nasty property: when they're subtly broken, the game still <em>looks</em> fine. Difficulty that secretly froze, or a bandit that never actually updated, would just feel like "the patterns seem a bit samey" &#8212; easy to miss, impossible to debug by eye. So the logic is tested the way you'd test any other code.</p>
+    <p>The bundle includes two test files. <code>ai-core.test.js</code> pulls the bandit, governor and player model out on their own and asserts they behave: that the bandit converges on the genuinely strongest arm in a rigged scenario, that the governor ramps up for a dominating player and backs off for a struggling one while staying bounded, that the player model both finds where you camp and follows you when you move. <code>harness.js</code> goes further &#8212; it stubs out the browser entirely and runs the <em>real</em> game headlessly for twelve thousand frames, simulating input, to catch runtime errors and confirm waves actually cycle and the director actually learns during play.</p>
+
+    <div class="code-block">
+      <div class="code-head">node ai-core.test.js</div>
+<pre>  ok  bandit identifies the strongest pattern family (spiral)
+  ok  bandit explored every arm at least once
+  ok  governor ramps UP for a dominating player
+  ok  governor backs OFF for a struggling player
+  ok  closed loop converges to a stable difficulty
+  ok  player model adapts when habits change (top-left)
+  <span class="c-c">... 11 passed, 0 failed</span></pre>
+    </div>
+
+    <p>This is the part that took the project from "plausible" to "actually correct." The frozen-difficulty bug above was found by the harness, not by playing &#8212; which is the whole argument for writing the tests at all.</p>
+  </div>
+
+  <div class="section">
+    <p class="section-label">// make it yours</p>
+    <h2>Where to take it</h2>
+    <p>The code is deliberately small and hackable. A few directions if you want to extend it: add a fifth pattern family and watch the bandit fold it into the rotation with no other changes; give the player model a finer grid for more precise aiming; replace the epsilon-greedy bandit with UCB1 to compare exploration strategies; or feed a second performance signal (accuracy, say) into the governor for a richer flow estimate. The architecture takes all of these without restructuring &#8212; that's the dividend of keeping the four layers separate.</p>
+    <p>And the obvious next step, on a machine that has it: wire the reward and player model into a tiny tabular Q-learner so the director reasons about <em>sequences</em> of waves rather than one at a time. The bandit is the gateway drug to reinforcement learning, and this is a clean place to take that step.</p>
+  </div>
+
+</article>
+
+<div class="cta-bar">
+  <p>The complete source &#8212; game, both test files, and a README &#8212; in one zip. No build step, no dependencies.</p>
+  <a href="adaptive-shmup.zip" class="visit-btn">Download the source &#8595;</a>
+</div>
+
+<div class="nav-foot">
+  <a href="work-redteam-rag.html" class="prev">&#8592; Newer: Red-Teaming the RAG Pipeline</a>
+  <a href="work-onthisday.html" class="next">Older: On This Day in History &#8594;</a>
+</div>
+
+<footer>
+  <span class="footer-logo">cyber-wyse</span>
+  <span class="footer-note">// building in the open &#8212; AI-assisted, human-driven</span>
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Entropy Meter — How Strong Is This, Really? — cyber-wyse</title>
+<meta name="description" content="A pattern-aware password strength meter that shows the attacker view: real entropy in bits and time-to-crack across four attacker tiers. Browser-only, no network calls.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Syne:wght@400;700;800&family=DM+Sans:wght@300;400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0c; --bg2: #101014; --bg3: #16161c;
+    --border: #2a2a38; --accent: #00e5b4; --accent2: #7b61ff; --accent3: #ff4d6d; --gold: #d4af37;
+    --text: #e8e8f0; --muted: #7070a0;
+    --mono: 'Share Tech Mono', monospace;
+    --display: 'Syne', sans-serif;
+    --body: 'DM Sans', sans-serif;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body { background: var(--bg); color: var(--text); font-family: var(--body); font-weight: 300; line-height: 1.7; overflow-x: hidden; }
+  body::before { content: ''; position: fixed; inset: 0; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E"); pointer-events: none; z-index: 9999; opacity: 0.4; }
+
+  nav { position: fixed; top: 0; left: 0; right: 0; z-index: 100; display: flex; align-items: center; justify-content: space-between; padding: 1.25rem 3rem; background: rgba(10,10,12,0.85); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); }
+  .nav-logo { font-family: var(--mono); font-size: 1.05rem; color: var(--accent); text-decoration: none; letter-spacing: 0.05em; }
+  .nav-logo span { color: var(--muted); }
+  .nav-links { display: flex; gap: 2.5rem; list-style: none; }
+  .nav-links a { font-family: var(--mono); font-size: 0.78rem; color: var(--muted); text-decoration: none; letter-spacing: 0.12em; text-transform: uppercase; transition: color 0.2s; }
+  .nav-links a:hover, .nav-links a.active { color: var(--accent); }
+
+  .page-hero { padding: 10rem 3rem 5rem; border-bottom: 1px solid var(--border); position: relative; }
+  .page-hero-bg { position: absolute; inset: 0; pointer-events: none; background-image: linear-gradient(rgba(0,229,180,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(0,229,180,0.03) 1px, transparent 1px); background-size: 60px 60px; mask-image: radial-gradient(ellipse 80% 100% at 20% 50%, black, transparent); }
+  .back-link { font-family: var(--mono); font-size: 0.7rem; color: var(--muted); text-decoration: none; letter-spacing: 0.12em; text-transform: uppercase; display: inline-flex; align-items: center; gap: 0.5rem; margin-bottom: 2rem; transition: color 0.2s; }
+  .back-link:hover { color: var(--accent); }
+  .page-label { font-family: var(--mono); font-size: 0.7rem; color: var(--accent); letter-spacing: 0.25em; text-transform: uppercase; margin-bottom: 1rem; }
+  .page-title { font-family: var(--display); font-size: clamp(2.5rem, 6vw, 5rem); font-weight: 800; letter-spacing: -0.02em; line-height: 1.0; }
+  .page-meta { display: flex; gap: 2rem; margin-top: 2rem; flex-wrap: wrap; }
+  .meta-item { font-family: var(--mono); font-size: 0.7rem; }
+  .meta-label { color: var(--muted); display: block; letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.25rem; }
+  .meta-value { color: var(--accent); }
+
+  .article { max-width: 800px; margin: 0 auto; padding: 5rem 3rem; }
+  .article + .article { border-top: 1px solid var(--border); }
+
+  h2 { font-family: var(--display); font-size: 1.7rem; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 1.25rem; }
+  h3 { font-family: var(--display); font-size: 1.15rem; font-weight: 700; margin-bottom: 0.75rem; margin-top: 2rem; }
+  p { color: var(--muted); margin-bottom: 1.25rem; font-size: 1rem; }
+  p strong { color: var(--text); font-weight: 400; }
+  a.inline { color: var(--accent); text-decoration: none; border-bottom: 1px solid rgba(0,229,180,0.3); }
+  a.inline:hover { border-bottom-color: var(--accent); }
+  .section-label { font-family: var(--mono); font-size: 0.7rem; color: var(--accent); letter-spacing: 0.2em; text-transform: uppercase; margin-bottom: 0.75rem; }
+  .ic { font-family: var(--mono); font-size: 0.8rem; color: var(--accent); }
+
+  .step { display: grid; grid-template-columns: auto 1fr; gap: 2rem; margin-bottom: 3rem; }
+  .step-num { font-family: var(--mono); font-size: 0.7rem; color: var(--accent); padding-top: 0.3rem; letter-spacing: 0.1em; white-space: nowrap; }
+  .step-body h3 { margin-top: 0; }
+  .step-body p { margin-bottom: 1rem; }
+
+  .code-block { background: #0d0d0d; border: 1px solid #222; border-radius: 4px; overflow: hidden; margin: 1.25rem 0; }
+  .code-block-header { background: #1a1a1a; padding: 0.5rem 1rem; font-family: var(--mono); font-size: 0.6rem; color: #555; border-bottom: 1px solid #222; display: flex; justify-content: space-between; align-items: center; }
+  .code-block-header .lang { color: var(--accent); }
+  pre { padding: 1.25rem; overflow-x: auto; }
+  code { font-family: var(--mono); font-size: 0.78rem; line-height: 2; color: #ccc; display: block; }
+  .c-g { color: #28c840; } .c-y { color: #febc2e; } .c-t { color: var(--accent); }
+  .c-b { color: #5b9cf6; } .c-m { color: var(--muted); } .c-r { color: var(--accent3); } .c-gold { color: var(--gold); }
+
+  .note-box { background: var(--bg2); border-left: 3px solid var(--accent); padding: 1.25rem 1.5rem; margin: 1.5rem 0; }
+  .note-box .note-label { font-family: var(--mono); font-size: 0.65rem; color: var(--accent); letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.5rem; }
+  .note-box p { margin: 0; font-size: 0.9rem; }
+  .warn-box { background: var(--bg2); border-left: 3px solid #febc2e; padding: 1.25rem 1.5rem; margin: 1.5rem 0; }
+  .warn-box .note-label { font-family: var(--mono); font-size: 0.65rem; color: #febc2e; letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.5rem; }
+  .warn-box p { margin: 0; font-size: 0.9rem; }
+
+  /* diff demo */
+  .diff-demo { background: #0d0d0d; border: 1px solid #222; border-radius: 4px; padding: 1.25rem 1.5rem; font-family: var(--mono); font-size: 0.8rem; line-height: 1.9; white-space: pre-wrap; color: #ccc; margin: 1.25rem 0; }
+  .diff-demo ins { background: rgba(0,229,180,0.14); color: var(--accent); text-decoration: none; border-bottom: 1px solid var(--accent); }
+  .diff-demo del { background: rgba(255,77,109,0.14); color: var(--accent3); }
+
+  /* try it */
+  .try-box { background: var(--bg2); border: 1px solid var(--accent); padding: 2rem; margin: 2rem 0; display: grid; grid-template-columns: 1fr auto; gap: 2rem; align-items: center; }
+  .try-box p { margin: 0; }
+  .try-box .big { font-family: var(--display); font-size: 1.3rem; font-weight: 800; color: var(--text); margin-bottom: 0.4rem; }
+  .btn { font-family: var(--mono); font-size: 0.78rem; letter-spacing: 0.12em; text-transform: uppercase; padding: 0.85rem 2rem; text-decoration: none; border: 1px solid; transition: all 0.2s; white-space: nowrap; display: inline-block; }
+  .btn-primary { background: var(--accent); color: #000; border-color: var(--accent); }
+  .btn-primary:hover { background: transparent; color: var(--accent); }
+  .btn-ghost { background: transparent; border-color: var(--border); color: var(--muted); }
+  .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+
+  .feature-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1px; background: var(--border); border: 1px solid var(--border); margin: 1.5rem 0; }
+  .feature { background: var(--bg2); padding: 1.5rem; }
+  .feature-name { font-family: var(--mono); font-size: 0.85rem; color: var(--accent); margin-bottom: 0.5rem; }
+  .feature p { font-size: 0.88rem; margin: 0; }
+
+  .hw-spec { background: var(--bg2); border: 1px solid var(--border); padding: 1.5rem; margin: 1.5rem 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; }
+  .hw-item .hw-label { font-family: var(--mono); font-size: 0.65rem; color: var(--muted); letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.25rem; }
+  .hw-item .hw-value { font-family: var(--mono); font-size: 0.85rem; color: var(--text); }
+
+  .nav-between { display: flex; justify-content: space-between; padding: 3rem; border-top: 1px solid var(--border); gap: 1rem; flex-wrap: wrap; }
+  footer { border-top: 1px solid var(--border); padding: 2.5rem 3rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; }
+  .footer-logo { font-family: var(--mono); font-size: 0.85rem; color: var(--accent); }
+  .footer-note { font-family: var(--mono); font-size: 0.65rem; color: var(--muted); letter-spacing: 0.1em; }
+
+  @media (max-width: 900px) {
+    nav { padding: 1rem 1.5rem; }
+    .page-hero { padding: 8rem 1.5rem 3rem; }
+    .article { padding: 3rem 1.5rem; }
+    .hw-spec, .feature-grid { grid-template-columns: 1fr; }
+    .try-box { grid-template-columns: 1fr; }
+    footer { padding: 2rem 1.5rem; }
+  }
+  @media (max-width: 600px) { .nav-links { display: none; } .step { grid-template-columns: 1fr; gap: 0.75rem; } }
+</style>
+</head>
+<body>
+
+<nav>
+  <a href="index.html" class="nav-logo">cyber<span>-</span>wyse</a>
+  <ul class="nav-links">
+    <li><a href="index.html">Home</a></li>
+    <li><a href="about.html">About</a></li>
+    <li><a href="work.html" class="active">Work</a></li>
+    <li><a href="tools.html">Tools</a></li>
+    <li><a href="credentials.html">Credentials</a></li>
+  </ul>
+</nav>
+
+<div class="page-hero">
+  <div class="page-hero-bg"></div>
+  <a href="work.html" class="back-link">← Back to Work</a>
+  <p class="page-label">// 21 / CYBERSECURITY &nbsp;·&nbsp; 28 Oct 2026</p>
+  <h1 class="page-title">Entropy Meter — How Strong<br>Is This, Really?</h1>
+  <div class="page-meta">
+    <div class="meta-item"><span class="meta-label">Type</span><span class="meta-value">Browser tool · live</span></div>
+    <div class="meta-item"><span class="meta-label">Stack</span><span class="meta-value">Single HTML file · vanilla JS</span></div>
+    <div class="meta-item"><span class="meta-label">Network calls</span><span class="meta-value">None — nothing typed leaves the page</span></div>
+    <div class="meta-item"><span class="meta-label">Approach</span><span class="meta-value">Pattern-aware, zxcvbn-style</span></div>
+  </div>
+</div>
+
+<!-- THE IDEA -->
+<div class="article">
+  <p class="section-label">// the idea</p>
+  <h2>Most strength meters measure the wrong thing</h2>
+  <p>
+    The password meter on a typical sign-up form checks whether you used a capital letter, a digit and a symbol, and turns green when you have. By that measure <strong>Summer2024!</strong> is excellent. By the measure an attacker uses — how many guesses until I find it — it is one of the worst passwords you could choose, because "common word, recent year, one symbol on the end" is the single most popular pattern in every breached-password list ever published.
+  </p>
+  <p>
+    The honest measure is <strong>entropy</strong>: the size of the haystack the attacker has to search, expressed in bits. And the subtle part is that the haystack is only as big as the attacker's model of you. If you chose at random, every character is a full roll of the dice. If you chose like a human — a word, a name, a date, a keyboard row — the attacker's guesser knows that too, and the haystack collapses.
+  </p>
+  <p>
+    <strong>Entropy Meter shows both numbers side by side.</strong> The naive figure most meters report, and the real figure after the patterns are found and charged at what they actually cost an attacker. The gap between them is the whole lesson.
+  </p>
+
+  <h3>A concrete example</h3>
+  <p>
+    Take <strong>Summer2024!</strong>. Eleven characters drawn from an alphabet of lowercase, uppercase, digits and symbols — 95 possibilities per position. The naive calculation is 11 × log₂(95) ≈ <strong>72 bits</strong>, which is a haystack of four sextillion and would take a GPU rig longer than the age of the universe to search.
+  </p>
+  <p>
+    Now look at it the way a cracking tool does. "summer" is in the top hundred passwords on earth — finding it costs a few dozen guesses, not twenty-six to the sixth. "2024" is a year; there are about a hundred plausible ones. The exclamation mark on the end is one of a handful of symbols people append. Charged honestly:
+  </p>
+  <div class="code-block">
+    <div class="code-block-header"><span>entropy meter</span><span class="lang">Summer2024!</span></div>
+    <pre><code><span class="c-r">top-100 password "summer"</span>        ≈ 6 bits   <span class="c-m">(~60 guesses, not 26^6)</span>
+<span class="c-r">year 2024</span>                        ≈ 7 bits   <span class="c-m">(~120 plausible years)</span>
+<span class="c-y">1 character outside any pattern</span>  ≈ 5 bits
+<span class="c-m">arrangement of the parts</span>         ≈ 2 bits
+<span class="c-m">──────────────────────────────────────────</span>
+naive   <span class="c-t">72 bits</span>  →  real   <span class="c-r">20 bits</span>  →  <span class="c-r">weak</span>
+
+online, rate-limited      <span class="c-y">3 hours</span>
+offline, bcrypt           <span class="c-r">2 minutes</span>
+offline, one GPU          <span class="c-r">instant</span></code></pre>
+  </div>
+  <p>
+    Compare <strong>correct horse battery staple</strong>: four ordinary dictionary words that a per-character meter would score as mediocre (all lowercase, no digits). Scored the way it would be attacked — against a word list — it is around 55 bits and holds up to everything short of a cluster, and it is far easier to remember than Summer2024!. Length and randomness beat character classes every time, and the tool is built to make that obvious in one glance.
+  </p>
+
+  <div class="try-box">
+    <div>
+      <p class="big">Try it — nothing leaves your browser</p>
+      <p>Click the sample buttons under the box: <span class="ic">Summer2024!</span>, <span class="ic">qwerty123</span>, the xkcd passphrase, a truly random string, and a fake API key. Then type your own made-up ones and watch the two numbers move.</p>
+    </div>
+    <a href="entropy.html" class="btn btn-primary">Open Entropy Meter →</a>
+  </div>
+</div>
+
+<!-- HOW IT WORKS -->
+<div class="article">
+  <p class="section-label">// what it does</p>
+  <h2>Three panels</h2>
+
+  <div class="step"><div class="step-num">01</div><div class="step-body">
+    <h3>Secret</h3>
+    <p>One input, masked by default with a show/hide toggle. Underneath, the string is drawn character by character, coloured by class (lowercase, uppercase, digit, symbol), with every span that belongs to a detected pattern underlined in red — so you can see <em>where</em> the weakness is, not just that there is one. If the input matches the shape of a real credential — an Anthropic or OpenAI key, an AWS access key, a GitHub or Slack token, a JWT, a private-key block — a banner says so and tells you to rotate it, because pasting live secrets into web pages is the habit that gets people breached, however trustworthy the page.</p>
+  </div></div>
+
+  <div class="step"><div class="step-num">02</div><div class="step-body">
+    <h3>Strength</h3>
+    <p>The big number is real bits; a needle on a red-to-green scale gives the rating in a glance. The text beneath explains the verdict and spells out both estimates, and calls out the gap when it's large. Beside it, the <strong>tiers</strong> panel turns bits into time-to-crack for four realistic attackers: a rate-limited website at 100 guesses a second, an offline attack on a slow hash like bcrypt at 10,000, a single gaming GPU against a fast hash at ten billion, and a cluster at ten trillion. The same secret is "years" in one column and "instant" in another, which is the point: there is no such thing as strong without saying against what.</p>
+  </div></div>
+
+  <div class="step"><div class="step-num">03</div><div class="step-body">
+    <h3>Why</h3>
+    <p>Every pattern found, named in plain English with its bit cost and the number of guesses it would actually take versus the number a naive meter assumes. Beside it, the composition: length, alphabet size, naive and real bits, and which character classes are present. It's the receipt for the score.</p>
+  </div></div>
+</div>
+
+<!-- BUILD NOTES -->
+<div class="article">
+  <p class="section-label">// how it was built</p>
+  <h2>Build notes</h2>
+
+  <h3>The approach is zxcvbn's, in miniature</h3>
+  <p>Dropbox's zxcvbn library established the right way to do this a decade ago: find the patterns an attacker would exploit, cost each at the number of guesses it really takes, and sum the bits for the non-overlapping set that covers the most of the string. This is a from-scratch, single-file version of that idea with a few hundred dictionary entries instead of a few hundred thousand. It will miss obscure words a full wordlist would catch, so its real-bits figure is an <em>upper</em> bound on the truth — but the common failures, which are nearly all the failures, it catches.</p>
+
+  <h3>Six detectors, then a greedy cover</h3>
+  <p>Dictionary words (including leet-speak substitutions and capitalisation variants, costed higher), years and dates, ascending or descending sequences, keyboard walks along any row of a US layout, single-character runs, and repeated chunks. Each detector emits candidate spans with a guess count. The spans are sorted longest-first and selected greedily so that no two overlap; whatever characters remain are charged at full random strength for their own alphabet.</p>
+  <div class="code-block">
+    <div class="code-block-header"><span>entropy.html</span><span class="lang">javascript</span></div>
+    <pre><code><span class="c-m">// candidate spans from every detector, then the longest non-overlapping set</span>
+pats.sort((a,b) =&gt; (b.end-b.start) - (a.end-a.start) || a.start - b.start);
+<span class="c-b">const</span> chosen = [];
+<span class="c-b">for</span> (<span class="c-b">const</span> p <span class="c-b">of</span> pats)
+  <span class="c-b">if</span> (!chosen.some(c =&gt; p.start &lt; c.end &amp;&amp; c.start &lt; p.end)) chosen.push(p);
+
+<span class="c-m">// real bits = Σ log2(guesses per pattern) + leftover chars at full strength</span>
+real = chosen.reduce((b,p) =&gt; b + Math.log2(p.guesses), 0)
+     + loose * Math.log2(charsetSize(looseChars));</code></pre>
+  </div>
+
+  <h3>Passphrases are scored as words, not letters</h3>
+  <p>Three or more plain words separated by spaces switch the scorer into passphrase mode, where each word is worth log₂ of a diceware-sized list (7,776 entries, about 12.9 bits) rather than being penalised for having no digits. That is how a passphrase is attacked in practice, and it's why four random words score well while <span class="ic">P@ssw0rd</span> scores three bits.</p>
+
+  <h3>The credential detector exists because of the privacy promise</h3>
+  <p>The page makes no network calls — the tab's network panel is empty. But a tool that invites you to type secrets has a duty beyond its own behaviour: it should discourage the reflex. So recognisable key formats trigger a banner that says, in effect, "I didn't send this anywhere, but you should still rotate it." The fake-key sample button is there so people can see the banner fire without pasting a real one.</p>
+
+  <div class="hw-spec">
+    <div class="hw-item"><div class="hw-label">Lines</div><div class="hw-value">~310 incl. CSS</div></div>
+    <div class="hw-item"><div class="hw-label">Dictionary</div><div class="hw-value">~600 words, names, top passwords</div></div>
+    <div class="hw-item"><div class="hw-label">Detectors</div><div class="hw-value">6 + credential formats</div></div>
+    <div class="hw-item"><div class="hw-label">Network calls</div><div class="hw-value">None</div></div>
+  </div>
+</div>
+
+<!-- WHY -->
+<div class="article">
+  <p class="section-label">// what this demonstrates</p>
+  <h2>Why this matters</h2>
+  <p>
+    Credential stuffing and password reuse are still behind most account takeovers, and a large part of that is a decade of sign-up forms teaching people that a capital letter and an exclamation mark make them safe. A meter that shows the attacker's view instead — and shows it against four kinds of attacker — is a small correction to a very widespread piece of bad advice.
+  </p>
+  <p>
+    It also fits the security thread on this site. The <a href="work-hardening.html" class="inline">hardening pass</a> and the <a href="work-redteam-rag.html" class="inline">RAG red-team</a> were both about assuming the attacker is competent and building for that. This is the same assumption, applied to the one secret everybody still types by hand.
+  </p>
+  <h3>Where it could go next</h3>
+  <div class="feature-grid">
+    <div class="feature"><div class="feature-name">Bigger wordlist, lazily</div><p>Fetch a 30K-word list on demand when the user wants a tighter bound, keeping the default page dependency-free.</p></div>
+    <div class="feature"><div class="feature-name">Breach check, done right</div><p>k-anonymity lookup against a breached-password range API — send five hex characters of a hash, never the secret.</p></div>
+    <div class="feature"><div class="feature-name">Passphrase generator</div><p>A button that makes six random words from a list, scores them live, and shows they beat the thing you just typed.</p></div>
+    <div class="feature"><div class="feature-name">Policy linter</div><p>Paste a password policy ("8+ chars, one capital, one digit") and see the weakest password that satisfies it.</p></div>
+  </div>
+  <div class="note-box"><div class="note-label">Source</div><p>The tool is the source — view the page and it's all there, MIT. <a href="entropy.html" class="inline">entropy.html</a></p></div>
+</div>
+
+<div class="nav-between">
+  <a href="work-loglab.html" class="btn btn-ghost">← Newer: Log Lab</a>
+  <a href="work-tokenwindow.html" class="btn btn-ghost">Older: Token Window →</a>
+</div>
+
+<footer>
+  <div class="footer-logo">cyber-wyse.com</div>
+  <div class="footer-note">// building in the open — AI-assisted, human-driven</div>
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,18 @@
+# API keys: never commit these
+*-key.php
+*.pem
+*.key
+.env
+.env.*
+
+# local working files
+node_modules/
+__pycache__/
+*.pyc
+.DS_Store
+agent_workspace/
+reel/rec/
+reel/raw*/
+reel/scenes*/
+reel/chk*/
+*.mp4

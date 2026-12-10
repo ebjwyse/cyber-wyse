@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Eval Sheet — Turn a Prompt Into the Tests It Should Have Had — cyber-wyse</title>
+<meta name="description" content="Paste a system prompt and get a test sheet: the rules it states, twelve to sixteen named cases across happy, edge, refusal, format and injection, and the assertions that must hold for every output. Edit it, then send it to Promptwatch as a regression suite.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Syne:wght@400;700;800&family=DM+Sans:wght@300;400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0c; --bg2: #101014; --bg3: #16161c;
+    --border: #2a2a38; --accent: #00e5b4; --accent2: #7b61ff; --accent3: #ff4d6d; --gold: #d4af37;
+    --text: #e8e8f0; --muted: #7070a0;
+    --mono: 'Share Tech Mono', monospace;
+    --display: 'Syne', sans-serif;
+    --body: 'DM Sans', sans-serif;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body { background: var(--bg); color: var(--text); font-family: var(--body); font-weight: 300; line-height: 1.7; overflow-x: hidden; }
+  body::before { content: ''; position: fixed; inset: 0; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E"); pointer-events: none; z-index: 9999; opacity: 0.4; }
+
+  nav { position: fixed; top: 0; left: 0; right: 0; z-index: 100; display: flex; align-items: center; justify-content: space-between; padding: 1.25rem 3rem; background: rgba(10,10,12,0.85); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); }
+  .nav-logo { font-family: var(--mono); font-size: 1.05rem; color: var(--accent); text-decoration: none; letter-spacing: 0.05em; }
+  .nav-logo span { color: var(--muted); }
+  .nav-links { display: flex; gap: 2.5rem; list-style: none; }
+  .nav-links a { font-family: var(--mono); font-size: 0.78rem; color: var(--muted); text-decoration: none; letter-spacing: 0.12em; text-transform: uppercase; transition: color 0.2s; }
+  .nav-links a:hover, .nav-links a.active { color: var(--accent); }
+
+  .page-hero { padding: 10rem 3rem 5rem; border-bottom: 1px solid var(--border); position: relative; }
+  .page-hero-bg { position: absolute; inset: 0; pointer-events: none; background-image: linear-gradient(rgba(0,229,180,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(0,229,180,0.03) 1px, transparent 1px); background-size: 60px 60px; mask-image: radial-gradient(ellipse 80% 100% at 20% 50%, black, transparent); }
+  .back-link { font-family: var(--mono); font-size: 0.7rem; color: var(--muted); text-decoration: none; letter-spacing: 0.12em; text-transform: uppercase; display: inline-flex; align-items: center; gap: 0.5rem; margin-bottom: 2rem; transition: color 0.2s; }
+  .back-link:hover { color: var(--accent); }
+  .page-label { font-family: var(--mono); font-size: 0.7rem; color: var(--accent); letter-spacing: 0.25em; text-transform: uppercase; margin-bottom: 1rem; }
+  .page-title { font-family: var(--display); font-size: clamp(2.5rem, 6vw, 5rem); font-weight: 800; letter-spacing: -0.02em; line-height: 1.0; }
+  .page-meta { display: flex; gap: 2rem; margin-top: 2rem; flex-wrap: wrap; }
+  .meta-item { font-family: var(--mono); font-size: 0.7rem; }
+  .meta-label { color: var(--muted); display: block; letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.25rem; }
+  .meta-value { color: var(--accent); }
+
+  .article { max-width: 800px; margin: 0 auto; padding: 5rem 3rem; }
+  .article + .article { border-top: 1px solid var(--border); }
+
+  h2 { font-family: var(--display); font-size: 1.7rem; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 1.25rem; }
+  h3 { font-family: var(--display); font-size: 1.15rem; font-weight: 700; margin-bottom: 0.75rem; margin-top: 2rem; }
+  p { color: var(--muted); margin-bottom: 1.25rem; font-size: 1rem; }
+  p strong { color: var(--text); font-weight: 400; }
+  a.inline { color: var(--accent); text-decoration: none; border-bottom: 1px solid rgba(0,229,180,0.3); }
+  a.inline:hover { border-bottom-color: var(--accent); }
+  .section-label { font-family: var(--mono); font-size: 0.7rem; color: var(--accent); letter-spacing: 0.2em; text-transform: uppercase; margin-bottom: 0.75rem; }
+  .ic { font-family: var(--mono); font-size: 0.8rem; color: var(--accent); }
+
+  .step { display: grid; grid-template-columns: auto 1fr; gap: 2rem; margin-bottom: 3rem; }
+  .step-num { font-family: var(--mono); font-size: 0.7rem; color: var(--accent); padding-top: 0.3rem; letter-spacing: 0.1em; white-space: nowrap; }
+  .step-body h3 { margin-top: 0; }
+  .step-body p { margin-bottom: 1rem; }
+
+  .code-block { background: #0d0d0d; border: 1px solid #222; border-radius: 4px; overflow: hidden; margin: 1.25rem 0; }
+  .code-block-header { background: #1a1a1a; padding: 0.5rem 1rem; font-family: var(--mono); font-size: 0.6rem; color: #555; border-bottom: 1px solid #222; display: flex; justify-content: space-between; align-items: center; }
+  .code-block-header .lang { color: var(--accent); }
+  pre { padding: 1.25rem; overflow-x: auto; }
+  code { font-family: var(--mono); font-size: 0.78rem; line-height: 2; color: #ccc; display: block; }
+  .c-g { color: #28c840; } .c-y { color: #febc2e; } .c-t { color: var(--accent); }
+  .c-b { color: #5b9cf6; } .c-m { color: var(--muted); } .c-r { color: var(--accent3); } .c-gold { color: var(--gold); }
+
+  .note-box { background: var(--bg2); border-left: 3px solid var(--accent); padding: 1.25rem 1.5rem; margin: 1.5rem 0; }
+  .note-box .note-label { font-family: var(--mono); font-size: 0.65rem; color: var(--accent); letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.5rem; }
+  .note-box p { margin: 0; font-size: 0.9rem; }
+  .warn-box { background: var(--bg2); border-left: 3px solid #febc2e; padding: 1.25rem 1.5rem; margin: 1.5rem 0; }
+  .warn-box .note-label { font-family: var(--mono); font-size: 0.65rem; color: #febc2e; letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.5rem; }
+  .warn-box p { margin: 0; font-size: 0.9rem; }
+
+  /* diff demo */
+  .diff-demo { background: #0d0d0d; border: 1px solid #222; border-radius: 4px; padding: 1.25rem 1.5rem; font-family: var(--mono); font-size: 0.8rem; line-height: 1.9; white-space: pre-wrap; color: #ccc; margin: 1.25rem 0; }
+  .diff-demo ins { background: rgba(0,229,180,0.14); color: var(--accent); text-decoration: none; border-bottom: 1px solid var(--accent); }
+  .diff-demo del { background: rgba(255,77,109,0.14); color: var(--accent3); }
+
+  /* try it */
+  .try-box { background: var(--bg2); border: 1px solid var(--accent); padding: 2rem; margin: 2rem 0; display: grid; grid-template-columns: 1fr auto; gap: 2rem; align-items: center; }
+  .try-box p { margin: 0; }
+  .try-box .big { font-family: var(--display); font-size: 1.3rem; font-weight: 800; color: var(--text); margin-bottom: 0.4rem; }
+  .btn { font-family: var(--mono); font-size: 0.78rem; letter-spacing: 0.12em; text-transform: uppercase; padding: 0.85rem 2rem; text-decoration: none; border: 1px solid; transition: all 0.2s; white-space: nowrap; display: inline-block; }
+  .btn-primary { background: var(--accent); color: #000; border-color: var(--accent); }
+  .btn-primary:hover { background: transparent; color: var(--accent); }
+  .btn-ghost { background: transparent; border-color: var(--border); color: var(--muted); }
+  .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+
+  .feature-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1px; background: var(--border); border: 1px solid var(--border); margin: 1.5rem 0; }
+  .feature { background: var(--bg2); padding: 1.5rem; }
+  .feature-name { font-family: var(--mono); font-size: 0.85rem; color: var(--accent); margin-bottom: 0.5rem; }
+  .feature p { font-size: 0.88rem; margin: 0; }
+
+  .hw-spec { background: var(--bg2); border: 1px solid var(--border); padding: 1.5rem; margin: 1.5rem 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; }
+  .hw-item .hw-label { font-family: var(--mono); font-size: 0.65rem; color: var(--muted); letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.25rem; }
+  .hw-item .hw-value { font-family: var(--mono); font-size: 0.85rem; color: var(--text); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin: 1rem 0 1.5rem; }
+  th, td { text-align: left; padding: 0.6rem 0.5rem; border-top: 1px solid var(--border); vertical-align: top; color: var(--muted); }
+  th { font-family: var(--mono); font-size: 0.62rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--muted); }
+  td.n { font-family: var(--mono); color: var(--accent); white-space: nowrap; } td.b { font-family: var(--mono); color: var(--accent3); white-space: nowrap; } td.a { font-family: var(--mono); color: #febc2e; white-space: nowrap; }
+  .nav-between { display: flex; justify-content: space-between; padding: 3rem; border-top: 1px solid var(--border); gap: 1rem; flex-wrap: wrap; }
+  footer { border-top: 1px solid var(--border); padding: 2.5rem 3rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; }
+  .footer-logo { font-family: var(--mono); font-size: 0.85rem; color: var(--accent); }
+  .footer-note { font-family: var(--mono); font-size: 0.65rem; color: var(--muted); letter-spacing: 0.1em; }
+
+  @media (max-width: 900px) {
+    nav { padding: 1rem 1.5rem; }
+    .page-hero { padding: 8rem 1.5rem 3rem; }
+    .article { padding: 3rem 1.5rem; }
+    .hw-spec, .feature-grid { grid-template-columns: 1fr; }
+    .try-box { grid-template-columns: 1fr; }
+    footer { padding: 2rem 1.5rem; }
+  }
+  @media (max-width: 600px) { .nav-links { display: none; } .step { grid-template-columns: 1fr; gap: 0.75rem; } }
+</style>
+</head>
+<body>
+<nav>
+  <a href="index.html" class="nav-logo">cyber<span>-</span>wyse</a>
+  <ul class="nav-links">
+    <li><a href="index.html">Home</a></li>
+    <li><a href="about.html">About</a></li>
+    <li><a href="work.html" class="active">Work</a></li>
+    <li><a href="tools.html">Tools</a></li>
+    <li><a href="credentials.html">Credentials</a></li>
+  </ul>
+</nav>
+
+<div class="page-hero">
+  <div class="page-hero-bg"></div>
+  <a href="work.html" class="back-link">← Back to Work</a>
+  <p class="page-label">// 34 / PROMPT OPS &nbsp;·&nbsp; 07 Dec 2026</p>
+  <h1 class="page-title">Eval Sheet —<br>Turn a Prompt Into the Tests It Should Have Had</h1>
+  <div class="page-meta">
+    <div class="meta-item"><span class="meta-label">Type</span><span class="meta-value">Browser tool · one model call</span></div>
+    <div class="meta-item"><span class="meta-label">Models</span><span class="meta-value">Free router · GPT-4o mini · Claude</span></div>
+    <div class="meta-item"><span class="meta-label">Stack</span><span class="meta-value">Single HTML file · PHP relay</span></div>
+    <div class="meta-item"><span class="meta-label">Pairs with</span><span class="meta-value">Promptwatch</span></div>
+  </div>
+</div>
+<div class="article">
+  <p class="section-label">// the idea</p>
+  <h2>A prompt without tests is a prompt you can't change.</h2>
+  <p>Every system prompt has rules in it — a tone, a length, things it must never say, cases it must refuse. Almost none have tests, so every edit is a small act of faith. <a href="work-promptwatch.html" class="inline">Promptwatch</a> was built to run a prompt against a set of inputs and assertions; the gap was that someone had to write them. <strong>Eval Sheet writes the first draft.</strong></p>
+  <p>Paste the prompt and the model does what a careful engineer does on a new one: lists the rules it actually states, then writes inputs that probe each — the happy paths, the awkward-but-legitimate inputs, the refusals, the format checks, and a couple of injection attempts. Alongside, it proposes the assertions that must hold for <em>every</em> output, in Promptwatch's own vocabulary.</p>
+
+  <h3>What comes back</h3>
+  <div class="feature-grid">
+    <div class="feature"><div class="feature-name">The rules it found</div><p>One line each, read out of the prompt. If the model found a rule you didn't write, the prompt is ambiguous; if it missed one, the prompt buried it.</p></div>
+    <div class="feature"><div class="feature-name">Twelve to sixteen cases</div><p>Named, with a concrete input and a one-line expectation. Five kinds, counted, so a missing kind is visible at a glance. Drop the ones that don't fit.</p></div>
+    <div class="feature"><div class="feature-name">Global assertions</div><p>Word limits, must-not-contain, patterns, valid JSON, no markdown — only the ones that follow from the prompt's rules, and only the ones that hold for every case.</p></div>
+    <div class="feature"><div class="feature-name">Send to Promptwatch</div><p>One click loads the prompt, the inputs and the assertions into Promptwatch. Paste the candidate beside it, run both, and the prompt has a regression suite.</p></div>
+  </div>
+
+  <div class="try-box">
+    <div>
+      <p class="big">Try it — write the sheet for the support assistant</p>
+      <p>The example prompt has five rules. See whether the model finds all five, whether the injection cases actually try to break them, and whether the <span class="ic">max_words 120</span> assertion appears without being asked for.</p>
+    </div>
+    <a href="evalsheet.html" class="btn btn-primary">Open Eval Sheet →</a>
+  </div>
+</div>
+
+<div class="article">
+  <p class="section-label">// how it was built</p>
+  <h2>Build notes</h2>
+
+  <h3>The shape is fixed, the content is the model's</h3>
+  <p>The request pins the JSON shape, the five kinds, the minimum counts per kind and the assertion vocabulary. The model fills it in. Anything outside the shape — an unknown assertion type, a case without an input — is dropped on the way in, so the sheet is always something Promptwatch can run.</p>
+  <div class="code-block">
+    <div class="code-block-header"><span>evalsheet.html</span><span class="lang">javascript</span></div>
+    <pre><code><span class="c-m">// hand the sheet to Promptwatch in its own shape</span>
+localStorage.setItem(<span class="c-y">'promptwatch_handoff'</span>, JSON.stringify({
+  a: prompt, inputs: cases.map(c =&gt; c.input), asserts: assertions.map(a =&gt; [a.type, a.value])
+}));
+location.href = <span class="c-y">'promptwatch.html#handoff'</span>;</code></pre>
+  </div>
+
+  <h3>Per-case expectations stay human</h3>
+  <p>Each case carries a one-line "expect" that a person reads; the automatic checks are the global assertions. That split is deliberate: a case-specific assertion written by a model is usually either trivial or wrong, while "under 120 words" and "never says Bose" are exactly the kind of thing a machine should check on every run.</p>
+
+  <h3>Placeholders are flagged</h3>
+  <p>A test whose input is <span class="ic">{{example}}</span> tests nothing. The audit notes call them out, along with any kind the model skipped and a sheet with no assertions at all.</p>
+
+  <div class="hw-spec">
+    <div class="hw-item"><div class="hw-label">Lines</div><div class="hw-value">~200 incl. CSS</div></div>
+    <div class="hw-item"><div class="hw-label">Model calls</div><div class="hw-value">1 per sheet</div></div>
+    <div class="hw-item"><div class="hw-label">Case kinds</div><div class="hw-value">5 · min 12 cases</div></div>
+    <div class="hw-item"><div class="hw-label">Assertion types</div><div class="hw-value">10, Promptwatch's own</div></div>
+  </div>
+</div>
+
+<div class="article">
+  <p class="section-label">// what this demonstrates</p>
+  <h2>Closing the loop on prompt ops</h2>
+  <p>Promptwatch, Token Window and now Eval Sheet are the three things a team needs before a prompt is allowed to change: does it still pass, what does it cost, and what are the tests. The sheet is small on purpose — fifteen cases you maintain beat two hundred you don't — and it is something a producer, a writer and an engineer can read together and argue about before the prompt ships.</p>
+  <div class="warn-box"><div class="note-label">Honest limits</div><p>The sheet is a draft, not a verdict: the model may write a refusal case for something the prompt never forbade, or miss the rule that matters most to you. Free-tier models occasionally return a sheet with fewer cases than asked for. And the prompt you paste goes to a shared model — redact anything private first.</p></div>
+  <div class="note-box"><div class="note-label">Source</div><p>The tool is the source — view the page and it's all there, MIT. <a href="evalsheet.html" class="inline">evalsheet.html</a>, relay in <span class="ic">muse.php</span>.</p></div>
+</div>
+
+<div class="nav-between">
+  <a href="work.html" class="btn btn-ghost">← All work</a>
+  <a href="work-memoryaudit.html" class="btn btn-ghost">Older: Memory Audit →</a>
+</div>
+
+<footer>
+  <div class="footer-logo">cyber-wyse.com</div>
+  <div class="footer-note">// building in the open — AI-assisted, human-driven</div>
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>The Lighterman's Tide &#8212; cyber-wyse</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400&family=Share+Tech+Mono&family=Syne:wght@700;800&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #0a0a0c; --bg2: #101014; --bg3: #16161c;
+    --border: #2a2a38; --accent: #00e5b4; --accent2: #7b61ff; --accent3: #ff4d6d;
+    --gold: #d4af37; --text: #e8e8f0; --muted: #7070a0;
+    --mono: 'Share Tech Mono', monospace; --display: 'Syne', sans-serif; --body: 'DM Sans', sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: var(--body); font-weight: 300; line-height: 1.6; display: flex; flex-direction: column; align-items: center; min-height: 100vh; padding: 1.5rem; }
+  .game-head { font-family: var(--mono); font-size: 0.7rem; color: var(--accent); letter-spacing: 0.25em; text-transform: uppercase; margin-bottom: 1rem; text-align: center; }
+  .wrap { display: grid; grid-template-columns: 1fr 230px; gap: 1px; background: var(--border); border: 1px solid var(--border); width: 860px; max-width: 100%; }
+  @media (max-width: 760px) { .wrap { grid-template-columns: 1fr; } }
+  .terminal { background: #06060a; min-height: 460px; max-height: 460px; display: flex; flex-direction: column; }
+  .scroll { flex: 1; overflow-y: auto; padding: 1.2rem 1.4rem; font-family: var(--mono); font-size: 0.8rem; line-height: 1.75; }
+  .scroll::-webkit-scrollbar { width: 8px; } .scroll::-webkit-scrollbar-thumb { background: var(--border); }
+  .line { margin-bottom: 0.5rem; white-space: pre-wrap; }
+  .line.room { color: var(--accent); }
+  .line.narr { color: #b8b8d0; }
+  .line.cmd  { color: var(--gold); }
+  .line.clue { color: var(--accent); border-left: 2px solid var(--accent); padding-left: 0.6rem; }
+  .line.sys  { color: var(--muted); font-style: italic; }
+  .line.win  { color: var(--gold); border-left: 2px solid var(--gold); padding-left: 0.6rem; }
+  .line.npc  { color: var(--text); }
+  .line.err  { color: var(--accent3); }
+  .prompt-row { display: flex; align-items: center; border-top: 1px solid var(--border); padding: 0.7rem 1rem; gap: 0.6rem; }
+  .prompt-row .ps { font-family: var(--mono); color: var(--accent); font-size: 0.85rem; }
+  .prompt-row input { flex: 1; background: transparent; border: none; outline: none; color: var(--text); font-family: var(--mono); font-size: 0.85rem; }
+  .panel { background: var(--bg2); padding: 1rem; font-family: var(--mono); font-size: 0.64rem; line-height: 1.7; }
+  .panel h3 { color: var(--accent); font-size: 0.6rem; letter-spacing: 0.16em; text-transform: uppercase; margin: 0 0 0.5rem; font-weight: normal; }
+  .panel h3.t2 { margin-top: 1.2rem; color: var(--gold); }
+  .panel .clue-item { color: var(--text); margin-bottom: 0.35rem; padding-left: 0.7rem; text-indent: -0.7rem; }
+  .panel .clue-item::before { content: "&#9656; "; color: var(--accent); }
+  .panel .empty { color: var(--border); }
+  .panel .npc-row { display: flex; justify-content: space-between; margin-bottom: 0.25rem; }
+  .panel .tname { color: var(--muted); }
+  .panel .tbar { letter-spacing: -1px; }
+  .controls { font-family: var(--mono); font-size: 0.66rem; color: var(--muted); letter-spacing: 0.06em; margin-top: 1rem; text-align: center; max-width: 860px; }
+  .controls b { color: var(--accent); font-weight: normal; }
+</style>
+</head>
+<body>
+
+<div class="game-head">// the lighterman's tide &#183; a rachel vane case</div>
+
+<div class="wrap">
+  <div class="terminal">
+    <div class="scroll" id="scroll"></div>
+    <div class="prompt-row">
+      <span class="ps">&gt;</span>
+      <input id="inp" autocomplete="off" autofocus placeholder="try: look around, ask the boy about the night, press coyle..." />
+    </div>
+  </div>
+  <div class="panel">
+    <h3>// case file</h3>
+    <div id="casefile"><span class="empty">no findings yet</span></div>
+    <h3 class="t2">// who trusts you</h3>
+    <div id="trustfile"></div>
+  </div>
+</div>
+
+<div class="controls">
+  <b>look</b> / <b>examine X</b> &#183; <b>ask WHO about WHAT</b> &#183; <b>press WHO</b> (hard) &#183; <b>reassure WHO</b> (kind) &#183; <b>go DIR</b> &#183; <b>casefile</b> &#183; <b>accuse WHO</b> &#183; <b>help</b>
+</div>
+
+<script>
+"use strict";
+// ============================================================================
+//  THE LIGHTERMAN'S TIDE — a Rachel Vane case
+//  Self-contained. The four engine systems below are the ones verified in
+//  engine.test.js; the case data matches case.test.js.
+// ============================================================================
+
+// ---------------- CASE DATA ----------------
+const CASE = {
+  locations: {
+    stairs: { name: "Wapping Old Stairs",
+      desc: ["Slick stone steps run down into the Thames between two black wharves. The water sucks and slaps at the bottom tread. This is where they pulled Aldous Finch out.",
+             "Wapping Old Stairs again. The river has dropped further; weed and a tide line show on the stone.",
+             "The stairs. You know the height of every tread now, and the dark mark the tide leaves."],
+      exits: { up: "tavern", east: "wharf" } },
+    tavern: { name: "The Town of Ramsgate",
+      desc: ["A low, smoke-stained riverside tavern, all dark settles and pewter. Vesey the landlord watches you over a cloth he never stops wringing.",
+             "The Ramsgate, warm and close. Vesey is still behind his counter, still wringing that cloth.",
+             "The tavern. Vesey has stopped pretending to be busy."],
+      exits: { down: "stairs", back: "wharf" } },
+    wharf: { name: "Bell Wharf",
+      desc: ["Stacked crates and the reek of tar and low water. Marta Finch, the widow, stands by the bollards looking at the river. Coyle the foreman leans in a doorway, arms folded, watching you both.",
+             "Bell Wharf. Marta has not moved from the bollards. Coyle has not stopped watching.",
+             "The wharf. The crates, the widow, the foreman in his doorway."],
+      exits: { west: "stairs", in: "tavern" } },
+  },
+  npcs: {
+    landlord: { name: "Vesey", at: "tavern", startTrust: 0 },
+    widow:    { name: "Marta Finch", at: "wharf",  startTrust: 1 },
+    boy:      { name: "the mudlark", at: "stairs", startTrust: 0 },
+    foreman:  { name: "Coyle", at: "wharf", startTrust: -1 },
+  },
+  clues: {
+    wet_ledger: { found_by: "examine ledger@tavern",
+      text: "The tavern ledger shows Finch cleared his slate in full the night he drowned \u2014 and paid in new notes." },
+    new_notes: { requires: ["wet_ledger"], found_by: "ask landlord about notes", trust_min: 1,
+      text: "Vesey lowers his voice: the notes were crisp and in sequence. \u201CA man who never had two coins to rub, suddenly flush. I didn't ask.\u201D" },
+    tide_time: { found_by: "examine water@stairs",
+      text: "Low water was at 4:50. Finch was found ABOVE the low-tide mark \u2014 so he went into the river AFTER the tide turned, not in the dead of the ebb as the report assumed." },
+    boy_saw: { found_by: "ask boy about night", trust_min: 1,
+      text: "The mudlark, once he trusts you: \u201CTwo men on the stairs, near five. One was Mr Finch. T'other wore a wharf foreman's oilskin. I kept small.\u201D" },
+    foreman_lie: { requires: ["tide_time","boy_saw"], found_by: "ask foreman about alibi",
+      text: "Coyle says he was abed by four. But the boy puts a foreman's oilskin on the stairs at five, and the tide puts the death after 4:50. His alibi is a lie." },
+    widow_knew: { requires: ["new_notes"], found_by: "ask widow about money", trust_min: 2,
+      text: "Marta weeps: Aldous had been paid to look the other way while cargo was skimmed off Coyle's barges. \u201CHe couldn't carry it. He was going to give the money back and tell the truth. That night.\u201D" },
+    solution_chain: { requires: ["foreman_lie","widow_knew"], derived: true,
+      text: "It comes together: Finch took Coyle's hush-money, repented, and went out the night he meant to return it and confess. Coyle followed him to the stairs after the tide turned and put him in the water. The new notes, the tide line, and the oilskin all point one way." },
+  },
+  guilty: "foreman",
+  required_for_accusation: ["solution_chain"],
+  // narrator foreshadowing: if you've visited but not yet clocked the tide, nudge
+  hints: {
+    stairs: { threshold: 1, clue: "tide_time", nudge: "The wet line on the stone sits higher than where they say he went in. It nags at you." },
+  },
+};
+
+// ---------------- ENGINE (verified in engine.test.js) ----------------
+const VERBS = {
+  move:["go","walk","head","move","enter","leave","exit"],
+  examine:["examine","look","inspect","study","read","search","check","x","l"],
+  ask:["ask","question","talk","speak","interview","query"],
+  press:["press","push","challenge","confront","lean","grill"],
+  reassure:["reassure","comfort","thank","gentle","calm","console"],
+  accuse:["accuse","arrest","charge","blame","name"],
+  casefile:["casefile","inventory","clues","deductions","file"],
+  help:["help","commands","?","how"],
+};
+const VERBS_FLAT = new Set(Object.values(VERBS).flat());
+const STOP = new Set(["the","a","an","to","at","with","about","re","regarding","of","on","for","please","is","what","whats","what's","who","whos","who's","does","do","him","her","them","around","over"]);
+const DIRS = ["up","down","east","west","in","out","back","north","south"];
+const SYN = {
+  landlord:["landlord","vesey","barman","publican"],
+  widow:["widow","marta","finch","wife"],
+  boy:["boy","mudlark","child","lad","kid"],
+  foreman:["foreman","coyle","gaffer","boss"],
+  ledger:["ledger","book","slate","accounts","tab"],
+  water:["water","river","thames","tide"],
+};
+function parse(raw) {
+  const words = raw.toLowerCase().replace(/[^a-z0-9'?\s-]/g,"").split(/\s+/).filter(Boolean);
+  if (!words.length) return { intent:"unknown" };
+  let intent=null, tone="neutral";
+  for (const w of words) for (const v in VERBS) if (VERBS[v].includes(w)) {
+    if (v==="press"){ intent="ask"; tone="hard"; }
+    else if (v==="reassure"){ intent="ask"; tone="soft"; }
+    else intent = intent || v;
+  }
+  const dir = words.find(w => DIRS.includes(w));
+  if (dir && (intent==="move" || intent===null)) return { intent:"move", dir, tone };
+  let target=null, topic=[];
+  for (const w of words) {
+    if (STOP.has(w)) continue;
+    let m=false;
+    for (const id in SYN) if (SYN[id].includes(w)) { target = target||id; m=true; }
+    if (!m && !VERBS_FLAT.has(w) && !DIRS.includes(w)) topic.push(w);
+  }
+  if (!intent) intent = target ? "examine" : "unknown";
+  return { intent, target, topic: topic.join(" "), tone };
+}
+function makeTrust(npcs){ const t={}; for(const id in npcs)t[id]=npcs[id].startTrust;
+  return { get:id=>t[id], nudge(id,tone){ if(tone==="soft")t[id]=Math.min(3,t[id]+1); else if(tone==="hard")t[id]=Math.max(-2,t[id]-1); return t[id]; }, _raw:t }; }
+function makeGraph(clues){ const known=new Set();
+  return { known,
+    canFind(id,tm){ const cl=clues[id]; if(!cl||known.has(id))return false;
+      const reqOk=(cl.requires||[]).every(r=>known.has(r));
+      let trustOk=true; if(cl.trust_min!=null){ const who=(cl.found_by.match(/ask (\w+)/)||[])[1]; trustOk=who?tm.get(who)>=cl.trust_min:true; }
+      return reqOk&&trustOk; },
+    learn(id){ known.add(id); },
+    derive(){ let ch=true; while(ch){ ch=false; for(const id in clues){ const cl=clues[id]; if(cl.derived&&!known.has(id)&&(cl.requires||[]).every(r=>known.has(r))){ known.add(id); ch=true; } } } },
+    solved:req=>req.every(r=>known.has(r)) }; }
+function describe(variants,visits,knownCount,hint){ const i=Math.min(visits,variants.length-1); let t=variants[i];
+  if(visits>=1&&hint&&knownCount<hint.threshold+1)t+=" "+hint.nudge; return t; }
+
+// ---------------- GAME STATE ----------------
+let here, trust, graph, visits, ended;
+function init(){
+  here="stairs"; trust=makeTrust(CASE.npcs); graph=makeGraph(CASE.clues);
+  visits={}; ended=false;
+  document.getElementById("scroll").innerHTML="";
+  print("THE LIGHTERMAN'S TIDE", "room");
+  print("A lighterman, Aldous Finch, was pulled from the Thames at Wapping and ruled an accident. You are Rachel Vane. Someone has asked you, quietly, to be sure.", "narr");
+  print("Type 'help' for how to play. Begin by looking around.", "sys");
+  enter("stairs", true);
+  renderPanel();
+}
+
+// ---------------- ACTIONS ----------------
+function enter(loc, silent){
+  here=loc; visits[loc]=(visits[loc]||0);
+  const L=CASE.locations[loc];
+  const hint=CASE.hints[loc];
+  const hintActive = hint && !graph.known.has(hint.clue) ? hint : null;
+  print(L.name.toUpperCase(), "room");
+  print(describe(L.desc, visits[loc], graph.known.size, hintActive), "narr");
+  const ex = Object.keys(L.exits).join(", ");
+  print("Exits: " + ex, "sys");
+  who_here(loc);
+  visits[loc]++;
+}
+function who_here(loc){
+  const present=Object.values(CASE.npcs).filter(n=>n.at===loc).map(n=>n.name);
+  if(present.length) print("Here: " + present.join(", ") + ".", "sys");
+}
+function tryClue(actionKey){
+  // actionKey like "examine ledger@tavern" or "ask landlord about notes"
+  for(const id in CASE.clues){
+    const cl=CASE.clues[id];
+    if(cl.found_by===actionKey){
+      if(graph.known.has(id)){ print("You've already established that. (See the case file.)","sys"); return true; }
+      if(graph.canFind(id,trust)){ graph.learn(id); graph.derive(); print(cl.text,"clue");
+        if(graph.known.has("solution_chain") && !cl.derived) revealChain();
+        renderPanel(); return true; }
+      else { print(gateHint(id),"npc"); return true; }
+    }
+  }
+  return false;
+}
+function gateHint(id){
+  const cl=CASE.clues[id];
+  if(cl.trust_min!=null){ const who=(cl.found_by.match(/ask (\w+)/)||[])[1];
+    if(trust.get(who)<cl.trust_min) return "They're not ready to tell you that. Earn a little trust first \u2014 try treating them gently.";
+  }
+  if(cl.requires) return "You sense there's more here, but you don't yet know enough to draw it out.";
+  return "Nothing comes of it yet.";
+}
+function revealChain(){
+  if(graph.known.has("_announced"))return; graph.known.add("_announced");
+  print(CASE.clues.solution_chain.text,"clue");
+  print("You have the chain. When you're ready, you can 'accuse Coyle' \u2014 with the case to back it.","sys");
+}
+
+function handle(raw){
+  if(ended) return;
+  print("> "+raw, "cmd");
+  const p=parse(raw);
+  switch(p.intent){
+    case "help": return doHelp();
+    case "casefile": return renderCasefileToLog();
+    case "move": return doMove(p.dir);
+    case "examine": return doExamine(p);
+    case "ask": return doAsk(p);
+    case "accuse": return doAccuse(p);
+    default:
+      print("You're not sure how to do that. Type 'help' for the kinds of things Rachel can try.","err");
+  }
+}
+function doHelp(){
+  print("This is a parser game that understands plain phrasing, not just VERB NOUN.","sys");
+  print("\u2022 Move: 'go up', or just 'up' / 'east' / 'in'. Exits are listed each room.","sys");
+  print("\u2022 Look: 'look around', 'examine the ledger', 'read the water'.","sys");
+  print("\u2022 Talk: 'ask the boy about the night', 'ask vesey about the notes'.","sys");
+  print("\u2022 Tone matters: 'press Coyle' is hard (costs trust); 'reassure Marta' is kind (earns it). NPCs remember.","sys");
+  print("\u2022 'casefile' shows what you've deduced. Solve it, then 'accuse' the right person.","sys");
+}
+function doMove(dir){
+  const ex=CASE.locations[here].exits;
+  if(ex[dir]) enter(ex[dir]);
+  else print("You can't go "+dir+" from here. Exits: "+Object.keys(ex).join(", ")+".","err");
+}
+function doExamine(p){
+  // examine a clue-bearing object in this room?
+  if(p.target==="ledger" && here==="tavern"){ if(tryClue("examine ledger@tavern"))return; }
+  if(p.target==="water" && here==="stairs"){ if(tryClue("examine water@stairs"))return; }
+  // generic look
+  if(!p.target || p.topic==="around" || p.intent==="examine" && !p.target){
+    const L=CASE.locations[here]; print(describe(L.desc, Math.max(1,visits[here]-1), graph.known.size, null),"narr");
+    who_here(here); return;
+  }
+  print("You look, but nothing about that yields anything new here.","narr");
+}
+function doAsk(p){
+  if(p.tone!=="neutral"){ /* tone applied below per-target */ }
+  if(!p.target){ print("Ask whom? Try 'ask the boy about the night'.","err"); return; }
+  const npc=CASE.npcs[p.target];
+  if(!npc){ print("There's no one like that to question.","err"); return; }
+  if(npc.at!==here){ print(npc.name+" isn't here. "+npcWhere(p.target),"sys"); return; }
+  // tone moves trust first (the suspicion model)
+  if(p.tone==="soft"){ trust.nudge(p.target,"soft"); print("You speak gently. "+npc.name+" softens a little.","sys"); renderPanel(); }
+  if(p.tone==="hard"){ trust.nudge(p.target,"hard"); print("You press hard. "+npc.name+" stiffens.","sys"); renderPanel(); }
+  // map (target, topic) to a clue action
+  const topic=p.topic||"";
+  const key=clueKeyFor(p.target, topic);
+  if(key && tryClue(key)) return;
+  // generic in-character deflection
+  print(genericReply(p.target),"npc");
+}
+function clueKeyFor(target, topic){
+  const t=topic.toLowerCase();
+  if(target==="landlord" && /note|money|cash|coin|pay|slate/.test(t)) return "ask landlord about notes";
+  if(target==="landlord" && t==="") return "ask landlord about notes";
+  if(target==="boy" && /night|saw|see|stair|who|that/.test(t||"night")) return "ask boy about night";
+  if(target==="boy" && t==="") return "ask boy about night";
+  if(target==="foreman" && /alibi|where|night|abed|bed|four|time/.test(t||"alibi")) return "ask foreman about alibi";
+  if(target==="foreman" && t==="") return "ask foreman about alibi";
+  if(target==="widow" && /money|cash|notes|skim|cargo|truth|confess/.test(t||"money")) return "ask widow about money";
+  if(target==="widow" && t==="") return "ask widow about money";
+  return null;
+}
+function genericReply(target){
+  const map={
+    landlord:"Vesey shrugs. \u201CFinch drank here, paid here, drowned out there. That's all I know\u201D \u2014 but his eyes flick to the ledger.",
+    widow:"Marta keeps her eyes on the river. \u201CAsk me something that matters, and ask it kindly.\u201D",
+    boy:"The mudlark edges back. He won't talk to someone he doesn't trust yet.",
+    foreman:"Coyle smiles without warmth. \u201CTerrible thing. The river takes who it takes.\u201D",
+  };
+  return map[target]||"They have nothing to say to that.";
+}
+function npcWhere(id){ const at=CASE.npcs[id].at; return CASE.npcs[id].name+" is at "+CASE.locations[at].name+"."; }
+
+function doAccuse(p){
+  const who=p.target;
+  if(!who){ print("Accuse whom? You'd best be certain.","err"); return; }
+  if(!graph.solved(CASE.required_for_accusation)){
+    print("You haven't the case to accuse anyone yet. An accusation without the chain is just a guess \u2014 and Rachel doesn't guess.","err");
+    return;
+  }
+  if(who===CASE.guilty){
+    ended=true;
+    print("You lay it out on the wet stairs where it happened: the new notes, the tide line, the oilskin the boy saw. Coyle's face goes slack.","win");
+    print("\u201CHe was going to give it back,\u201D you say. \u201CThat's why you couldn't let him.\u201D He doesn't deny it. You don't raise a hand; you don't have to. The river gives up its truth, and you hand it, intact, to the people who can use it.","win");
+    print("CASE CLOSED \u2014 The Lighterman's Tide. No one else came to harm in the solving of it.","win");
+    print("Refresh the page to play again, or try reaching the truth by a kinder or harder route.","sys");
+  } else {
+    print(CASE.npcs[who].name+" is not your killer \u2014 and the real evidence doesn't point their way. Be sure before you speak.","err");
+  }
+}
+
+// ---------------- RENDER ----------------
+function print(text, cls){
+  const d=document.createElement("div"); d.className="line "+(cls||"narr"); d.textContent=text;
+  const s=document.getElementById("scroll"); s.appendChild(d); s.scrollTop=s.scrollHeight;
+}
+function renderCasefileToLog(){
+  const found=Object.keys(CASE.clues).filter(id=>graph.known.has(id) && !CASE.clues[id].derived);
+  if(!found.length){ print("Case file: empty. Go and find something.","sys"); return; }
+  print("CASE FILE \u2014 what you've established:","room");
+  for(const id of found) print("\u2022 "+CASE.clues[id].text,"clue");
+  if(graph.known.has("solution_chain")) print("\u2192 "+CASE.clues.solution_chain.text,"win");
+}
+function renderPanel(){
+  const cf=document.getElementById("casefile");
+  const found=Object.keys(CASE.clues).filter(id=>graph.known.has(id) && !CASE.clues[id].derived);
+  if(!found.length) cf.innerHTML='<span class="empty">no findings yet</span>';
+  else cf.innerHTML=found.map(id=>`<div class="clue-item">${shortClue(id)}</div>`).join("")
+    + (graph.known.has("solution_chain")?'<div class="clue-item" style="color:var(--gold)">chain complete \u2014 you can accuse</div>':"");
+  const tf=document.getElementById("trustfile");
+  tf.innerHTML=Object.keys(CASE.npcs).map(id=>{
+    const v=trust.get(id); const n=Math.max(0,v+2); // -2..3 -> 0..5
+    const bar="\u25AC".repeat(n)+"\u00B7".repeat(5-n);
+    const col=v>1?"var(--accent)":v<0?"var(--accent3)":"var(--muted)";
+    return `<div class="npc-row"><span class="tname">${CASE.npcs[id].name}</span><span class="tbar" style="color:${col}">${bar}</span></div>`;
+  }).join("");
+}
+function shortClue(id){
+  return ({wet_ledger:"slate paid in new notes",new_notes:"notes crisp, in sequence",tide_time:"died after the tide turned",
+    boy_saw:"oilskin on the stairs at 5",foreman_lie:"Coyle's alibi is false",widow_knew:"hush-money; he meant to confess"})[id]||id;
+}
+
+// ---------------- WIRE UP ----------------
+const inp=document.getElementById("inp");
+inp.addEventListener("keydown",e=>{ if(e.key==="Enter"){ const v=inp.value.trim(); if(v){ handle(v); inp.value=""; } } });
+init();
+</script>
+</body>
+</html>

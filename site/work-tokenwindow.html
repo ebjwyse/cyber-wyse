@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Token Window — What a Prompt Costs, and What Gets Cut — cyber-wyse</title>
+<meta name="description" content="A live visualiser of how a prompt fills a model context window: what each piece costs, and which piece gets cut first when the window is too small.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Syne:wght@400;700;800&family=DM+Sans:wght@300;400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0c; --bg2: #101014; --bg3: #16161c;
+    --border: #2a2a38; --accent: #00e5b4; --accent2: #7b61ff; --accent3: #ff4d6d; --gold: #d4af37;
+    --text: #e8e8f0; --muted: #7070a0;
+    --mono: 'Share Tech Mono', monospace;
+    --display: 'Syne', sans-serif;
+    --body: 'DM Sans', sans-serif;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body { background: var(--bg); color: var(--text); font-family: var(--body); font-weight: 300; line-height: 1.7; overflow-x: hidden; }
+  body::before { content: ''; position: fixed; inset: 0; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E"); pointer-events: none; z-index: 9999; opacity: 0.4; }
+
+  nav { position: fixed; top: 0; left: 0; right: 0; z-index: 100; display: flex; align-items: center; justify-content: space-between; padding: 1.25rem 3rem; background: rgba(10,10,12,0.85); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); }
+  .nav-logo { font-family: var(--mono); font-size: 1.05rem; color: var(--accent); text-decoration: none; letter-spacing: 0.05em; }
+  .nav-logo span { color: var(--muted); }
+  .nav-links { display: flex; gap: 2.5rem; list-style: none; }
+  .nav-links a { font-family: var(--mono); font-size: 0.78rem; color: var(--muted); text-decoration: none; letter-spacing: 0.12em; text-transform: uppercase; transition: color 0.2s; }
+  .nav-links a:hover, .nav-links a.active { color: var(--accent); }
+
+  .page-hero { padding: 10rem 3rem 5rem; border-bottom: 1px solid var(--border); position: relative; }
+  .page-hero-bg { position: absolute; inset: 0; pointer-events: none; background-image: linear-gradient(rgba(0,229,180,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(0,229,180,0.03) 1px, transparent 1px); background-size: 60px 60px; mask-image: radial-gradient(ellipse 80% 100% at 20% 50%, black, transparent); }
+  .back-link { font-family: var(--mono); font-size: 0.7rem; color: var(--muted); text-decoration: none; letter-spacing: 0.12em; text-transform: uppercase; display: inline-flex; align-items: center; gap: 0.5rem; margin-bottom: 2rem; transition: color 0.2s; }
+  .back-link:hover { color: var(--accent); }
+  .page-label { font-family: var(--mono); font-size: 0.7rem; color: var(--accent); letter-spacing: 0.25em; text-transform: uppercase; margin-bottom: 1rem; }
+  .page-title { font-family: var(--display); font-size: clamp(2.5rem, 6vw, 5rem); font-weight: 800; letter-spacing: -0.02em; line-height: 1.0; }
+  .page-meta { display: flex; gap: 2rem; margin-top: 2rem; flex-wrap: wrap; }
+  .meta-item { font-family: var(--mono); font-size: 0.7rem; }
+  .meta-label { color: var(--muted); display: block; letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.25rem; }
+  .meta-value { color: var(--accent); }
+
+  .article { max-width: 800px; margin: 0 auto; padding: 5rem 3rem; }
+  .article + .article { border-top: 1px solid var(--border); }
+
+  h2 { font-family: var(--display); font-size: 1.7rem; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 1.25rem; }
+  h3 { font-family: var(--display); font-size: 1.15rem; font-weight: 700; margin-bottom: 0.75rem; margin-top: 2rem; }
+  p { color: var(--muted); margin-bottom: 1.25rem; font-size: 1rem; }
+  p strong { color: var(--text); font-weight: 400; }
+  a.inline { color: var(--accent); text-decoration: none; border-bottom: 1px solid rgba(0,229,180,0.3); }
+  a.inline:hover { border-bottom-color: var(--accent); }
+  .section-label { font-family: var(--mono); font-size: 0.7rem; color: var(--accent); letter-spacing: 0.2em; text-transform: uppercase; margin-bottom: 0.75rem; }
+  .ic { font-family: var(--mono); font-size: 0.8rem; color: var(--accent); }
+
+  .step { display: grid; grid-template-columns: auto 1fr; gap: 2rem; margin-bottom: 3rem; }
+  .step-num { font-family: var(--mono); font-size: 0.7rem; color: var(--accent); padding-top: 0.3rem; letter-spacing: 0.1em; white-space: nowrap; }
+  .step-body h3 { margin-top: 0; }
+  .step-body p { margin-bottom: 1rem; }
+
+  .code-block { background: #0d0d0d; border: 1px solid #222; border-radius: 4px; overflow: hidden; margin: 1.25rem 0; }
+  .code-block-header { background: #1a1a1a; padding: 0.5rem 1rem; font-family: var(--mono); font-size: 0.6rem; color: #555; border-bottom: 1px solid #222; display: flex; justify-content: space-between; align-items: center; }
+  .code-block-header .lang { color: var(--accent); }
+  pre { padding: 1.25rem; overflow-x: auto; }
+  code { font-family: var(--mono); font-size: 0.78rem; line-height: 2; color: #ccc; display: block; }
+  .c-g { color: #28c840; } .c-y { color: #febc2e; } .c-t { color: var(--accent); }
+  .c-b { color: #5b9cf6; } .c-m { color: var(--muted); } .c-r { color: var(--accent3); } .c-gold { color: var(--gold); }
+
+  .note-box { background: var(--bg2); border-left: 3px solid var(--accent); padding: 1.25rem 1.5rem; margin: 1.5rem 0; }
+  .note-box .note-label { font-family: var(--mono); font-size: 0.65rem; color: var(--accent); letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.5rem; }
+  .note-box p { margin: 0; font-size: 0.9rem; }
+  .warn-box { background: var(--bg2); border-left: 3px solid #febc2e; padding: 1.25rem 1.5rem; margin: 1.5rem 0; }
+  .warn-box .note-label { font-family: var(--mono); font-size: 0.65rem; color: #febc2e; letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.5rem; }
+  .warn-box p { margin: 0; font-size: 0.9rem; }
+
+  /* diff demo */
+  .diff-demo { background: #0d0d0d; border: 1px solid #222; border-radius: 4px; padding: 1.25rem 1.5rem; font-family: var(--mono); font-size: 0.8rem; line-height: 1.9; white-space: pre-wrap; color: #ccc; margin: 1.25rem 0; }
+  .diff-demo ins { background: rgba(0,229,180,0.14); color: var(--accent); text-decoration: none; border-bottom: 1px solid var(--accent); }
+  .diff-demo del { background: rgba(255,77,109,0.14); color: var(--accent3); }
+
+  /* try it */
+  .try-box { background: var(--bg2); border: 1px solid var(--accent); padding: 2rem; margin: 2rem 0; display: grid; grid-template-columns: 1fr auto; gap: 2rem; align-items: center; }
+  .try-box p { margin: 0; }
+  .try-box .big { font-family: var(--display); font-size: 1.3rem; font-weight: 800; color: var(--text); margin-bottom: 0.4rem; }
+  .btn { font-family: var(--mono); font-size: 0.78rem; letter-spacing: 0.12em; text-transform: uppercase; padding: 0.85rem 2rem; text-decoration: none; border: 1px solid; transition: all 0.2s; white-space: nowrap; display: inline-block; }
+  .btn-primary { background: var(--accent); color: #000; border-color: var(--accent); }
+  .btn-primary:hover { background: transparent; color: var(--accent); }
+  .btn-ghost { background: transparent; border-color: var(--border); color: var(--muted); }
+  .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+
+  .feature-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1px; background: var(--border); border: 1px solid var(--border); margin: 1.5rem 0; }
+  .feature { background: var(--bg2); padding: 1.5rem; }
+  .feature-name { font-family: var(--mono); font-size: 0.85rem; color: var(--accent); margin-bottom: 0.5rem; }
+  .feature p { font-size: 0.88rem; margin: 0; }
+
+  .hw-spec { background: var(--bg2); border: 1px solid var(--border); padding: 1.5rem; margin: 1.5rem 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; }
+  .hw-item .hw-label { font-family: var(--mono); font-size: 0.65rem; color: var(--muted); letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.25rem; }
+  .hw-item .hw-value { font-family: var(--mono); font-size: 0.85rem; color: var(--text); }
+
+  .nav-between { display: flex; justify-content: space-between; padding: 3rem; border-top: 1px solid var(--border); gap: 1rem; flex-wrap: wrap; }
+  footer { border-top: 1px solid var(--border); padding: 2.5rem 3rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; }
+  .footer-logo { font-family: var(--mono); font-size: 0.85rem; color: var(--accent); }
+  .footer-note { font-family: var(--mono); font-size: 0.65rem; color: var(--muted); letter-spacing: 0.1em; }
+
+  @media (max-width: 900px) {
+    nav { padding: 1rem 1.5rem; }
+    .page-hero { padding: 8rem 1.5rem 3rem; }
+    .article { padding: 3rem 1.5rem; }
+    .hw-spec, .feature-grid { grid-template-columns: 1fr; }
+    .try-box { grid-template-columns: 1fr; }
+    footer { padding: 2rem 1.5rem; }
+  }
+  @media (max-width: 600px) { .nav-links { display: none; } .step { grid-template-columns: 1fr; gap: 0.75rem; } }
+</style>
+</head>
+<body>
+
+<nav>
+  <a href="index.html" class="nav-logo">cyber<span>-</span>wyse</a>
+  <ul class="nav-links">
+    <li><a href="index.html">Home</a></li>
+    <li><a href="about.html">About</a></li>
+    <li><a href="work.html" class="active">Work</a></li>
+  </ul>
+</nav>
+
+<div class="page-hero">
+  <div class="page-hero-bg"></div>
+  <a href="work.html" class="back-link">← Back to Work</a>
+  <p class="page-label">// 20 / PROMPT OPS &nbsp;·&nbsp; 28 Oct 2026</p>
+  <h1 class="page-title">Token Window — What a Prompt<br>Costs, and What Gets Cut</h1>
+  <div class="page-meta">
+    <div class="meta-item"><span class="meta-label">Type</span><span class="meta-value">Browser tool · live</span></div>
+    <div class="meta-item"><span class="meta-label">Stack</span><span class="meta-value">Single HTML file · vanilla JS</span></div>
+    <div class="meta-item"><span class="meta-label">Needs</span><span class="meta-value">No key, no account</span></div>
+    <div class="meta-item"><span class="meta-label">Companion to</span><span class="meta-value">Promptwatch (#19)</span></div>
+  </div>
+</div>
+
+<!-- THE IDEA -->
+<div class="article">
+  <p class="section-label">// the idea</p>
+  <h2>Every call has a budget. Almost nobody looks at it.</h2>
+  <p>
+    A request to a language model is not one block of text. In anything real it is four or five: a system prompt that sets the rules, some documents you looked up for this particular question, the conversation so far, and the new message. They are assembled by code, sent together, and billed together — and most teams only ever see the total on the invoice.
+  </p>
+  <p>
+    Two things hide in that assembly. The first is <strong>cost</strong>: the documents you retrieve are usually the biggest piece by far, and they are re-sent on every turn whether or not they changed. The second is <strong>truncation</strong>: every model has a hard ceiling on how much it can read at once, and when a long chat crosses it, something is silently thrown away. If you didn't choose what, the framework chose for you.
+  </p>
+  <p>
+    <strong>Token Window puts both on one screen.</strong> Paste the pieces, pick a model, and the window fills up in front of you, colour-coded by piece, with the cost per call and the cost at a busy day's volume. Then drag the window smaller and watch which piece gets cut first.
+  </p>
+
+  <h3>A concrete example</h3>
+  <p>
+    A <strong>token</strong> is the unit a model reads in — about three-quarters of an English word. "The meeting ran long" is roughly five tokens. The <strong>context window</strong> is how many a model can take in one request: 8,000 is a few pages, 200,000 is a long novel.
+  </p>
+  <p>
+    Say you've built a support bot. Each request is a 600-token system prompt, around 3,000 tokens of help-centre articles retrieved for the question, the last ten turns of conversation (2,500 tokens), and the customer's new message (80 tokens). Call it 6,200 tokens in, every time.
+  </p>
+  <div class="code-block">
+    <div class="code-block-header"><span>token window</span><span class="lang">support bot · 200K hosted model</span></div>
+    <pre><code><span class="c-t">system prompt</span>      <span class="c-t">██</span>                 600   10%
+<span class="c-gold">retrieved articles</span> <span class="c-gold">██████████</span>       3,000   48%
+<span class="c-b">chat history</span>       <span class="c-b">████████</span>         2,500   40%
+<span class="c-m">new message</span>        <span class="c-m">▏</span>                 80    1%
+<span class="c-m">─────────────────────────────────────────</span>
+<span class="c-m">input per call</span>                     6,180   <span class="c-g">$0.0185</span>
+<span class="c-m">at 50,000 calls / day</span>                      <span class="c-y">$927 / day</span></code></pre>
+  </div>
+  <p>
+    Nearly half of every call is the retrieved articles. Trim them from four to two and the daily bill drops by a quarter. That's the cost side. Now move the same bot to a local 8K model to save the money entirely: it fits — until turn twenty of a long chat, when it doesn't. Set the chat history to be cut first and the bot "forgets" the customer's order number halfway through. Set the articles to be cut first and it answers from memory instead of policy. Neither is right by accident; you have to decide. The tool makes you decide.
+  </p>
+
+  <div class="try-box">
+    <div>
+      <p class="big">Try it — no key needed</p>
+      <p>Hit <span class="ic">Load example</span> for the support bot above, then drag the <span class="ic">try window</span> slider down to 8K and watch the chat history disappear.</p>
+    </div>
+    <a href="tokenwindow.html" class="btn btn-primary">Open Token Window →</a>
+  </div>
+</div>
+
+<!-- HOW IT WORKS -->
+<div class="article">
+  <p class="section-label">// what it does</p>
+  <h2>Four panels</h2>
+
+  <div class="step"><div class="step-num">01</div><div class="step-body">
+    <h3>Pieces of the request</h3>
+    <p>One box per piece — system prompt, retrieved context, chat history, user message, or anything else you add. Each gets a live token estimate and a <strong>cut order</strong>: 1 is sacrificed first when space runs out, higher numbers survive longest. That number is the whole point of the tool; it forces the question most pipelines never ask.</p>
+  </div></div>
+
+  <div class="step"><div class="step-num">02</div><div class="step-body">
+    <h3>Model and budget</h3>
+    <p>Presets for the common shapes — a 200K hosted model, a 128K one, a 1M long-context model, a 32K cheap one, local 8K and 4K — with window size and input/output prices all editable, because vendor pricing changes more often than any page can track. A <strong>reserve for reply</strong> field holds back the room the model's own answer needs; it comes out of the same window and people forget it.</p>
+  </div></div>
+
+  <div class="step"><div class="step-num">03</div><div class="step-body">
+    <h3>The window</h3>
+    <p>A single bar, scaled to the model's window, with each piece drawn in its colour and the reply reserve hatched at the right-hand end. Five numbers underneath: input tokens, percentage of window used, cost per call, the biggest piece, and how much is cut at this window. The bar animates as you type, which is what makes the idea stick.</p>
+  </div></div>
+
+  <div class="step"><div class="step-num">04</div><div class="step-body">
+    <h3>What gets cut, and what it costs at scale</h3>
+    <p>A logarithmic slider from 512 tokens to a million. Drag it and the verdict panel lists each piece as kept, trimmed or dropped entirely, in your cut order, with a plain sentence about what that would mean. Beside it, the cost table runs the current model out to 1,000 calls, a busy day and a busy month, and breaks the per-call cost down by piece so you can see which one to attack.</p>
+  </div></div>
+</div>
+
+<!-- BUILD NOTES -->
+<div class="article">
+  <p class="section-label">// how it was built</p>
+  <h2>Build notes</h2>
+
+  <h3>The token count is an estimate, and says so</h3>
+  <p>Real tokenizers are model-specific vocabularies of tens of thousands of entries; shipping one in a single-file page would mean a multi-megabyte download for a tool that needs to feel instant. Instead the estimate is a small heuristic that knows the things that matter: short English words are one token, longer ones split roughly every four characters, numbers split every three, every punctuation mark and symbol costs one, and runs of indentation in code cost too. Against real tokenizers it lands within about ten per cent on prose, which is more than enough for a budgeting decision, and the page labels it as an estimate everywhere it appears.</p>
+  <div class="code-block">
+    <div class="code-block-header"><span>tokenwindow.html</span><span class="lang">javascript</span></div>
+    <pre><code><span class="c-m">// words ≤4 chars are one token; longer split ~every 4.2 chars</span>
+<span class="c-b">if</span> (<span class="c-y">/^[A-Za-z]/</span>.test(p)) t += p.length &lt;= 4 ? 1 : Math.ceil(p.length / 4.2);
+<span class="c-b">else if</span> (<span class="c-y">/^\d+$/</span>.test(p)) t += Math.ceil(p.length / 3);   <span class="c-m">// numbers are expensive</span>
+<span class="c-b">else</span> t += 1;                                          <span class="c-m">// every symbol costs one</span></code></pre>
+  </div>
+
+  <h3>Truncation is a tiny greedy loop</h3>
+  <p>Sort the pieces by cut order, walk them, and remove tokens from each until the total fits under <span class="ic">window − reserve</span>. A piece can be trimmed partially, which is how a real "drop the oldest turns" policy behaves. It's eight lines, and it's deliberately simple: the tool isn't trying to reproduce any particular framework's eviction policy, it's trying to show that <em>there is one</em>, and that you should pick it.</p>
+
+  <h3>Prices are placeholders by design</h3>
+  <p>Hard-coding a vendor's price list into a static page is a promise to be wrong within a quarter. The presets carry round numbers that are in the right neighbourhood and every field is editable; the note under them tells you to type in your provider's current figures. The interesting output isn't the dollar amount anyway — it's the ratio between pieces and the multiplication out to real volume.</p>
+
+  <div class="hw-spec">
+    <div class="hw-item"><div class="hw-label">Lines</div><div class="hw-value">~330 incl. CSS</div></div>
+    <div class="hw-item"><div class="hw-label">Dependencies</div><div class="hw-value">Google Fonts only</div></div>
+    <div class="hw-item"><div class="hw-label">Tokenizer</div><div class="hw-value">Heuristic, ±10% on prose</div></div>
+    <div class="hw-item"><div class="hw-label">Network calls</div><div class="hw-value">None</div></div>
+  </div>
+</div>
+
+<!-- WHY -->
+<div class="article">
+  <p class="section-label">// what this demonstrates</p>
+  <h2>Why this matters</h2>
+  <p>
+    Context windows have grown so large that it's tempting to stop thinking about them. But bigger windows made two problems worse, not better: it is now easy to spend a fortune sending the same documents on every turn, and when teams move a feature to a smaller, cheaper or local model to save that money, they discover the truncation question they never answered.
+  </p>
+  <p>
+    Token Window is the second piece of a small prompt-operations toolkit on this site. <a href="work-promptwatch.html" class="inline">Promptwatch</a> asks whether a change to a prompt broke anything. This one asks what the prompt costs and what gets sacrificed when space runs out. Both come from the same conviction: the interesting work in AI right now is not writing the prompt, it's running it.
+  </p>
+  <h3>Where it could go next</h3>
+  <div class="feature-grid">
+    <div class="feature"><div class="feature-name">Real tokenizers</div><p>An optional lazy-loaded BPE vocabulary for the most common model families, so the estimate becomes exact when you want it to.</p></div>
+    <div class="feature"><div class="feature-name">Turn-by-turn growth</div><p>Simulate a conversation growing one exchange at a time and plot the turn at which each window size starts cutting.</p></div>
+    <div class="feature"><div class="feature-name">Cache-aware pricing</div><p>Most vendors now discount repeated prefixes; model which pieces are stable enough to cache and show the saving.</p></div>
+    <div class="feature"><div class="feature-name">Shared with Promptwatch</div><p>Load a Promptwatch suite and see both prompts' footprints side by side — did the candidate quietly double the bill?</p></div>
+  </div>
+  <div class="note-box"><div class="note-label">Source</div><p>The tool is the source — view the page and it's all there, MIT. <a href="tokenwindow.html" class="inline">tokenwindow.html</a></p></div>
+</div>
+
+<div class="nav-between">
+  <a href="work-entropy.html" class="btn btn-ghost">← Newer: Entropy Meter</a>
+  <a href="work-promptwatch.html" class="btn btn-ghost">Older: Promptwatch →</a>
+</div>
+
+<footer>
+  <div class="footer-logo">cyber-wyse.com</div>
+  <div class="footer-note">// building in the open — AI-assisted, human-driven</div>
+</footer>
+
+</body>
+</html>

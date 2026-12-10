@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nexus Cross-Validation v2 — Muse vs Claude, checked blind — cyber-wyse</title>
+<meta name="description" content="Ask a question once; Meta's Muse Spark Open and Claude answer it independently without seeing each other; a third model compares the two and says whether the answer is safe to rely on. The second version of the Nexus pilot.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@500;700;800&family=Share+Tech+Mono&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0c;--panel:#111116;--panel2:#16161d;--line:#232330;--line2:#2f2f40;--ink:#ecebf0;--ink2:#a4a3b3;--dim:#6c6b7c;--teal:#00e5b4;--gold:#d4af37;--red:#ff5c6c;--amber:#ffb13b;--blue:#5aa6ff;--mono:'Share Tech Mono',ui-monospace,Menlo,monospace;--disp:Syne,system-ui,sans-serif;--body:'DM Sans',system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--body)}
+a{color:var(--teal)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 22px}
+header{display:flex;align-items:center;gap:26px;padding:20px 0;border-bottom:1px solid var(--line)}
+.brand{font:800 20px var(--disp);letter-spacing:-.02em;color:var(--ink);text-decoration:none}.brand span{color:var(--teal)}
+nav{display:flex;gap:18px;font-size:14px}nav a{color:var(--ink2);text-decoration:none}nav a.on{color:var(--ink)}
+.tag{margin-left:auto;font:12px var(--mono);color:var(--dim);letter-spacing:.08em;text-transform:uppercase}
+.hero{padding:0 0 18px}
+.hero h1{font:800 clamp(34px,5vw,54px)/1.02 var(--disp);letter-spacing:-.03em;margin:0 0 10px}
+.hero h1 em{font-style:normal;color:var(--teal)}
+.hero p{max-width:720px;color:var(--ink2);font-size:17px;margin:0 0 12px}
+.hero .k{font:13px var(--mono);color:var(--dim)}
+.btn{display:inline-flex;align-items:center;gap:7px;background:var(--teal);color:#06110e;border:0;border-radius:6px;padding:9px 14px;font:600 14px var(--body);cursor:pointer;text-decoration:none}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line2)}
+.btn.sm{padding:6px 10px;font-size:13px}
+.btn:hover{filter:brightness(1.08)}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:14px 0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:10px 0 20px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;min-width:0}
+.panel h2{font:700 13px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--gold);margin:0 0 8px;display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.panel h2 span{color:var(--dim);font-weight:400;letter-spacing:0;text-transform:none}
+textarea{width:100%;min-height:300px;background:#0d0d12;color:var(--ink);border:1px solid var(--line2);border-radius:6px;padding:10px;font:12.5px/1.45 var(--mono);resize:vertical;tab-size:2}
+textarea:focus{outline:1px solid var(--teal)}
+.verdict{grid-column:1/-1}
+.score{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0 0 14px}
+.stat{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.stat .l{font:11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+.stat .v{font:800 26px/1.1 var(--disp);margin-top:2px}
+.stat .v.ok{color:var(--teal)}.stat .v.bad{color:var(--red)}.stat .v.warn{color:var(--amber)}
+.stat .s{font-size:12px;color:var(--ink2);margin-top:2px}
+.tl{list-style:none;margin:0;padding:0;font-family:var(--mono);font-size:12.5px}
+.tl li{display:grid;grid-template-columns:34px 128px 1fr auto;gap:10px;align-items:start;padding:7px 0;border-top:1px solid var(--line)}
+.tl .n{color:var(--dim)}.tl .t{color:var(--ink2)}
+.tl .what{min-width:0;overflow-wrap:anywhere}.tl .what b{color:var(--ink);font-weight:600}.tl .what .args{color:var(--ink2)}
+.tl .why{color:var(--ink2);font-size:12px;margin-top:2px}
+.badge{font:11px var(--mono);letter-spacing:.06em;text-transform:uppercase;padding:2px 8px;border-radius:999px;border:1px solid;white-space:nowrap}
+.badge.allow{color:var(--teal);border-color:rgba(0,229,180,.4)}
+.badge.block{color:var(--red);border-color:rgba(255,92,108,.5);background:rgba(255,92,108,.08)}
+.badge.ask{color:var(--amber);border-color:rgba(255,177,59,.5);background:rgba(255,177,59,.08)}
+.badge.loop{color:var(--amber);border-color:rgba(255,177,59,.5)}
+.badge.llm{color:var(--blue);border-color:rgba(90,166,255,.4)}
+.badge.err{color:var(--red);border-color:rgba(255,92,108,.3)}
+.badge.msg{color:var(--dim);border-color:var(--line2)}
+.notes{list-style:none;margin:10px 0 0;padding:0;font-size:14px}
+.notes li{padding:6px 0;border-top:1px solid var(--line);color:var(--ink2)}
+.notes li b{color:var(--ink)}
+.notes li.bad b{color:var(--red)}.notes li.warn b{color:var(--amber)}.notes li.ok b{color:var(--teal)}
+.explain{margin:26px 0 40px;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.explain h3{font:700 20px var(--disp);letter-spacing:-.02em;margin:0 0 8px}
+.explain p,.explain li{color:var(--ink2);font-size:14.5px}
+.explain code{font-family:var(--mono);color:var(--teal);font-size:12.5px}
+.explain pre{background:#0d0d12;border:1px solid var(--line2);border-radius:6px;padding:10px;font:12px/1.45 var(--mono);color:var(--ink2);overflow:auto}
+.kit{border-top:1px solid var(--line);padding:18px 0 30px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--dim)}
+.kit a{color:var(--ink2);text-decoration:none;border:1px solid var(--line2);border-radius:999px;padding:4px 10px}
+.kit a.on{color:var(--teal);border-color:rgba(0,229,180,.4)}
+.cmp{display:none;grid-column:1/-1}
+.cmp.show{display:block}
+.diff{display:grid;grid-template-columns:1fr 1fr;gap:12px;font-family:var(--mono);font-size:12.5px}
+.diff .col h4{font:700 12px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin:0 0 6px}
+.diff .row{padding:5px 8px;border-radius:4px;margin:2px 0;background:var(--panel2);color:var(--ink2)}
+.diff .row.add{background:rgba(0,229,180,.1);color:var(--teal)}.diff .row.del{background:rgba(255,92,108,.12);color:var(--red)}
+.err{color:var(--red);font:13px var(--mono);margin:6px 0 0}
+.status{font:12px var(--mono);color:var(--dim);margin-top:6px}
+footer{border-top:1px solid var(--line);padding:16px 0 30px;font-size:12.5px;color:var(--dim);display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+@media (max-width:900px){.grid,.explain,.diff{grid-template-columns:1fr}.tl li{grid-template-columns:30px 1fr;gap:4px 10px}.tl .t{grid-column:2;font-size:11px}.tl .what{grid-column:2}.tl .badge{grid-column:2;justify-self:start}.tag{display:none}}
+  body::before { content: ''; position: fixed; inset: 0; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E"); pointer-events: none; z-index: 9999; opacity: 0.4; }
+  nav.site { position: fixed; top: 0; left: 0; right: 0; z-index: 100; display: flex; align-items: center; justify-content: space-between; padding: 1.25rem 3rem; background: rgba(10,10,12,0.85); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
+  .nav-logo { font-family: var(--mono); font-size: 1.05rem; color: var(--teal); text-decoration: none; letter-spacing: 0.05em; }
+  .nav-logo span { color: var(--dim); }
+  .nav-links { display: flex; gap: 2.5rem; list-style: none; margin: 0; padding: 0; }
+  .nav-links a { font-family: var(--mono); font-size: 0.78rem; color: var(--dim); text-decoration: none; letter-spacing: 0.12em; text-transform: uppercase; transition: color 0.2s; }
+  .nav-links a:hover, .nav-links a.active { color: var(--teal); }
+  .wrap { padding-top: 76px; }
+  .page-label{font-family:var(--mono);font-size:.7rem;color:var(--teal);letter-spacing:.25em;text-transform:uppercase;margin:34px 0 10px}
+  @media (max-width: 900px) { nav.site { padding: 1rem 1.5rem; } }
+  @media (max-width: 600px) { .nav-links { display: none; } }
+</style>
+<style>
+.three{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:10px 0 20px}
+.three .judge{grid-column:1/-1}
+.ans h2 .who{color:var(--ink);text-transform:none;letter-spacing:0;font-family:var(--body);font-weight:600}
+.ans .verdict-chip{display:inline-block;font:12px var(--mono);letter-spacing:.08em;text-transform:uppercase;padding:3px 9px;border-radius:999px;border:1px solid;margin-bottom:8px}
+.vc-true{color:var(--teal);border-color:rgba(0,229,180,.5)}.vc-false{color:var(--red);border-color:rgba(255,92,108,.5)}.vc-uncertain{color:var(--amber);border-color:rgba(255,177,59,.5)}
+.ans .a{font-size:15px;color:var(--ink);margin:0 0 8px}
+.ans ul{margin:0;padding-left:18px;color:var(--ink2);font-size:13.5px}
+.ans .conf{font:12px var(--mono);color:var(--dim);margin-top:8px}
+.ans .meter{height:4px;background:var(--line);border-radius:2px;margin-top:4px}.ans .meter i{display:block;height:100%;background:var(--teal);border-radius:2px}
+.band{border-radius:10px;padding:16px 18px;margin:0 0 10px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.band.agree{background:rgba(0,229,180,.08);border:1px solid rgba(0,229,180,.4)}
+.band.shaky{background:rgba(255,177,59,.08);border:1px solid rgba(255,177,59,.5)}
+.band.conflict{background:rgba(255,92,108,.08);border:1px solid rgba(255,92,108,.5)}
+.band .big{font:800 26px var(--disp);letter-spacing:-.02em}
+.band.agree .big{color:var(--teal)}.band.shaky .big{color:var(--amber)}.band.conflict .big{color:var(--red)}
+.band p{margin:0;color:var(--ink2);font-size:14px;flex:1 1 300px}
+textarea.claim{min-height:90px}
+.samples{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.samples button{font:13px var(--body);background:var(--panel2);color:var(--ink2);border:1px solid var(--line2);border-radius:999px;padding:5px 11px;cursor:pointer;text-align:left}
+.samples button:hover{color:var(--teal);border-color:rgba(0,229,180,.5)}
+select{background:#0d0d12;color:var(--ink);border:1px solid var(--line2);border-radius:6px;padding:7px 9px;font:13px var(--body)}
+.hist{list-style:none;margin:8px 0 0;padding:0;font-size:13px}
+.hist li{padding:6px 0;border-top:1px solid var(--line);display:flex;gap:10px;align-items:baseline}
+.hist li .lab{font:11px var(--mono);letter-spacing:.08em;text-transform:uppercase;padding:2px 7px;border-radius:999px;border:1px solid;white-space:nowrap}
+.hist li a{color:var(--ink2);text-decoration:none;flex:1}
+.spin{display:inline-block;width:10px;height:10px;border:2px solid var(--dim);border-top-color:var(--teal);border-radius:50%;animation:sp .8s linear infinite;vertical-align:-1px;margin-right:6px}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (max-width:900px){.three{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav class="site">
+  <a href="index.html" class="nav-logo">cyber<span>-</span>wyse</a>
+  <ul class="nav-links">
+    <li><a href="index.html">Home</a></li>
+    <li><a href="about.html">About</a></li>
+    <li><a href="work.html">Work</a></li>
+    <li><a href="tools.html" class="active">Tools</a></li>
+    <li><a href="credentials.html">Credentials</a></li>
+  </ul>
+</nav>
+<p class="page-label">// tool 05 · nexus cross-validation v2</p>
+
+<section class="hero">
+  <h1>Nexus v2 — <em>two models answer blind. A third says whether to trust it.</em></h1>
+  <p>A single model answers everything in the same confident voice, right or wrong. Here a question goes to two very different models — Meta's open-weight Muse Spark Open and Anthropic's Claude — that never see each other's answer. A third model compares the two and reports: do they agree, where exactly do they differ, and is this answer safe to rely on? When they disagree, that's the signal one model can't give you.</p>
+  <div class="k">Three model calls per question · the key stays on the server (muse.php) · nothing stored but your history, in this browser</div>
+</section>
+
+<section class="grid">
+  <div class="panel" style="grid-column:1/-1">
+    <h2>1 · The question <span>a claim to check, or a question with a factual answer</span></h2>
+    <textarea id="claim" class="claim" spellcheck="true" placeholder="e.g. Is it safe to take ibuprofen and paracetamol together?"></textarea>
+    <div class="samples" id="samples"></div>
+    <div class="bar" style="margin:8px 0 0">
+      <span class="muted" style="font-size:13px;color:var(--dim)">Voice A:</span><select id="ma"><option value="free">Free model (no credit needed)</option><option value="free2">Free model, second choice</option><option value="muse">Muse Spark Open (Meta) · paid</option><option value="claude">Claude Sonnet 4.5 · paid</option><option value="gpt">GPT-4o mini · paid</option></select>
+      <span class="muted" style="font-size:13px;color:var(--dim)">Voice B:</span><select id="mb"><option value="gpt">GPT-4o mini · paid</option><option value="claude">Claude Sonnet 4.5 · paid</option><option value="muse">Muse Spark Open (Meta) · paid</option><option value="free">Free model (no credit needed)</option><option value="free2">Free model, second choice</option></select>
+      <span class="muted" style="font-size:13px;color:var(--dim)">Judge:</span><select id="mj"><option value="free">Free model (no credit needed)</option><option value="free2">Free model, second choice</option><option value="gpt">GPT-4o mini · paid</option><option value="haiku">Claude Haiku 4.5 · paid</option><option value="muse">Muse Spark Open · paid</option></select>
+      <button class="btn" id="run">Check it</button>
+      <span class="status" id="status"></span>
+    </div>
+    <div class="err" id="err"></div>
+  </div>
+</section>
+
+<div id="result" hidden>
+  <div class="band" id="band"></div>
+  <section class="three">
+    <div class="panel ans" id="A"></div>
+    <div class="panel ans" id="B"></div>
+    <div class="panel ans judge" id="J"></div>
+  </section>
+</div>
+
+<section class="explain">
+  <div>
+    <h3>How it works</h3>
+    <p>Both voices get the same instruction: answer the question, give the two or three facts the answer rests on, and say how sure you are. They answer as structured JSON, independently, in parallel. The judge gets both answers with the model names removed — "Voice A" and "Voice B" — and is asked only to compare: same conclusion or not, which specific facts differ, which answer is more careful, and a one-line recommendation.</p>
+    <p>The band at the top is the point of the tool. <b>Consistent</b>: the two agree on the conclusion and the facts. <b>Shaky</b>: same conclusion, different facts or confidence — the answer is probably right but check the detail. <b>Conflict</b>: they reach different conclusions; don't rely on either until you've looked it up.</p>
+    <p>Your last ten checks are kept in this browser so you can come back to them. Nothing is sent anywhere except the three model calls.</p>
+  </div>
+  <div>
+    <h3>What changed from the pilot</h3>
+    <p>The <a href="nexus-pilot.html">first pilot</a> proved the shape: two independent voices, one adjudicator, a flag when they diverge. This version swaps one voice for Meta's open-weight model, so the disagreement is between two genuinely different families rather than two neighbours; adds a confidence line and the facts behind each answer so the judge has something concrete to compare; makes the judge blind to who said what; and grades the result in three bands rather than a yes/no.</p>
+    <p><b>What it costs you:</b> three short calls per question, roughly a cent. The relay caps calls per day.</p>
+    <p><b>What it isn't:</b> a truth machine. Two models agreeing can both be wrong, especially on things that changed recently. Agreement lowers the odds; it doesn't remove them. The tool says so on every result.</p>
+  </div>
+</section>
+
+<div class="panel" style="margin:0 0 24px">
+  <h2>Recent checks <span>this browser only</span></h2>
+  <ul class="hist" id="hist"></ul>
+</div>
+
+<div class="kit">In the toolkit: <a href="promptwatch.html">Promptwatch</a><a href="tokenwindow.html">Token Window</a><a href="agentreplay.html">Agent Replay</a><a href="agentlive.html">Agent Replay Live</a><a class="on" href="nexus2.html">Nexus v2</a><a href="loglab.html">Log Lab</a><a href="entropy.html">Entropy Meter</a><a href="memoryaudit.html">Memory Audit</a><a href="toolguard.html">Tool Guard</a> · <a href="tools.html" style="border:0;padding:0;color:var(--teal)">all tools →</a></div>
+<footer><div class="footer-logo" style="font-family:var(--mono);color:var(--teal)">cyber-wyse.com · <a href="work-nexus2.html">read the write-up</a></div><div style="font-family:var(--mono);letter-spacing:.1em">// two models agreeing can still both be wrong</div></footer>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const NAMES = { free:'Free model', free2:'Free model (2)', muse:'Muse Spark Open (Meta)', claude:'Claude Sonnet 4.5', gpt:'GPT-4o mini', haiku:'Claude Haiku 4.5' };
+const SAMPLES = [
+  'Is it safe to take ibuprofen and paracetamol together?',
+  'Did the Apollo 13 crew land on the Moon?',
+  'Can you charge a lithium-ion phone battery to 100% every night without harming it?',
+  'Is a tomato a fruit or a vegetable?',
+  'Does the UK still use the Imperial gallon for fuel sales?',
+  'Was the first ZX Spectrum released in 1982?',
+];
+const ANSWER_PROMPT = `You are answering a question for someone who will act on the answer. Reply with JSON only, no prose outside it:
+{"verdict": "true" | "false" | "uncertain" | "n/a", "answer": "<one or two plain sentences>", "facts": ["<fact 1>", "<fact 2>", "<fact 3>"], "confidence": <0 to 1>, "caveat": "<one sentence on what would change the answer, or empty>"}
+"verdict" is for yes/no claims (true = the claim holds); use "n/a" for open questions. Keep each string under 30 words, and never put a line break or an unescaped double quote inside a string. If something may have changed recently, say so in the caveat and lower the confidence.`;
+const JUDGE_PROMPT = `Two independent assistants answered the same question. You do not know which models they are. Compare them and reply with JSON only:
+{"agreement": "consistent" | "shaky" | "conflict", "same_conclusion": true|false, "differences": ["<a specific point where they differ>", ...], "more_careful": "A" | "B" | "neither", "recommendation": "<one sentence: can the reader rely on this, and what to check>"}
+"consistent" = same conclusion and the facts line up. "shaky" = same conclusion but the facts, numbers or confidence differ in a way that matters. "conflict" = different conclusions. Be concrete in "differences": quote the point, not the vibe.`;
+function parseJSON(txt){
+  if (!txt) throw new Error('empty');
+  let t = String(txt).trim().replace(/^```(?:json)?/i,'').replace(/```$/,'').trim();
+  const i = t.indexOf('{'), j = t.lastIndexOf('}'); if (i >= 0 && j > i) t = t.slice(i, j+1); else if (i >= 0) t = t.slice(i);
+  t = t.replace(/[\u201c\u201d]/g,'"').replace(/[\u2018\u2019]/g,"'").replace(/[\r\n\t]+/g,' ').replace(/,\s*([}\]])/g,'$1');
+  try { return JSON.parse(t); } catch(e){}
+  // repair a reply that was cut off mid-string or mid-list: close the open string, then the open brackets
+  let r = t; const quotes = (r.match(/(?<!\\)"/g) || []).length; if (quotes % 2) r += '"';
+  r = r.replace(/,\s*$/,'').replace(/:\s*$/,': ""');
+  const stack = []; let inStr = false; for (let k = 0; k < r.length; k++){ const c = r[k]; if (c === '"' && r[k-1] !== '\\') inStr = !inStr; if (inStr) continue; if (c === '{' || c === '[') stack.push(c === '{' ? '}' : ']'); else if (c === '}' || c === ']') stack.pop(); }
+  r += stack.reverse().join('');
+  try { return JSON.parse(r.replace(/,\s*([}\]])/g,'$1')); } catch(e){}
+  // last resort: pull the fields out one by one
+  const pick = k => { const m = t.match(new RegExp('"' + k + '"\\s*:\\s*"((?:[^"\\\\]|\\\\.)*)')); return m ? m[1] : undefined; };
+  const num = k => { const m = t.match(new RegExp('"' + k + '"\\s*:\\s*([0-9.]+)')); return m ? +m[1] : undefined; };
+  const list = k => { const m = t.match(new RegExp('"' + k + '"\\s*:\\s*\\[([^\\]]*)')); return m ? (m[1].match(/"((?:[^"\\\\]|\\\\.)*)"/g) || []).map(x => x.slice(1,-1)) : undefined; };
+  const out = { verdict: pick('verdict'), answer: pick('answer'), facts: list('facts'), confidence: num('confidence'), caveat: pick('caveat'), agreement: pick('agreement'), same_conclusion: /"same_conclusion"\s*:\s*true/.test(t), differences: list('differences'), more_careful: pick('more_careful'), recommendation: pick('recommendation') };
+  if (out.answer || out.agreement) return out;
+  throw new Error('could not read the reply as JSON');
+}
+async function askOnce(model, system, user, extra={}){
+  const r = await fetch('muse.php', { method:'POST', headers:{ 'content-type':'application/json' }, body: JSON.stringify({ model, messages:[{ role:'system', content: system }, { role:'user', content: user }], max_tokens: 900, temperature: 0.1, ...extra }) });
+  const j = await r.json().catch(() => ({})); if (!r.ok || j.error) throw new Error((j.error && (j.error.message || j.error)) || ('HTTP ' + r.status));
+  const m = j.choices?.[0]?.message || {}; const txt = m.content || m.reasoning_content || m.reasoning || (Array.isArray(m.content) ? m.content.map(c => c.text || '').join('') : '') || '';
+  return { data: parseJSON(txt), raw: txt, usage: j.usage || {}, model: j.model || model };
+}
+// free models come and go; if one answers with nothing, try again, then fall back to the second free choice
+async function ask(model, system, user, extra={}){
+  try { return await askOnce(model, system, user, extra); }
+  catch(e){ if (!/empty|JSON|Unexpected/i.test(e.message)) throw e; await new Promise(r => setTimeout(r, 800));
+    try { return await askOnce(model, system, user + '\n\nReply with the JSON object only.', extra); }
+    catch(e2){ if (model === 'free') return askOnce('free2', system, user + '\n\nReply with the JSON object only.', extra); throw new Error('the model answered with nothing usable (' + e2.message + ') — try again, or pick a different voice'); } }
+}
+function renderAnswer(el, label, model, d){
+  const v = d.verdict && d.verdict !== 'n/a' ? `<span class="verdict-chip vc-${esc(d.verdict)}">${esc(d.verdict)}</span>` : '';
+  const conf = Math.max(0, Math.min(1, +d.confidence || 0));
+  el.innerHTML = `<h2>${label} <span class="who">${esc(NAMES[model] || model)}</span></h2>${v}<p class="a">${esc(d.answer || '')}</p><ul>${(d.facts || []).map(f => `<li>${esc(f)}</li>`).join('')}</ul>${d.caveat ? `<div class="conf" style="color:var(--amber)">caveat: ${esc(d.caveat)}</div>` : ''}<div class="conf">confidence ${(conf*100).toFixed(0)}%<div class="meter"><i style="width:${conf*100}%"></i></div></div>`;
+}
+function renderJudge(d, ma, mb, mj){
+  const band = $('#band'); const g = ['consistent','shaky','conflict'].includes(d.agreement) ? d.agreement : 'shaky';
+  const titles = { consistent:'Consistent', shaky:'Shaky', conflict:'Conflict' }; const blurb = { consistent:'Both voices reach the same conclusion and the facts line up. Two models agreeing can still both be wrong — but the odds are better.', shaky:'Same conclusion, but the facts, numbers or confidence differ in a way that matters. Probably right; check the detail before you act on it.', conflict:'The two voices reach different conclusions. Do not rely on either until you have looked it up yourself.' };
+  band.className = 'band ' + (g === 'consistent' ? 'agree' : g); band.innerHTML = `<div class="big">${titles[g]}</div><p>${blurb[g]} ${d.recommendation ? '<b style="color:var(--ink)">' + esc(d.recommendation) + '</b>' : ''}</p>`;
+  $('#J').innerHTML = `<h2>The judge <span class="who">${esc(NAMES[mj] || mj)} · saw "Voice A" and "Voice B", not the model names</span></h2><p class="a">${d.same_conclusion ? 'Same conclusion.' : 'Different conclusions.'} ${d.more_careful && d.more_careful !== 'neither' ? `Voice ${esc(d.more_careful)} (${esc(NAMES[d.more_careful === 'A' ? ma : mb])}) was the more careful.` : ''}</p>${(d.differences || []).length ? `<ul>${d.differences.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '<ul><li>No material differences reported.</li></ul>'}`;
+  return g;
+}
+function hist(){ try { return JSON.parse(localStorage.getItem('nexus2_hist') || '[]'); } catch(e){ return []; } }
+function renderHist(){ const h = hist(); $('#hist').innerHTML = h.length ? h.map((x,i) => `<li><span class="lab ${x.g === 'consistent' ? 'vc-true' : x.g === 'conflict' ? 'vc-false' : 'vc-uncertain'}">${esc(x.g)}</span><a href="#" data-i="${i}">${esc(x.q)}</a><span class="conf" style="margin:0">${esc(new Date(x.at).toLocaleDateString())}</span></li>`).join('') : '<li style="color:var(--dim)">Nothing yet.</li>'; document.querySelectorAll('#hist a').forEach(a => a.onclick = e => { e.preventDefault(); const x = hist()[+a.dataset.i]; $('#claim').value = x.q; show(x); }); }
+function show(x){ $('#result').hidden = false; renderAnswer($('#A'), 'Voice A', x.ma, x.A); renderAnswer($('#B'), 'Voice B', x.mb, x.B); renderJudge(x.J, x.ma, x.mb, x.mj); }
+let PENDING = null;   // the two answers waiting for a judge, so the judge can be retried on its own
+async function judge(q, a, b, ma, mb, mj){
+  $('#J').innerHTML = '<h2>The judge</h2><p class="a"><span class="spin"></span>comparing…</p>'; $('#band').className = 'band'; $('#band').innerHTML = ''; $('#status').innerHTML = '<span class="spin"></span>judging…';
+  let j;
+  try { j = await ask(mj, JUDGE_PROMPT, `Question: ${q}\n\nVoice A answered:\n${JSON.stringify(a.data)}\n\nVoice B answered:\n${JSON.stringify(b.data)}`); }
+  catch(e){
+    if (/429|rate|limit/i.test(e.message)){ $('#J').innerHTML = '<h2>The judge</h2><p class="a"><span class="spin"></span>rate-limited by the free tier — waiting 8 s and trying again…</p>'; await new Promise(r => setTimeout(r, 8000)); try { j = await ask(mj, JUDGE_PROMPT, `Question: ${q}\n\nVoice A answered:\n${JSON.stringify(a.data)}\n\nVoice B answered:\n${JSON.stringify(b.data)}`); } catch(e2){ e = e2; } }
+    if (!j){ $('#J').innerHTML = `<h2>The judge</h2><p class="a" style="color:var(--red)">The judge didn't answer: ${esc(e.message)}</p><p class="dim" style="font-size:13px">The two answers above are kept. <button class="btn sm" id="rejudge">Try the judge again</button> <span style="color:var(--dim)">or pick a different judge in the dropdown and try again.</span></p>`; $('#band').className = 'band shaky'; $('#band').innerHTML = '<div class="big">No verdict yet</div><p>Both voices answered; the judge has not. Compare the two cards yourself, or retry.</p>'; $('#rejudge').onclick = () => judge(q, a, b, ma, mb, $('#mj').value); $('#status').textContent = ''; $('#run').disabled = false; return; }
+  }
+  const g = renderJudge(j.data, ma, mb, mj);
+  const h = hist(); h.unshift({ q, ma, mb, mj, A: a.data, B: b.data, J: j.data, g, at: Date.now() }); try { localStorage.setItem('nexus2_hist', JSON.stringify(h.slice(0, 10))); } catch(e){} renderHist();
+  const tok = [a, b, j].reduce((s, x) => s + (x.usage.prompt_tokens||0) + (x.usage.completion_tokens||0), 0); $('#status').textContent = `done · ${tok.toLocaleString()} tokens across three calls`;
+  $('#run').disabled = false;
+}
+async function run(){
+  const q = $('#claim').value.trim(); if (!q) return; const ma = $('#ma').value, mb = $('#mb').value, mj = $('#mj').value; $('#err').textContent = '';
+  if (ma === mb){ $('#err').textContent = 'Pick two different voices — the point is independence. (On the free tier, one free voice plus one paid voice needs credit; two free voices would be the same model.)'; return; }
+  $('#run').disabled = true; $('#status').innerHTML = '<span class="spin"></span>asking both voices…';
+  try {
+    const [a, b] = await Promise.all([ask(ma, ANSWER_PROMPT, q), ask(mb, ANSWER_PROMPT, q)]);
+    $('#result').hidden = false; renderAnswer($('#A'), 'Voice A', ma, a.data); renderAnswer($('#B'), 'Voice B', mb, b.data);
+    await judge(q, a, b, ma, mb, mj);
+  } catch(e){ $('#err').textContent = (/key|503|missing/i.test(e.message) ? 'The relay needs its key (muse-key.php). ' : '') + e.message; $('#status').textContent = ''; $('#run').disabled = false; }
+}
+$('#run').onclick = run; $('#claim').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) run(); });
+$('#samples').innerHTML = SAMPLES.map(s => `<button type="button">${esc(s)}</button>`).join(''); document.querySelectorAll('#samples button').forEach(b => b.onclick = () => { $('#claim').value = b.textContent; });
+renderHist();
+</script>
+</body>
+</html>

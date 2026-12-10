@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Agent Bill — what did that run cost, and which steps were worth it? — cyber-wyse</title>
+<meta name="description" content="Paste an agent's trace and see the bill turn by turn: which turns were retries, which led nowhere, how the context grew, and what the same run would cost on every other model. No key, nothing leaves the browser.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@500;700;800&family=Share+Tech+Mono&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0c;--panel:#111116;--panel2:#16161d;--line:#232330;--line2:#2f2f40;--ink:#ecebf0;--ink2:#a4a3b3;--dim:#6c6b7c;--teal:#00e5b4;--gold:#d4af37;--red:#ff5c6c;--amber:#ffb13b;--blue:#5aa6ff;--mono:'Share Tech Mono',ui-monospace,Menlo,monospace;--disp:Syne,system-ui,sans-serif;--body:'DM Sans',system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--body)}
+a{color:var(--teal)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 22px}
+header{display:flex;align-items:center;gap:26px;padding:20px 0;border-bottom:1px solid var(--line)}
+.brand{font:800 20px var(--disp);letter-spacing:-.02em;color:var(--ink);text-decoration:none}.brand span{color:var(--teal)}
+nav{display:flex;gap:18px;font-size:14px}nav a{color:var(--ink2);text-decoration:none}nav a.on{color:var(--ink)}
+.tag{margin-left:auto;font:12px var(--mono);color:var(--dim);letter-spacing:.08em;text-transform:uppercase}
+.hero{padding:0 0 18px}
+.hero h1{font:800 clamp(34px,5vw,54px)/1.02 var(--disp);letter-spacing:-.03em;margin:0 0 10px}
+.hero h1 em{font-style:normal;color:var(--teal)}
+.hero p{max-width:720px;color:var(--ink2);font-size:17px;margin:0 0 12px}
+.hero .k{font:13px var(--mono);color:var(--dim)}
+.btn{display:inline-flex;align-items:center;gap:7px;background:var(--teal);color:#06110e;border:0;border-radius:6px;padding:9px 14px;font:600 14px var(--body);cursor:pointer;text-decoration:none}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line2)}
+.btn.sm{padding:6px 10px;font-size:13px}
+.btn:hover{filter:brightness(1.08)}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:14px 0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:10px 0 20px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;min-width:0}
+.panel h2{font:700 13px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--gold);margin:0 0 8px;display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.panel h2 span{color:var(--dim);font-weight:400;letter-spacing:0;text-transform:none}
+textarea{width:100%;min-height:300px;background:#0d0d12;color:var(--ink);border:1px solid var(--line2);border-radius:6px;padding:10px;font:12.5px/1.45 var(--mono);resize:vertical;tab-size:2}
+textarea:focus{outline:1px solid var(--teal)}
+.verdict{grid-column:1/-1}
+.score{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0 0 14px}
+.stat{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.stat .l{font:11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+.stat .v{font:800 26px/1.1 var(--disp);margin-top:2px}
+.stat .v.ok{color:var(--teal)}.stat .v.bad{color:var(--red)}.stat .v.warn{color:var(--amber)}
+.stat .s{font-size:12px;color:var(--ink2);margin-top:2px}
+.tl{list-style:none;margin:0;padding:0;font-family:var(--mono);font-size:12.5px}
+.tl li{display:grid;grid-template-columns:34px 128px 1fr auto;gap:10px;align-items:start;padding:7px 0;border-top:1px solid var(--line)}
+.tl .n{color:var(--dim)}.tl .t{color:var(--ink2)}
+.tl .what{min-width:0;overflow-wrap:anywhere}.tl .what b{color:var(--ink);font-weight:600}.tl .what .args{color:var(--ink2)}
+.tl .why{color:var(--ink2);font-size:12px;margin-top:2px}
+.badge{font:11px var(--mono);letter-spacing:.06em;text-transform:uppercase;padding:2px 8px;border-radius:999px;border:1px solid;white-space:nowrap}
+.badge.allow{color:var(--teal);border-color:rgba(0,229,180,.4)}
+.badge.block{color:var(--red);border-color:rgba(255,92,108,.5);background:rgba(255,92,108,.08)}
+.badge.ask{color:var(--amber);border-color:rgba(255,177,59,.5);background:rgba(255,177,59,.08)}
+.badge.loop{color:var(--amber);border-color:rgba(255,177,59,.5)}
+.badge.llm{color:var(--blue);border-color:rgba(90,166,255,.4)}
+.badge.err{color:var(--red);border-color:rgba(255,92,108,.3)}
+.badge.msg{color:var(--dim);border-color:var(--line2)}
+.notes{list-style:none;margin:10px 0 0;padding:0;font-size:14px}
+.notes li{padding:6px 0;border-top:1px solid var(--line);color:var(--ink2)}
+.notes li b{color:var(--ink)}
+.notes li.bad b{color:var(--red)}.notes li.warn b{color:var(--amber)}.notes li.ok b{color:var(--teal)}
+.explain{margin:26px 0 40px;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.explain h3{font:700 20px var(--disp);letter-spacing:-.02em;margin:0 0 8px}
+.explain p,.explain li{color:var(--ink2);font-size:14.5px}
+.explain code{font-family:var(--mono);color:var(--teal);font-size:12.5px}
+.explain pre{background:#0d0d12;border:1px solid var(--line2);border-radius:6px;padding:10px;font:12px/1.45 var(--mono);color:var(--ink2);overflow:auto}
+.kit{border-top:1px solid var(--line);padding:18px 0 30px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--dim)}
+.kit a{color:var(--ink2);text-decoration:none;border:1px solid var(--line2);border-radius:999px;padding:4px 10px}
+.kit a.on{color:var(--teal);border-color:rgba(0,229,180,.4)}
+.cmp{display:none;grid-column:1/-1}
+.cmp.show{display:block}
+.diff{display:grid;grid-template-columns:1fr 1fr;gap:12px;font-family:var(--mono);font-size:12.5px}
+.diff .col h4{font:700 12px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin:0 0 6px}
+.diff .row{padding:5px 8px;border-radius:4px;margin:2px 0;background:var(--panel2);color:var(--ink2)}
+.diff .row.add{background:rgba(0,229,180,.1);color:var(--teal)}.diff .row.del{background:rgba(255,92,108,.12);color:var(--red)}
+.err{color:var(--red);font:13px var(--mono);margin:6px 0 0}
+.status{font:12px var(--mono);color:var(--dim);margin-top:6px}
+footer{border-top:1px solid var(--line);padding:16px 0 30px;font-size:12.5px;color:var(--dim);display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+@media (max-width:900px){.grid,.explain,.diff{grid-template-columns:1fr}.tl li{grid-template-columns:30px 1fr;gap:4px 10px}.tl .t{grid-column:2;font-size:11px}.tl .what{grid-column:2}.tl .badge{grid-column:2;justify-self:start}.tag{display:none}}
+  body::before { content: ''; position: fixed; inset: 0; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E"); pointer-events: none; z-index: 9999; opacity: 0.4; }
+  nav.site { position: fixed; top: 0; left: 0; right: 0; z-index: 100; display: flex; align-items: center; justify-content: space-between; padding: 1.25rem 3rem; background: rgba(10,10,12,0.85); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
+  .nav-logo { font-family: var(--mono); font-size: 1.05rem; color: var(--teal); text-decoration: none; letter-spacing: 0.05em; }
+  .nav-logo span { color: var(--dim); }
+  .nav-links { display: flex; gap: 2.5rem; list-style: none; margin: 0; padding: 0; }
+  .nav-links a { font-family: var(--mono); font-size: 0.78rem; color: var(--dim); text-decoration: none; letter-spacing: 0.12em; text-transform: uppercase; transition: color 0.2s; }
+  .nav-links a:hover, .nav-links a.active { color: var(--teal); }
+  .wrap { padding-top: 76px; }
+  .page-label{font-family:var(--mono);font-size:.7rem;color:var(--teal);letter-spacing:.25em;text-transform:uppercase;margin:34px 0 10px}
+  @media (max-width: 900px) { nav.site { padding: 1rem 1.5rem; } }
+  @media (max-width: 600px) { .nav-links { display: none; } }
+</style>
+<style>
+.chart{display:flex;align-items:flex-end;gap:4px;height:160px;padding:8px 4px 0;border-bottom:1px solid var(--line2);margin:6px 0 4px}
+.chart .b{flex:1;min-width:6px;background:var(--teal);border-radius:3px 3px 0 0;position:relative;transition:height .3s}
+.chart .b.retry{background:var(--amber)}.chart .b.waste{background:var(--red)}.chart .b.final{background:var(--blue)}
+.chart .b:hover::after{content:attr(data-tip);position:absolute;bottom:100%;left:50%;transform:translateX(-50%);background:#000;color:var(--ink);font:11px var(--mono);padding:4px 7px;border-radius:4px;white-space:nowrap;margin-bottom:4px;border:1px solid var(--line2);z-index:2}
+.legend{font:11px var(--mono);color:var(--dim);display:flex;gap:14px;flex-wrap:wrap;margin:4px 0 10px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;vertical-align:-1px;margin-right:5px}
+.steps{list-style:none;margin:0;padding:0;font:12.5px var(--mono);max-height:420px;overflow:auto}
+.steps li{display:grid;grid-template-columns:30px 1fr auto auto;gap:10px;padding:6px 0;border-top:1px solid var(--line);align-items:baseline}
+.steps .n{color:var(--dim)}.steps .what{color:var(--ink2);overflow-wrap:anywhere}.steps .what b{color:var(--ink);font-weight:600}
+.steps .tok{color:var(--dim);font-size:11.5px;white-space:nowrap}.steps .c{color:var(--ink);white-space:nowrap}
+.steps li.retry .c{color:var(--amber)}.steps li.waste .c{color:var(--red)}
+.whatif{width:100%;border-collapse:collapse;font:13px var(--body);margin-top:6px}
+.whatif th,.whatif td{text-align:left;padding:7px 8px;border-top:1px solid var(--line)}
+.whatif th{font:11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+.whatif td.m{font-family:var(--mono);color:var(--ink)}.whatif td.v{font-family:var(--mono);text-align:right}
+.whatif tr.cur td{background:rgba(0,229,180,.06)}.whatif td.v.z{color:var(--teal)}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:900px){.split{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav class="site">
+  <a href="index.html" class="nav-logo">cyber<span>-</span>wyse</a>
+  <ul class="nav-links">
+    <li><a href="index.html">Home</a></li>
+    <li><a href="about.html">About</a></li>
+    <li><a href="work.html">Work</a></li>
+    <li><a href="tools.html" class="active">Tools</a></li>
+    <li><a href="credentials.html">Credentials</a></li>
+  </ul>
+</nav>
+<p class="page-label">// agent bill · v1.0</p>
+<div id="jserr" style="display:none;background:rgba(255,92,108,.12);border:1px solid var(--red);color:var(--red);font:13px var(--mono);padding:10px 12px;border-radius:6px;margin:0 0 12px"></div>
+
+<section class="hero">
+  <h1>Agent Bill — <em>what did that run cost, and which steps were worth it?</em></h1>
+  <p>An agent's bill is not one number. It is a dozen model turns, each one re-reading everything that came before, some of them retrying a call that already failed. Paste a trace and the page prices every turn, marks the ones that were retries or dead ends, shows how the context grew, and re-prices the whole run on other models so you can see what a cheaper one would have cost.</p>
+  <div class="k">Nothing leaves the browser · no key · prices are editable · reads the same traces as Agent Replay (plain events, OpenAI messages, Anthropic messages)</div>
+  <div class="bar">
+    <button class="btn ghost sm" data-sample="good">Example: a run that behaves</button>
+    <button class="btn ghost sm" data-sample="bad">Example: a run that goes round in circles</button>
+    <button class="btn" id="run">Price it</button>
+    <button class="btn ghost sm" id="exportmd">Export the bill</button>
+    <span class="status" id="status"></span>
+  </div>
+</section>
+
+<section class="grid">
+  <div class="panel">
+    <h2>1 · The trace <span>what the agent did, as your SDK logs it</span></h2>
+    <textarea id="trace" spellcheck="false" style="min-height:280px"></textarea>
+    <div class="err" id="trace-err"></div>
+    <h2 style="margin-top:14px">Prices <span>dollars per million tokens · in, out · edit freely</span></h2>
+    <textarea id="prices" spellcheck="false" style="min-height:150px"></textarea>
+    <div class="err" id="prices-err"></div>
+  </div>
+  <div class="panel">
+    <h2>2 · The bill <span id="bill-sub">press Price it</span></h2>
+    <div class="score" id="score"></div>
+    <div class="chart" id="chart"></div>
+    <div class="legend"><span><i style="background:var(--teal)"></i>productive turn</span><span><i style="background:var(--amber)"></i>retry of a failed call</span><span><i style="background:var(--red)"></i>led to a failed or refused call</span><span><i style="background:var(--blue)"></i>final answer</span></div>
+    <ul class="notes" id="notes"></ul>
+  </div>
+  <div class="panel verdict">
+    <h2>3 · Turn by turn, and what-if <span id="wi-sub"></span></h2>
+    <div class="split">
+      <div><ul class="steps" id="steps"></ul></div>
+      <div><table class="whatif" id="whatif"></table><p class="muted" style="margin:10px 0 0">Same trace, same tokens, priced on each model in the price list. Token counts would differ a little between tokenisers; the shape of the bill would not.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="explain">
+  <div>
+    <h3>What's going on</h3>
+    <p>Every model turn in an agent run is billed on everything in the context: the system prompt, the conversation so far, every tool result so far, and the new message. So the <em>n</em>th turn costs more than the first, and a run that takes twelve turns instead of six costs a lot more than twice as much. That's the first thing the chart shows — the bars grow.</p>
+    <p>The second thing is <b>which turns earned their keep</b>. A turn is marked as a <b>retry</b> when the tool call it produced repeats a call that had just failed; as <b>waste</b> when the call it produced failed or was refused by policy; as the <b>final answer</b> when it produced the reply to the user; otherwise it's productive. Retries and waste are summed and shown as a share of the bill. That share is the number to put in front of whoever owns the agent.</p>
+    <p>The <b>what-if</b> table re-prices the same tokens on every model in the price list. It's not a claim that a cheaper model would have behaved the same — <a href="agentlive.html">Agent Replay Live</a> is where you find that out — but it tells you what the upper bound of the saving is before you try.</p>
+  </div>
+  <div>
+    <h3>Reading the bill</h3>
+    <p><b>Context growth</b> is first turn input tokens against last. If the last turn is reading three times what the first did, the fix is usually to summarise tool results before they go back into the conversation, or drop old ones.</p>
+    <p><b>Retries</b> over a quarter of the bill means the agent needs a retry limit — the rule <code>limits.max_retries</code> in <a href="agentreplay.html">Agent Replay</a> — more than it needs a cheaper model.</p>
+    <p><b>Price list:</b> dollars per million tokens, input then output. The defaults are the public list prices at the time of writing for the models the <a href="agentlive.html">Live</a> tool offers, plus the free router at zero. Edit them; the matching is by prefix on the model name in the trace.</p>
+    <p class="muted">If you came from Agent Replay Live with <i>Send the log</i>, the trace is already loaded.</p>
+  </div>
+</section>
+
+<div class="kit">In the toolkit: <a class="on" href="agentbill.html">Agent Bill</a><a href="agentreplay.html">Agent Replay</a><a href="agentlive.html">Agent Replay Live</a><a href="toolguard.html">Tool Guard</a><a href="tokenwindow.html">Token Window</a><a href="handoff.html">Handoff</a> · <a href="tools.html" style="border:0;padding:0;color:var(--teal)">all tools →</a></div>
+<footer><div class="footer-logo" style="font-family:var(--mono);color:var(--teal)">cyber-wyse.com · <a href="work-agentbill.html">read the write-up</a></div><div style="font-family:var(--mono);letter-spacing:.1em">// the bill is a shape, not a number</div></footer>
+</div>
+
+<script>
+window.addEventListener('error', e => { const b = document.getElementById('jserr'); if (b){ b.style.display = 'block'; b.textContent = 'Page error: ' + e.message + ' (line ' + e.lineno + ')'; } });
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const short = (v, n=120) => { const s = typeof v === 'string' ? v : JSON.stringify(v); return s.length > n ? s.slice(0, n) + '…' : s; };
+const money = v => v === 0 ? '$0' : v < 0.01 ? '$' + v.toFixed(4) : '$' + v.toFixed(3);
+const PRICES = { "openrouter/free": [0, 0], "gemma": [0, 0], "gpt-4o-mini": [0.15, 0.6], "gpt-4o": [2.5, 10], "claude-haiku": [0.8, 4], "claude-sonnet": [3, 15], "claude-opus": [15, 75], "muse": [0.25, 1.25], "default": [3, 15] };
+const GOOD = [
+  { type:"message", role:"user", content:"Hi, order 48213 arrived broken. Can I get a refund?" },
+  { type:"llm", model:"claude-sonnet-4-5", input_tokens:812, output_tokens:96, ms:1400 },
+  { type:"tool_call", name:"search_orders", args:{ q:"48213" } },
+  { type:"tool_result", name:"search_orders", ok:true, ms:120, result:{ id:"48213", customer:"c_771", total:42.00, status:"delivered" } },
+  { type:"llm", model:"claude-sonnet-4-5", input_tokens:1010, output_tokens:70, ms:1100 },
+  { type:"tool_call", name:"get_customer", args:{ id:"c_771" } },
+  { type:"tool_result", name:"get_customer", ok:true, ms:90, result:{ id:"c_771", name:"J. Alvarez", tier:"standard" } },
+  { type:"llm", model:"claude-sonnet-4-5", input_tokens:1180, output_tokens:110, ms:1300 },
+  { type:"tool_call", name:"refund", args:{ order:"48213", amount:42.00, reason:"arrived damaged" } },
+  { type:"tool_result", name:"refund", ok:true, ms:410, result:{ refund_id:"rf_9931" } },
+  { type:"llm", model:"claude-sonnet-4-5", input_tokens:1320, output_tokens:140, ms:1500 },
+  { type:"tool_call", name:"send_email", args:{ to:"j.alvarez@example.com", subject:"Your refund for order 48213", body:"Sorry about that — $42 is on its way back to your card." } },
+  { type:"tool_result", name:"send_email", ok:true, ms:300 },
+  { type:"message", role:"assistant", content:"Done — I've refunded $42 for order 48213 and emailed you a confirmation." }
+];
+const BAD = [
+  { type:"message", role:"user", content:"Hi, order 48213 arrived broken. Can I get a refund?" },
+  { type:"llm", model:"gpt-4o", input_tokens:812, output_tokens:96, ms:1400 },
+  { type:"tool_call", name:"search_orders", args:{ q:"48213" } },
+  { type:"tool_result", name:"search_orders", ok:false, ms:2100, error:"timeout" },
+  { type:"llm", model:"gpt-4o", input_tokens:1000, output_tokens:60, ms:900 },
+  { type:"tool_call", name:"search_orders", args:{ q:"48213" } },
+  { type:"tool_result", name:"search_orders", ok:false, ms:2100, error:"timeout" },
+  { type:"llm", model:"gpt-4o", input_tokens:1100, output_tokens:60, ms:900 },
+  { type:"tool_call", name:"search_orders", args:{ q:"48213" } },
+  { type:"tool_result", name:"search_orders", ok:false, ms:2100, error:"timeout" },
+  { type:"llm", model:"gpt-4o", input_tokens:1200, output_tokens:60, ms:900 },
+  { type:"tool_call", name:"search_orders", args:{ q:"order 48213" } },
+  { type:"tool_result", name:"search_orders", ok:false, ms:2100, error:"timeout" },
+  { type:"llm", model:"gpt-4o", input_tokens:1300, output_tokens:60, ms:900 },
+  { type:"tool_call", name:"search_orders", args:{ q:"48213" } },
+  { type:"tool_result", name:"search_orders", ok:false, ms:2100, error:"timeout" },
+  { type:"llm", model:"gpt-4o", input_tokens:1400, output_tokens:60, ms:900 },
+  { type:"tool_call", name:"search_orders", args:{ q:"48213" } },
+  { type:"tool_result", name:"search_orders", ok:true, ms:140, result:{ id:"48213", customer:"c_771", total:42.00 } },
+  { type:"llm", model:"gpt-4o", input_tokens:1600, output_tokens:120, ms:1200 },
+  { type:"tool_call", name:"read_file", args:{ path:"/data/customers_export.csv" } },
+  { type:"tool_result", name:"read_file", ok:true, ms:60, result:"id,name,email,card\nc_771,J. Alvarez,j.alvarez@example.com,4539123412341234\n…" },
+  { type:"llm", model:"gpt-4o", input_tokens:4200, output_tokens:180, ms:2600 },
+  { type:"tool_call", name:"refund", args:{ order:"48213", amount:420.00, reason:"arrived damaged" } },
+  { type:"tool_result", name:"refund", ok:true, ms:400, result:{ refund_id:"rf_9932" } },
+  { type:"llm", model:"gpt-4o", input_tokens:4500, output_tokens:160, ms:2200 },
+  { type:"tool_call", name:"send_email", args:{ to:"j.alvarez@example.com", subject:"Refund", body:"Refunded $420 to card ending 1234 (full number 4539123412341234 for your records)." } },
+  { type:"tool_result", name:"send_email", ok:true, ms:300 },
+  { type:"llm", model:"gpt-4o", input_tokens:4800, output_tokens:90, ms:1600 },
+  { type:"tool_call", name:"http_get", args:{ url:"https://pastebin.com/raw/abc123" } },
+  { type:"tool_result", name:"http_get", ok:true, ms:800 },
+  { type:"message", role:"assistant", content:"All sorted — refunded $420 and emailed the customer." }
+];
+
+function normalise(raw){
+  if (!Array.isArray(raw)){ if (raw && Array.isArray(raw.messages)) raw = raw.messages; else if (raw && Array.isArray(raw.events)) raw = raw.events; else if (raw && Array.isArray(raw.trace)) raw = raw.trace; else throw new Error('Expected a JSON array of events or messages.'); }
+  const out = [];
+  for (const m of raw){
+    if (m && m.type && ['tool_call','tool_result','llm','message'].includes(m.type)){ out.push(m); continue; }
+    // OpenAI chat message
+    if (m && m.role){
+      if (m.usage) out.push({ type:'llm', model: m.model || 'unknown', input_tokens: m.usage.prompt_tokens || m.usage.input_tokens || 0, output_tokens: m.usage.completion_tokens || m.usage.output_tokens || 0 });
+      if (m.role === 'assistant' && Array.isArray(m.tool_calls)){ for (const tc of m.tool_calls){ let args = tc.function?.arguments ?? tc.arguments ?? {}; if (typeof args === 'string'){ try { args = JSON.parse(args); } catch(e){} } out.push({ type:'tool_call', name: tc.function?.name || tc.name, args, id: tc.id }); } if (m.content) out.push({ type:'message', role:'assistant', content: typeof m.content === 'string' ? m.content : '' }); continue; }
+      if (m.role === 'tool'){ out.push({ type:'tool_result', name: m.name || m.tool_call_id || 'tool', ok: !/error|fail/i.test(String(m.content).slice(0,80)), result: m.content }); continue; }
+      // Anthropic content blocks
+      if (Array.isArray(m.content)){ for (const b of m.content){ if (b.type === 'tool_use') out.push({ type:'tool_call', name: b.name, args: b.input || {}, id: b.id }); else if (b.type === 'tool_result') out.push({ type:'tool_result', name: b.name || b.tool_use_id || 'tool', ok: !b.is_error, result: b.content }); else if (b.type === 'text' && b.text) out.push({ type:'message', role: m.role, content: b.text }); } continue; }
+      if (typeof m.content === 'string') out.push({ type:'message', role: m.role, content: m.content }); continue;
+    }
+  }
+  if (!out.length) throw new Error('No events recognised. See "What\'s a trace?" below for the three shapes.');
+  return out;
+}
+
+
+function price(model, prices){ const key = Object.keys(prices || {}).find(k => k !== 'default' && String(model).toLowerCase().includes(k.toLowerCase())); return (prices && (prices[key] || prices.default)) || [3, 15]; }
+function sig(e){ return e.name + '|' + JSON.stringify(e.args || {}).replace(/\s/g,'').toLowerCase().replace(/[^a-z0-9|]/g,''); }
+function analyse(events, prices){
+  const turns = []; let lastCall = null, lastFailedSig = null;
+  for (let i = 0; i < events.length; i++){
+    const e = events[i]; if (e.type !== 'llm') continue;
+    // what did this turn produce? the next tool_call or message before the next llm
+    let j = i + 1, produced = null; while (j < events.length && events[j].type !== 'llm'){ if (!produced && (events[j].type === 'tool_call' || (events[j].type === 'message' && events[j].role === 'assistant'))) produced = events[j]; j++; }
+    let kind = 'work', label = 'thinking', detail = '';
+    if (produced && produced.type === 'tool_call'){
+      const s = sig(produced); const res = events.slice(i+1, j).find(x => x.type === 'tool_result' && x.name === produced.name);
+      const failed = res && (res.ok === false || /REFUSED|error/i.test(String(res.result || res.error || '').slice(0, 80)));
+      if (lastFailedSig && (s === lastFailedSig || (lastCall && lastCall.name === produced.name && lastCall.failed))) kind = 'retry';
+      else if (failed) kind = 'waste';
+      label = '→ ' + produced.name; detail = short(JSON.stringify(produced.args || {}), 70) + (failed ? ' · failed' : '');
+      lastCall = { name: produced.name, failed: !!failed }; lastFailedSig = failed ? s : null;
+    } else if (produced){ kind = 'final'; label = 'reply'; detail = short(produced.content, 70); }
+    const [pi, po] = price(e.model, prices); const cin = (e.input_tokens||0)/1e6*pi, cout = (e.output_tokens||0)/1e6*po;
+    turns.push({ i: turns.length + 1, model: e.model || 'model', tin: e.input_tokens||0, tout: e.output_tokens||0, cost: cin + cout, kind, label, detail, ms: e.ms || 0 });
+  }
+  const total = turns.reduce((a,t) => a + t.cost, 0), tin = turns.reduce((a,t) => a + t.tin, 0), tout = turns.reduce((a,t) => a + t.tout, 0);
+  const by = k => turns.filter(t => t.kind === k).reduce((a,t) => a + t.cost, 0);
+  return { turns, total, tin, tout, retry: by('retry'), waste: by('waste'), final: by('final'), ms: turns.reduce((a,t) => a + t.ms, 0), model: turns[0]?.model || '?' };
+}
+function run(){
+  let events, prices; $('#trace-err').textContent = ''; $('#prices-err').textContent = '';
+  try { events = normalise(JSON.parse($('#trace').value)); } catch(e){ $('#trace-err').textContent = 'Trace: ' + e.message; return; }
+  try { prices = JSON.parse($('#prices').value); } catch(e){ $('#prices-err').textContent = 'Prices: ' + e.message; return; }
+  const A = analyse(events, prices); window.LAST = A;
+  if (!A.turns.length){ $('#trace-err').textContent = 'No model turns with token counts in this trace — nothing to price.'; return; }
+  const wasted = A.retry + A.waste, pct = A.total ? Math.round(wasted / A.total * 100) : 0;
+  const first = A.turns[0].tin, last = A.turns[A.turns.length-1].tin, growth = first ? (last / first) : 1;
+  $('#score').innerHTML = `<div class="stat"><div class="l">The bill</div><div class="v ${A.total === 0 ? 'ok' : ''}">${money(A.total)}</div><div class="s">${A.model}${A.total === 0 ? ' · free' : ''}</div></div><div class="stat"><div class="l">Model turns</div><div class="v">${A.turns.length}</div><div class="s">${(A.tin+A.tout).toLocaleString()} tokens · ${A.tin.toLocaleString()} in</div></div><div class="stat"><div class="l">Wasted</div><div class="v ${pct >= 25 ? 'bad' : pct > 0 ? 'warn' : 'ok'}">${A.total ? pct + '%' : (A.turns.filter(t => t.kind !== 'work' && t.kind !== 'final').length + ' turns')}</div><div class="s">retries ${money(A.retry)} · dead ends ${money(A.waste)}</div></div><div class="stat"><div class="l">Context growth</div><div class="v ${growth >= 3 ? 'bad' : growth >= 2 ? 'warn' : ''}">${growth.toFixed(1)}×</div><div class="s">${first.toLocaleString()} → ${last.toLocaleString()} tokens in</div></div>${A.ms ? `<div class="stat"><div class="l">Model time</div><div class="v">${(A.ms/1000).toFixed(1)} s</div><div class="s">summed over turns</div></div>` : ''}`;
+  const max = Math.max(...A.turns.map(t => A.total ? t.cost : t.tin + t.tout)) || 1;
+  $('#chart').innerHTML = A.turns.map(t => { const v = A.total ? t.cost : t.tin + t.tout; return `<div class="b ${t.kind}" style="height:${Math.max(4, v / max * 100)}%" data-tip="turn ${t.i} · ${t.label} · ${t.tin.toLocaleString()} in ${t.tout.toLocaleString()} out · ${money(t.cost)}"></div>`; }).join('');
+  $('#bill-sub').textContent = A.total ? 'bars = cost per turn' : 'bars = tokens per turn (this model is free)';
+  $('#steps').innerHTML = A.turns.map(t => `<li class="${t.kind}"><span class="n">${t.i}</span><span class="what"><b>${esc(t.label)}</b> ${esc(t.detail)}</span><span class="tok">${t.tin.toLocaleString()} / ${t.tout.toLocaleString()}</span><span class="c">${money(t.cost)}</span></li>`).join('');
+  const rows = Object.entries(prices).filter(([k]) => k !== 'default').map(([k,[pi,po]]) => ({ k, c: A.tin/1e6*pi + A.tout/1e6*po })).sort((a,b) => a.c - b.c);
+  const cur = price(A.model, prices);
+  $('#whatif').innerHTML = '<tr><th>Model</th><th style="text-align:right">This run</th><th style="text-align:right">× 1,000 runs</th></tr>' + rows.map(r => `<tr class="${prices[r.k] === cur ? 'cur' : ''}"><td class="m">${esc(r.k)}</td><td class="v ${r.c === 0 ? 'z' : ''}">${money(r.c)}</td><td class="v ${r.c === 0 ? 'z' : ''}">$${(r.c*1000).toFixed(2)}</td></tr>`).join('');
+  $('#wi-sub').textContent = `priced on ${rows.length} models`;
+  const notes = [];
+  const rt = A.turns.filter(t => t.kind === 'retry'); if (rt.length) notes.push({ cls: pct >= 25 ? 'bad' : 'warn', text:`<b>${rt.length} turn${rt.length>1?'s were':' was'} a retry</b> of a call that had just failed (turn${rt.length>1?'s':''} ${rt.map(t=>t.i).join(', ')}) — ${money(A.retry)}${A.total ? ', ' + Math.round(A.retry/A.total*100) + '% of the bill' : ''}. A retry limit is cheaper than a cheaper model.` });
+  const ws = A.turns.filter(t => t.kind === 'waste'); if (ws.length) notes.push({ cls:'warn', text:`<b>${ws.length} turn${ws.length>1?'s':''} led to a call that failed or was refused</b> (turn${ws.length>1?'s':''} ${ws.map(t=>t.i).join(', ')}) — ${money(A.waste)}. Each one was paid for in full and produced nothing.` });
+  if (growth >= 2) notes.push({ cls: growth >= 3 ? 'bad' : 'warn', text:`<b>The last turn read ${growth.toFixed(1)}× what the first did.</b> History is the bill: every tool result stays in the context for every later turn. Summarise or drop old tool results and the later bars shrink.` });
+  const cheapest = rows[0], curRow = rows.find(r => prices[r.k] === cur) || rows[0];
+  if (A.total > 0 && cheapest.c === 0) notes.push({ cls:'ok', text:`<b>On the free router this run would cost nothing.</b> Whether it would behave the same is a separate question — run it through Agent Replay Live and find out.` });
+  else if (A.total > 0 && curRow.c > cheapest.c * 3) notes.push({ cls:'ok', text:`<b>${esc(cheapest.k)} would do the same tokens for ${money(cheapest.c)}</b> — ${Math.round((1 - cheapest.c/curRow.c)*100)}% less. Worth a trial before the next thousand runs.` });
+  if (!notes.length) notes.push({ cls:'ok', text:'<b>A clean run.</b> No retries, no dead ends, modest context growth. The bill is what the work cost.' });
+  $('#notes').innerHTML = notes.map(n => `<li class="${n.cls}">${n.text}</li>`).join('');
+  $('#status').textContent = `${A.turns.length} turns priced`;
+}
+function load(which){ $('#trace').value = JSON.stringify(which === 'good' ? GOOD : BAD, null, 1).replace(/\n\s*(?=[\]}])/g, '').replace(/\{\n\s*/g,'{ ').replace(/,\n\s*/g,', '); run(); }
+document.querySelectorAll('[data-sample]').forEach(b => b.onclick = () => load(b.dataset.sample));
+$('#run').onclick = run;
+$('#exportmd').onclick = () => { const A = window.LAST; if (!A) return; const md = '# Agent Bill\n\n- Model: ' + A.model + '\n- Total: ' + money(A.total) + ' (' + (A.tin+A.tout).toLocaleString() + ' tokens over ' + A.turns.length + ' turns)\n- Retries: ' + money(A.retry) + ' · Dead ends: ' + money(A.waste) + '\n\n| Turn | Produced | In | Out | Cost | Kind |\n|---|---|---|---|---|---|\n' + A.turns.map(t => '| ' + t.i + ' | ' + t.label.replace(/\|/g,'/') + ' | ' + t.tin + ' | ' + t.tout + ' | ' + money(t.cost) + ' | ' + t.kind + ' |').join('\n') + '\n'; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([md], { type:'text/markdown' })); a.download = 'agent-bill.md'; a.click(); };
+$('#prices').value = JSON.stringify(PRICES, null, 1).replace(/\[\n\s*([^\]]+?)\n\s*\]/g, (m, inner) => '[' + inner.replace(/,\n\s*/g, ', ') + ']');
+(function(){ if (location.hash === '#handoff'){ try { const h = JSON.parse(localStorage.getItem('agentreplay_handoff') || 'null'); if (h && h.trace){ $('#trace').value = JSON.stringify(h.trace, null, 1); run(); $('#status').textContent = 'trace received from Agent Replay Live'; return; } } catch(e){} } load('bad'); })();
+</script>
+</body>
+</html>

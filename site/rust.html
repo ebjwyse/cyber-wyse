@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Rust &#8212; an Adaptive Platformer &#8212; cyber-wyse</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400&family=Share+Tech+Mono&family=Syne:wght@700;800&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg:#0a0a0c; --bg2:#101014; --border:#2a2a38; --accent:#00e5b4; --accent3:#ff4d6d;
+    --gold:#d4af37; --text:#e8e8f0; --muted:#7070a0;
+    --mono:'Share Tech Mono',monospace; --display:'Syne',sans-serif; --body:'DM Sans',sans-serif;
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--bg); color:var(--text); font-family:var(--body); font-weight:300; display:flex; flex-direction:column; align-items:center; min-height:100vh; padding:1.5rem; }
+  .game-head { font-family:var(--mono); font-size:0.7rem; color:var(--accent); letter-spacing:0.25em; text-transform:uppercase; margin-bottom:1rem; text-align:center; }
+  .stage { position:relative; border:1px solid var(--border); background:#070708; box-shadow:0 0 60px rgba(0,229,180,0.06); max-width:100%; }
+  canvas { display:block; max-width:100%; height:auto; }
+  .hud { position:absolute; top:0; left:0; right:0; display:flex; justify-content:space-between; padding:0.6rem 0.9rem; font-family:var(--mono); font-size:0.72rem; letter-spacing:0.06em; pointer-events:none; }
+  .hud .hp { color:var(--accent3); } .hud .ammo { color:var(--gold); } .hud .info { color:var(--accent); }
+  .overlay { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; background:rgba(7,7,8,0.93); text-align:center; padding:2rem; }
+  .overlay h1 { font-family:var(--display); font-weight:800; font-size:clamp(1.8rem,5vw,3rem); letter-spacing:-0.02em; line-height:1.05; margin-bottom:1rem; }
+  .overlay h1 em { color:var(--accent); font-style:normal; }
+  .overlay p { color:var(--muted); max-width:440px; font-size:0.92rem; margin-bottom:0.6rem; }
+  .overlay .keys { font-family:var(--mono); font-size:0.72rem; color:var(--text); margin:1rem 0 1.5rem; letter-spacing:0.05em; line-height:1.9; }
+  .overlay .keys b { color:var(--accent); }
+  .btn { font-family:var(--mono); font-size:0.78rem; letter-spacing:0.12em; text-transform:uppercase; padding:0.8rem 2rem; background:var(--accent); color:#000; border:1px solid var(--accent); cursor:pointer; transition:all 0.2s; }
+  .btn:hover { background:transparent; color:var(--accent); }
+  .controls { display:flex; gap:1.2rem; align-items:center; margin-top:1rem; font-family:var(--mono); font-size:0.68rem; color:var(--muted); letter-spacing:0.06em; flex-wrap:wrap; justify-content:center; }
+  .controls label { display:flex; gap:0.4rem; align-items:center; cursor:pointer; }
+  .controls .hint { color:var(--border); }
+</style>
+</head>
+<body>
+
+<div class="game-head">// rust &#183; enemies that read the level and hunt you</div>
+
+<div class="stage" id="stage">
+  <canvas id="c" width="800" height="500"></canvas>
+  <div class="hud">
+    <span class="hp" id="hud-hp">&#9829;&#9829;&#9829;</span>
+    <span class="info" id="hud-info">REACH THE TOP</span>
+    <span class="ammo" id="hud-ammo">AMMO 12</span>
+  </div>
+  <div class="overlay" id="overlay">
+    <h1>RUST<br><em>a platformer</em></h1>
+    <p>A derelict gantry. Your job is to climb to the top platform. The drones in here don't patrol blindly &#8212; they read the catwalks and ladders and plan a route to you, climbing and dropping to close the distance.</p>
+    <div class="keys">
+      <b>&larr; &rarr;</b> / <b>A D</b> run &nbsp;&#183;&nbsp; <b>&uarr;</b> / <b>W</b> jump &nbsp;&#183;&nbsp; <b>&uarr;/&darr;</b> on a ladder to climb<br>
+      <b>SPACE</b> / <b>F</b> fire &nbsp;&#183;&nbsp; <b>TAB</b> show the enemy nav-graph
+    </div>
+    <button class="btn" id="start-btn">Start</button>
+  </div>
+</div>
+
+<div class="controls">
+  <label><input type="checkbox" id="dbg" checked/> Show nav-graph &amp; enemy paths <span class="hint">(TAB)</span></label>
+  <span class="hint">|</span>
+  <span>watch the drones <b style="color:var(--accent3)">plan a route</b> over <b style="color:var(--accent)">platforms + ladders</b></span>
+</div>
+
+<script>
+"use strict";
+// ============================================================================
+//  RUST — an adaptive run-and-gun platformer for cyber-wyse.com
+//  Self-contained. The nav-graph + A* below are the logic verified in
+//  nav.test.js. World scaled to an 800x500 view (the test used 1600x720;
+//  same topology, half scale).
+// ============================================================================
+const canvas = document.getElementById("c"), ctx = canvas.getContext("2d");
+const W = canvas.width, H = canvas.height;
+const clamp = (v,a,b)=>v<a?a:v>b?b:v;
+
+// ---------------- LEVEL (half-scale of the tested topology) ----------------
+const PLATS = [
+  { id:"ground", x1:0,   x2:800, y:470 },
+  { id:"lowL",   x1:60,  x2:260, y:370 },
+  { id:"lowR",   x1:490, x2:740, y:370 },
+  { id:"mid",    x1:210, x2:550, y:280 },
+  { id:"highL",  x1:60,  x2:230, y:190 },
+  { id:"highR",  x1:520, x2:740, y:190 },
+  { id:"top",    x1:260, x2:510, y:110 },
+];
+const LADDERS = [
+  { x:100, yTop:370, yBottom:470 },
+  { x:520, yTop:370, yBottom:470 },
+  { x:240, yTop:280, yBottom:370 },
+  { x:520, yTop:280, yBottom:370 },
+  { x:100, yTop:190, yBottom:370 },
+  { x:540, yTop:190, yBottom:370 },
+  { x:280, yTop:110, yBottom:280 },
+];
+const PLAT_T = 10; // platform thickness for collision/draw
+
+// ---------------- NAV-GRAPH (verified in nav.test.js) ----------------
+const SNAP = 6;
+function platAtY(x,y){ return PLATS.find(p=>x>=p.x1-SNAP&&x<=p.x2+SNAP&&Math.abs(p.y-y)<=SNAP); }
+function buildNav(){
+  const nodes=[];
+  const add=(x,y,plat,kind)=>{ let n=nodes.find(n=>Math.abs(n.x-x)<SNAP&&Math.abs(n.y-y)<SNAP&&n.plat===plat);
+    if(!n){ n={id:nodes.length,x,y,plat,kind,edges:[]}; nodes.push(n);} else if(kind&&!n.kind)n.kind=kind; return n; };
+  for(const L of LADDERS){ const tp=platAtY(L.x,L.yTop), bp=platAtY(L.x,L.yBottom); if(!tp||!bp)continue;
+    const t=add(L.x,L.yTop,tp.id,"ladder"), b=add(L.x,L.yBottom,bp.id,"ladder");
+    const c=(L.yBottom-L.yTop)/20; t.edges.push({to:b.id,move:"climb",cost:c}); b.edges.push({to:t.id,move:"climb",cost:c}); L._t=t.id; L._b=b.id; }
+  for(const p of PLATS){ add(p.x1,p.y,p.id,"edge"); add(p.x2,p.y,p.id,"edge"); }
+  // create drop-landing nodes FIRST (record the drop edges to attach after),
+  // so the walk pass below stitches landings into their platforms too.
+  const drops=[];
+  for(const n of nodes.slice()){ if(n.kind!=="edge")continue; let best=null;
+    for(const p of PLATS){ if(p.y<=n.y+SNAP)continue; if(n.x<p.x1-SNAP||n.x>p.x2+SNAP)continue; if(!best||p.y<best.y)best=p; }
+    if(best){ const land=add(clamp(n.x,best.x1,best.x2),best.y,best.id,"land"); drops.push({from:n.id,to:land.id,cost:(best.y-n.y)/25+1}); } }
+  // walk edges over the COMPLETE node set (ladder + edge + landing nodes)
+  for(const p of PLATS){ const on=nodes.filter(n=>n.plat===p.id).sort((a,b)=>a.x-b.x);
+    for(let i=0;i<on.length-1;i++){ const a=on[i],b=on[i+1]; if(a.id===b.id)continue; const c=Math.abs(b.x-a.x)/30+0.5;
+      a.edges.push({to:b.id,move:"walk",cost:c}); b.edges.push({to:a.id,move:"walk",cost:c}); } }
+  for(const d of drops) nodes[d.from].edges.push({to:d.to,move:"drop",cost:d.cost});
+  return nodes;
+}
+function nearest(nodes,x,y){ let b=null,bd=Infinity; for(const n of nodes){ const d=(n.x-x)**2+(n.y-y)**2; if(d<bd){bd=d;b=n;} } return b; }
+function aStar(nodes,s,g){ const goal=nodes[g]; const h=n=>Math.abs(n.x-goal.x)/30+Math.abs(n.y-goal.y)/20;
+  const open=new Set([s]), came={}, gs={[s]:0}, f={[s]:h(nodes[s])};
+  while(open.size){ let cur=null,cf=Infinity; for(const id of open) if((f[id]??Infinity)<cf){cf=f[id];cur=id;}
+    if(cur===g){ const p=[cur]; while(came[cur]!==undefined){cur=came[cur];p.unshift(cur);} return p; }
+    open.delete(cur);
+    for(const e of nodes[cur].edges){ const t=gs[cur]+e.cost; if(t<(gs[e.to]??Infinity)){ came[e.to]=cur; gs[e.to]=t; f[e.to]=t+h(nodes[e.to]); open.add(e.to);} } }
+  return null; }
+const NAV = buildNav();
+
+// ---------------- PHYSICS HELPERS ----------------
+const GRAV=0.5, MOVE=2.6, JUMP=-9.2, CLIMB_SP=2.2;
+function platUnder(x, y, prevY){
+  // returns a platform whose top the entity crossed this frame, OR is resting on
+  // (the latter matters when stepping off a ladder top onto its platform)
+  for(const p of PLATS){ if(x<p.x1||x>p.x2)continue;
+    if(prevY<=p.y+1 && y>=p.y-1) return p; }
+  return null;
+}
+function onLadder(x,y,dir){
+  // ladders the player overlaps at this position
+  const cands = LADDERS.filter(L=>Math.abs(L.x-x)<10 && y>=L.yTop-6 && y<=L.yBottom+6);
+  if(cands.length<=1) return cands[0];
+  // stacked ladders share a junction: pick the one that allows travel in `dir`
+  if(dir<0) return cands.find(L=>y>L.yTop+6) || cands[0]; // going up: need room above
+  if(dir>0) return cands.find(L=>y<L.yBottom-6) || cands[0]; // going down: room below
+  return cands[0];
+}
+
+// ---------------- STATE ----------------
+let player, enemies, bullets, pickups, keys, running=false, ended=false, frame=0;
+let spawnTimer=0, difficulty=1.0, perf=0.5, killsThisLife=0;
+
+function reset(){
+  player={ x:40, y:455, vx:0, vy:0, w:14, h:22, hp:3, ammo:12, face:1, onGround:false, climbing:false, inv:0, cool:0 };
+  enemies=[]; bullets=[]; keys={}; ended=false; frame=0; spawnTimer=60;
+  difficulty=1.0; perf=0.5; killsThisLife=0;
+  pickups=[
+    { kind:"ammo", x:150, y:356, taken:false },
+    { kind:"ammo", x:610, y:356, taken:false },
+    { kind:"health", x:390, y:266, taken:false },
+    { kind:"ammo", x:140, y:176, taken:false },
+  ];
+}
+
+function spawnEnemy(){
+  // spawn on ground, left or right, away from player
+  const left = player.x > W/2;
+  const x = left ? 40 : W-40;
+  enemies.push({ x, y:455, vx:0, vy:0, w:16, h:20, hp:2, path:null, pathStep:0, replan:0, climbing:false, onGround:false, move:"walk" });
+}
+
+// ---------------- ENEMY AI: plan a route, then follow it ----------------
+function planFor(e){
+  const sNode = nearest(NAV, e.x, e.y + e.h/2);
+  const gNode = nearest(NAV, player.x, player.y + player.h/2);
+  const path = aStar(NAV, sNode.id, gNode.id);
+  e.path = path; e.pathStep = 0;
+}
+function stepEnemy(e){
+  e.replan--;
+  if(!e.path || e.replan<=0){ planFor(e); e.replan = 40; } // replan a few times a second
+  if(!e.path || e.path.length<2){ // already at player's node: walk straight at them
+    e.vx = Math.sign(player.x - e.x) * MOVE * 0.9 * difficulty; stepPhysics(e); return;
+  }
+  // current target node
+  let tgt = NAV[e.path[Math.min(e.pathStep+1, e.path.length-1)]];
+  const edge = NAV[e.path[e.pathStep]].edges.find(ed=>ed.to===tgt.id);
+  e.move = edge ? edge.move : "walk";
+  const dx = tgt.x - e.x, dy = tgt.y - (e.y + e.h/2);
+  if(e.move==="climb"){
+    const L = onLadder(e.x, e.y+e.h/2) || { x:tgt.x };
+    e.x += Math.sign(L.x - e.x) * Math.min(1, Math.abs(L.x-e.x)); // center on ladder
+    e.climbing = true; e.vy = 0;
+    e.y += Math.sign(dy) * CLIMB_SP * (0.8+0.4*difficulty);
+    if(Math.abs(dy) < CLIMB_SP+1) advance(e);
+  } else if(e.move==="drop"){
+    e.climbing=false; e.vx = Math.sign(dx)*MOVE; stepPhysics(e);
+    if(e.onGround && Math.abs(e.y+e.h/2 - tgt.y) < 8) advance(e);
+  } else { // walk
+    e.climbing=false; e.vx = Math.sign(dx)*MOVE*(0.85+0.4*difficulty); stepPhysics(e);
+    if(Math.abs(dx) < 6) advance(e);
+  }
+}
+function advance(e){ e.pathStep++; if(e.pathStep >= e.path.length-1){ e.path=null; } }
+
+function stepPhysics(ent){
+  if(ent.climbing){ ent.x+=ent.vx*0.3; return; }
+  ent.vy += GRAV; if(ent.vy>11)ent.vy=11;
+  const px=ent.x, py=ent.y;
+  ent.x = clamp(ent.x+ent.vx, ent.w/2, W-ent.w/2);
+  const footPrev = py + ent.h/2, foot = ent.y + ent.vy + ent.h/2;
+  const p = platUnder(ent.x, foot, footPrev);
+  if(p && ent.vy>=0){ ent.y = p.y - ent.h/2; ent.vy=0; ent.onGround=true; }
+  else { ent.y += ent.vy; ent.onGround=false; }
+}
+
+// ---------------- PLAYER UPDATE ----------------
+function updatePlayer(){
+  const wantUp = keys["arrowup"]||keys["w"], wantDown = keys["arrowdown"]||keys["s"];
+  const wantLeft = keys["arrowleft"]||keys["a"], wantRight = keys["arrowright"]||keys["d"];
+  const dir = wantUp ? -1 : wantDown ? 1 : 0;
+  const L = onLadder(player.x, player.y+player.h/2, dir);
+  // pressing a horizontal direction releases the ladder so you can step off
+  if(player.climbing && (wantLeft||wantRight)){
+    player.climbing=false;
+    // snap to standing only if a platform top is right here (within the ladder's
+    // reach) AND it's effectively an endpoint we can rest on
+    const foot = player.y + player.h/2;
+    const p = PLATS.find(p=>player.x>=p.x1-12 && player.x<=p.x2+12 && Math.abs(p.y-foot)<12);
+    if(p){ player.y = p.y - player.h/2; player.vy=0; player.onGround=true; }
+  }
+
+  if(L && (wantUp||wantDown||player.climbing) && !(wantLeft||wantRight)){
+    player.climbing = true; player.vy=0;
+    if(wantUp) player.y -= CLIMB_SP;
+    if(wantDown) player.y += CLIMB_SP;
+    player.x += (L.x - player.x)*0.3;          // centre on the rungs while climbing
+    player.y = clamp(player.y, L.yTop-player.h/2, L.yBottom-player.h/2);
+  } else if(!(wantUp||wantDown)) {
+    player.climbing = false;
+  }
+
+  if(wantLeft){ player.vx=-MOVE; player.face=-1; }
+  else if(wantRight){ player.vx=MOVE; player.face=1; }
+  else player.vx=0;
+
+  if((wantUp) && player.onGround && !player.climbing){ player.vy=JUMP; player.onGround=false; }
+
+  if(!player.climbing) stepPhysics(player);
+  else { player.x=clamp(player.x+player.vx*0.5,player.w/2,W-player.w/2); } // allow slight lean while climbing
+
+  if(player.cool>0)player.cool--;
+  if((keys[" "]||keys["f"]) && player.cool===0 && player.ammo>0){
+    bullets.push({ x:player.x, y:player.y-2, vx:player.face*7.5, own:"p", px:player.x }); // px = previous x for swept collision
+    player.ammo--; player.cool=10;
+  }
+  if(player.inv>0)player.inv--;
+
+  // pickups
+  for(const pk of pickups){ if(pk.taken)continue;
+    if(Math.abs(pk.x-player.x)<16 && Math.abs(pk.y-player.y)<20){ pk.taken=true;
+      if(pk.kind==="ammo") player.ammo+=8; else player.hp=Math.min(3,player.hp+1); } }
+
+  // win: reach the top platform
+  if(player.y < 130 && player.x>260 && player.x<510){ win(); }
+  if(player.y>H+40){ player.hp=0; }
+  if(player.hp<=0) lose();
+}
+
+// ---------------- BULLETS + COMBAT ----------------
+function updateBullets(){
+  for(const b of bullets){ b.px=b.x; b.x+=b.vx; }
+  bullets = bullets.filter(b=>b.x>-10&&b.x<W+10);
+  for(const b of bullets){ if(b.own!=="p")continue;
+    const lo=Math.min(b.px,b.x), hi=Math.max(b.px,b.x); // swept x-range this frame
+    for(const e of enemies){ if(e.dead)continue;
+      const ex1=e.x-e.w/2-3, ex2=e.x+e.w/2+3;
+      const xOverlap = hi>=ex1 && lo<=ex2;            // bullet path crossed the enemy
+      if(xOverlap && Math.abs(b.y-(e.y))<e.h/2+3){ e.hp--; b.dead=true; burst(e.x,e.y,"var(--accent3)");
+        if(e.hp<=0){ e.dead=true; killsThisLife++; perf=clamp(perf+0.08,0,1); } } } }
+  bullets = bullets.filter(b=>!b.dead);
+  // enemy touch damage
+  for(const e of enemies){ if(e.dead)continue;
+    if(Math.abs(e.x-player.x)<(e.w+player.w)/2 && Math.abs(e.y-player.y)<(e.h+player.h)/2 && player.inv===0){
+      player.hp--; player.inv=70; perf=clamp(perf-0.12,0,1); burst(player.x,player.y,"var(--accent3)"); } }
+  enemies = enemies.filter(e=>!e.dead);
+}
+
+// ---------------- ADAPTIVE TUNING (light touch) ----------------
+function tuneDifficulty(){
+  // hold the player around perf target 0.5: doing well => more/faster drones
+  const target=0.5;
+  difficulty = clamp(difficulty + (perf-target)*0.01, 0.6, 1.8);
+  spawnTimer--;
+  const cap = Math.round(2 + difficulty*2);
+  if(spawnTimer<=0 && enemies.length<cap){ spawnEnemy(); spawnTimer = Math.round(clamp(180-difficulty*60,70,180)); }
+}
+
+// ---------------- PARTICLES ----------------
+let parts=[];
+function burst(x,y,col){ for(let i=0;i<8;i++){ const a=Math.random()*6.28,s=Math.random()*3+1; parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:Math.random()*15+10,col}); } }
+
+// ---------------- LOOP ----------------
+function update(){ frame++;
+  updatePlayer();
+  for(const e of enemies) stepEnemy(e);
+  updateBullets();
+  tuneDifficulty();
+  for(const p of parts){ p.x+=p.vx; p.y+=p.vy; p.vy+=0.15; p.life--; } parts=parts.filter(p=>p.life>0);
+}
+
+// ---------------- RENDER ----------------
+const cssv = n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const COL={accent:cssv("--accent"),red:cssv("--accent3"),gold:cssv("--gold"),muted:cssv("--muted"),border:cssv("--border")};
+function render(){
+  ctx.clearRect(0,0,W,H);
+  // grimy backdrop
+  const g=ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,"#0d0d10"); g.addColorStop(1,"#070708");
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  // background girders (texture)
+  ctx.strokeStyle="rgba(112,112,160,0.06)"; ctx.lineWidth=1;
+  for(let x=0;x<W;x+=40){ ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x+30,H); ctx.stroke(); }
+
+  // ladders
+  for(const L of LADDERS){ ctx.strokeStyle="rgba(212,175,55,0.5)"; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(L.x-5,L.yTop); ctx.lineTo(L.x-5,L.yBottom); ctx.moveTo(L.x+5,L.yTop); ctx.lineTo(L.x+5,L.yBottom); ctx.stroke();
+    for(let y=L.yTop+6;y<L.yBottom;y+=12){ ctx.beginPath(); ctx.moveTo(L.x-5,y); ctx.lineTo(L.x+5,y); ctx.stroke(); } }
+
+  // platforms — rusty metal
+  for(const p of PLATS){ ctx.fillStyle="#2a2420"; ctx.fillRect(p.x1,p.y,p.x2-p.x1,PLAT_T);
+    ctx.fillStyle="rgba(212,175,55,0.18)"; ctx.fillRect(p.x1,p.y,p.x2-p.x1,2);
+    // rust speckle
+    ctx.fillStyle="rgba(200,90,50,0.12)"; for(let x=p.x1+4;x<p.x2;x+=17){ ctx.fillRect(x,p.y+3,3,3); }
+    if(p.id==="top"){ ctx.fillStyle="rgba(0,229,180,0.2)"; ctx.fillRect(p.x1,p.y-2,p.x2-p.x1,2); } }
+
+  // nav-graph debug
+  if(document.getElementById("dbg").checked) drawNav();
+
+  // pickups
+  for(const pk of pickups){ if(pk.taken)continue;
+    ctx.save(); ctx.translate(pk.x, pk.y + Math.sin(frame/15)*2);
+    if(pk.kind==="ammo"){ ctx.fillStyle=COL.gold; ctx.shadowBlur=8; ctx.shadowColor=COL.gold; ctx.fillRect(-5,-4,10,8); ctx.fillStyle="#000"; ctx.fillRect(-2,-4,4,8); }
+    else { ctx.fillStyle=COL.red; ctx.shadowBlur=8; ctx.shadowColor=COL.red; ctx.fillRect(-4,-1,10,3); ctx.fillRect(-1,-4,3,10); }
+    ctx.restore(); }
+  ctx.shadowBlur=0;
+
+  // bullets
+  ctx.fillStyle=COL.accent; ctx.shadowBlur=6; ctx.shadowColor=COL.accent;
+  for(const b of bullets) ctx.fillRect(b.x-3,b.y-1,6,2); ctx.shadowBlur=0;
+
+  // enemies (drones)
+  for(const e of enemies){
+    ctx.save(); ctx.translate(e.x,e.y);
+    ctx.fillStyle="#3a2d2d"; ctx.strokeStyle=COL.red; ctx.lineWidth=1.5; ctx.shadowBlur=6; ctx.shadowColor=COL.red;
+    ctx.beginPath(); ctx.moveTo(0,-e.h/2); ctx.lineTo(e.w/2,-2); ctx.lineTo(e.w/2,e.h/2); ctx.lineTo(-e.w/2,e.h/2); ctx.lineTo(-e.w/2,-2); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.shadowBlur=0; ctx.fillStyle=COL.red; ctx.beginPath(); ctx.arc(0,-2,2.5,0,6.28); ctx.fill(); // eye
+    ctx.restore();
+  }
+
+  // player
+  if(!(player.inv>0 && (frame>>2&1))){
+    ctx.save(); ctx.translate(player.x,player.y);
+    ctx.fillStyle=COL.accent; ctx.shadowBlur=10; ctx.shadowColor=COL.accent;
+    ctx.fillRect(-player.w/2,-player.h/2,player.w,player.h);
+    ctx.fillStyle="#063"; ctx.fillRect(-player.w/2+2,-player.h/2+3,player.w-4,5); // visor
+    ctx.shadowBlur=0; ctx.fillStyle=COL.gold; ctx.fillRect(player.face*4,-2,player.face*9,3); // gun
+    ctx.restore();
+  }
+
+  // particles
+  for(const p of parts){ ctx.globalAlpha=p.life/25; ctx.fillStyle=p.col==="var(--accent3)"?COL.red:COL.gold; ctx.fillRect(p.x,p.y,2.5,2.5); } ctx.globalAlpha=1;
+
+  // HUD
+  document.getElementById("hud-hp").textContent="\u2665".repeat(Math.max(0,player.hp))||"\u2014";
+  document.getElementById("hud-ammo").textContent="AMMO "+player.ammo;
+  document.getElementById("hud-info").textContent = "DRONES "+enemies.length+" \u00b7 DIFF "+difficulty.toFixed(2);
+}
+
+function drawNav(){
+  // edges
+  for(const n of NAV) for(const e of n.edges){ const m=NAV[e.to];
+    ctx.strokeStyle = e.move==="climb" ? "rgba(212,175,55,0.35)" : e.move==="drop" ? "rgba(255,77,109,0.3)" : "rgba(0,229,180,0.22)";
+    ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(n.x,n.y); ctx.lineTo(m.x,m.y); ctx.stroke(); }
+  // nodes
+  for(const n of NAV){ ctx.fillStyle="rgba(0,229,180,0.5)"; ctx.beginPath(); ctx.arc(n.x,n.y,2.2,0,6.28); ctx.fill(); }
+  // each enemy's current planned path, highlighted
+  for(const e of enemies){ if(!e.path)continue;
+    ctx.strokeStyle=COL.red; ctx.lineWidth=2; ctx.globalAlpha=0.8; ctx.beginPath();
+    for(let i=0;i<e.path.length;i++){ const n=NAV[e.path[i]]; i?ctx.lineTo(n.x,n.y):ctx.moveTo(n.x,n.y); } ctx.stroke(); ctx.globalAlpha=1;
+  }
+}
+
+function loop(){ if(running&&!ended) update(); render(); requestAnimationFrame(loop); }
+
+function start(){ reset(); running=true; document.getElementById("overlay").style.display="none"; }
+function win(){ ended=true; running=false; show("Top <em>Reached</em>", "You made the climb with "+player.hp+" health left. The drones planned every route they could \u2014 you just planned a better one.", true); }
+function lose(){ ended=true; running=false; show("<em>Scrapped</em>", "The drones cornered you. They read the same catwalks you did. Try drawing them onto a ladder and dropping past them.", true); }
+function show(title,msg,btn){ const o=document.getElementById("overlay"); o.style.display="flex";
+  o.innerHTML=`<h1>${title}</h1><p>${msg}</p>`+(btn?`<button class="btn" id="start-btn" style="margin-top:1rem">Play again</button>`:"");
+  if(btn) document.getElementById("start-btn").addEventListener("click",start); }
+
+addEventListener("keydown",e=>{ const k=e.key.toLowerCase();
+  if(["arrowleft","arrowright","arrowup","arrowdown"," "].includes(e.key)) e.preventDefault();
+  if(e.key==="Tab"){ e.preventDefault(); const d=document.getElementById("dbg"); d.checked=!d.checked; return; }
+  keys[k]=true; keys[e.key]=true; });
+addEventListener("keyup",e=>{ const k=e.key.toLowerCase(); keys[k]=false; keys[e.key]=false; });
+document.getElementById("start-btn").addEventListener("click",start);
+
+reset(); render(); loop();
+</script>
+</body>
+</html>

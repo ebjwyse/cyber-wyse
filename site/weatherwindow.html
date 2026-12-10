@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Weather Window — when this week should I do the thing?</title>
+<meta name="description" content="Pick what you want to do outdoors — ride, run, paint, have people over, hang the washing — and Weather Window reads the week's forecast for your town and marks the best windows, with the reason.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;800&family=Share+Tech+Mono&family=DM+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0a0a0c; --bg2:#101014; --bg3:#16161c; --line:#23232c; --line2:#2e2e3a;
+  --text:#e8e8ee; --muted:#8a8a99; --dim:#5a5a6a;
+  --teal:#00e5b4; --teal-dim:rgba(0,229,180,.14); --gold:#d4af37; --gold-dim:rgba(212,175,55,.14);
+  --red:#ff5c7a; --green:#36e27a; --orange:#ff9f43; --blue:#5b9cf6;
+  --mono:'Share Tech Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+  --sans:'DM Sans',system-ui,-apple-system,sans-serif;
+  --display:'Syne',var(--sans);
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased}
+body{min-height:100vh;background-image:radial-gradient(1200px 500px at 50% -10%,rgba(0,229,180,.08),transparent 60%)}
+a{color:var(--teal);text-decoration:none} a:hover{text-decoration:underline}
+h1,h2,h3{font-family:var(--display);margin:0;letter-spacing:-.01em}
+button,input,select{font:inherit;color:inherit}
+::selection{background:var(--teal);color:#000}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+header{padding:38px 0 26px;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.brand h1{font-size:clamp(28px,5vw,44px);font-weight:800;text-transform:uppercase;letter-spacing:.02em}
+.brand h1 span{color:var(--teal)}
+.brand .ver{font-family:var(--mono);color:var(--gold);font-size:13px}
+.tag{color:var(--muted);max-width:720px;margin-top:10px;font-size:17px}
+.tag b{color:var(--text);font-weight:500}
+.crumbs{font-family:var(--mono);font-size:12px;color:var(--dim);margin-bottom:14px;text-transform:uppercase;letter-spacing:.12em}
+.crumbs a{color:var(--muted)}
+main{padding:28px 0 60px;display:grid;gap:24px}
+section.card{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:22px}
+.sec-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.sec-head h2{font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:.14em;color:var(--teal)}
+.sec-head h2 .n{font-family:var(--mono);color:var(--gold);margin-right:10px;font-weight:400;letter-spacing:0}
+.btn{appearance:none;background:var(--bg3);border:1px solid var(--line2);color:var(--text);border-radius:8px;padding:9px 14px;font-size:14px;cursor:pointer;transition:all .15s;white-space:nowrap}
+.btn:hover{border-color:var(--teal);color:var(--teal)}
+.btn.sm{padding:5px 11px;font-size:13px}
+.btn.primary{background:var(--teal);color:#000;border-color:var(--teal);font-weight:600;padding:12px 22px;font-size:15px}
+.btn.primary:hover{background:#2affc9;color:#000}
+input[type=text],select{background:var(--bg);border:1px solid var(--line2);border-radius:8px;padding:10px 12px;outline:none;width:100%;font-size:15px}
+input:focus,select:focus{border-color:var(--teal)}
+.field label{display:block;font-family:var(--mono);font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.controls{display:grid;grid-template-columns:1.4fr auto 1.4fr auto auto;gap:12px;align-items:end}
+@media(max-width:900px){.controls{grid-template-columns:1fr 1fr}.controls .go{grid-column:1/-1}}
+@media(max-width:520px){.controls{grid-template-columns:1fr}}
+.status{font-family:var(--mono);font-size:12.5px;color:var(--muted);margin-top:10px;min-height:18px}
+.status.err{color:var(--red)} .status.ok{color:var(--teal)}
+.spin{display:inline-block;width:10px;height:10px;border:2px solid var(--line2);border-top-color:var(--teal);border-radius:50%;animation:sp .8s linear infinite;vertical-align:-1px;margin-right:6px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.rules{font-size:13.5px;color:var(--muted);margin-top:12px}
+.rules b{color:var(--gold);font-weight:600;font-family:var(--mono);font-size:12.5px}
+
+/* how */
+.how{border:1px solid var(--line);border-left:3px solid var(--gold);border-radius:12px;padding:20px 22px;background:linear-gradient(90deg,var(--gold-dim),transparent 40%)}
+.how-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+@media(max-width:820px){.how-grid{grid-template-columns:1fr;gap:16px}}
+.how-step{position:relative;padding-left:34px}
+.how-step .k{position:absolute;left:0;top:2px;width:24px;height:24px;border-radius:50%;border:1px solid var(--gold);color:var(--gold);font-family:var(--mono);font-size:12px;display:grid;place-items:center}
+.how-step h3{font-size:15px;font-weight:800;margin-bottom:4px}
+.how-step p{margin:0;font-size:14px;color:var(--muted)}
+.how-step p b{color:var(--text);font-weight:600}
+
+/* best windows */
+.wins{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+.win{background:var(--bg);border:1px solid var(--line2);border-radius:12px;padding:16px 18px;position:relative}
+.win.top{border-color:var(--teal);box-shadow:0 0 0 1px var(--teal-dim) inset}
+.win .rank{position:absolute;top:12px;right:14px;font-family:var(--mono);font-size:11px;color:var(--dim)}
+.win.top .rank{color:var(--teal)}
+.win .day{font-family:var(--display);font-weight:800;font-size:22px;line-height:1.1}
+.win .time{font-family:var(--mono);font-size:14px;color:var(--gold);margin:4px 0 8px}
+.win .why{font-size:14px;color:var(--muted)}
+.win .why b{color:var(--text);font-weight:500}
+.win .score{height:4px;background:var(--line2);border-radius:2px;margin-top:10px;overflow:hidden}
+.win .score i{display:block;height:100%;background:var(--teal)}
+.nowin{color:var(--muted);font-size:15px;padding:12px 0}
+.nowin b{color:var(--text);font-weight:500}
+
+/* grid */
+.gridwrap{overflow-x:auto}
+.hours{display:grid;grid-template-columns:70px repeat(24,1fr);gap:2px;min-width:720px;font-family:var(--mono);font-size:11px}
+.hours .dl{color:var(--muted);padding:6px 4px;display:flex;flex-direction:column;justify-content:center}
+.hours .dl b{color:var(--text);font-weight:400;font-size:12px}
+.hours .hl{color:var(--dim);text-align:center;padding-bottom:4px}
+.cell{height:30px;border-radius:3px;background:var(--bg3);position:relative;cursor:default}
+.cell.ok{background:var(--teal);opacity:.9}
+.cell.meh{background:var(--gold);opacity:.55}
+.cell.bad{background:var(--line2)}
+.cell.night{background-image:repeating-linear-gradient(-45deg,transparent 0 3px,rgba(0,0,0,.35) 3px 6px)}
+.cell.past{opacity:.18}
+.cell:hover::after{content:attr(data-t);position:absolute;bottom:34px;left:50%;transform:translateX(-50%);background:#000;color:var(--text);border:1px solid var(--line2);padding:6px 8px;border-radius:6px;white-space:pre;font-size:11px;z-index:5;pointer-events:none}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-family:var(--mono);font-size:12px;color:var(--muted);margin-top:10px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-2px}
+.note{font-size:13px;color:var(--dim);margin-top:10px}
+footer{border-top:1px solid var(--line);padding:24px 0 40px;font-size:13px;color:var(--dim);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+footer .mono{font-family:var(--mono)}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="crumbs"><a href="/">cyber-wyse.com</a> &nbsp;/&nbsp; <a href="tools.html">tools</a> &nbsp;/&nbsp; weather window</div>
+    <div class="brand"><h1>Weather<span>window</span></h1><span class="ver">v1.0 &middot; no sign-up</span></div>
+    <p class="tag"><b>The forecast tells you what the weather will be. It doesn't tell you when to paint the fence.</b> Pick what you want to do, say where you are, and Weather Window reads the week ahead hour by hour and marks the best windows for it — with the reason, so you can disagree.</p>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="how">
+    <div class="how-grid">
+      <div class="how-step"><span class="k">1</span><h3>Pick the thing</h3><p>A bike ride, a run, painting outside, people round for a barbecue, washing on the line, a walk with the dog, stargazing. Each has its own idea of <b>good weather</b> — a runner and a painter don't want the same afternoon.</p></div>
+      <div class="how-step"><span class="k">2</span><h3>Say where</h3><p>Type a town or use your location. The forecast comes from <b>Open-Meteo</b>, a free public weather service — no account, no key, and your location goes to them and nowhere else.</p></div>
+      <div class="how-step"><span class="k">3</span><h3>Read the windows</h3><p>The best three windows this week, each with <b>why</b> ("dry, light wind, 64°"). Below that, every hour of the week coloured good / marginal / no, so you can see the shape of the week at a glance.</p></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="sec-head"><h2><span class="n">01</span>What and where</h2></div>
+    <div class="controls">
+      <div class="field"><label>I want to…</label><select id="act"></select></div>
+      <div class="field"><label>For at least</label><select id="dur"><option value="1">1 hour</option><option value="2" selected>2 hours</option><option value="3">3 hours</option><option value="4">4 hours</option><option value="6">6 hours</option></select></div>
+      <div class="field"><label>Where</label><input type="text" id="place" placeholder="Town or city" autocomplete="off"></div>
+      <div class="field"><label>&nbsp;</label><button class="btn" id="btn-geo" title="use my location">📍 Me</button></div>
+      <div class="go"><button class="btn primary" id="btn-go">Find a window</button></div>
+    </div>
+    <div class="status" id="status"></div>
+    <div class="rules" id="rules"></div>
+  </section>
+
+  <section class="card" id="s-wins" style="display:none">
+    <div class="sec-head"><h2><span class="n">02</span>Best windows</h2><button class="btn sm" id="btn-units">°F / mph</button></div>
+    <div class="wins" id="wins"></div>
+  </section>
+
+  <section class="card" id="s-grid" style="display:none">
+    <div class="sec-head"><h2><span class="n">03</span>The whole week, hour by hour</h2></div>
+    <div class="gridwrap"><div class="hours" id="hours"></div></div>
+    <div class="legend"><span><i style="background:var(--teal)"></i>good</span><span><i style="background:var(--gold);opacity:.55"></i>marginal — one thing slightly off</span><span><i style="background:var(--line2)"></i>no</span><span><i style="background:var(--bg3);background-image:repeating-linear-gradient(-45deg,transparent 0 3px,rgba(255,255,255,.25) 3px 6px)"></i>dark</span></div>
+    <p class="note">Hover an hour for the numbers. Forecasts beyond three days are a guess that gets better each day — check again before you buy the sausages.</p>
+  </section>
+
+</main>
+
+<footer class="wrap">
+  <div>Weather Window is a <a href="/">cyber-wyse.com</a> tool. Forecast data from <a href="https://open-meteo.com/" rel="noopener">Open-Meteo</a>. Part of the <a href="tools.html">toolkit</a> — this one's for everyone.</div>
+  <div class="mono">single file &middot; no key &middot; MIT</div>
+</footer>
+
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ---- activities: thresholds are in °C, mm, km/h, % ---- */
+/* each rule: [label, test(h) -> 'ok'|'meh'|'bad'] ; the hour is ok only if every rule is ok; meh if at most one rule is meh and none bad */
+const between = (v, lo, hi, slack) => v >= lo && v <= hi ? 'ok' : (v >= lo - slack && v <= hi + slack) ? 'meh' : 'bad';
+const atMost  = (v, max, slack) => v <= max ? 'ok' : v <= max + slack ? 'meh' : 'bad';
+const ACTS = {
+  ride:   { name:'go for a bike ride', day:true,  rules:[['dry', h=>atMost(h.pop,30,20)],['no rain', h=>atMost(h.rain,0.1,0.4)],['wind', h=>atMost(h.wind,25,10)],['temp', h=>between(h.temp,8,30,4)]] },
+  run:    { name:'go for a run', day:false, rules:[['dry', h=>atMost(h.pop,40,20)],['no rain', h=>atMost(h.rain,0.2,0.6)],['wind', h=>atMost(h.wind,35,10)],['temp', h=>between(h.temp,2,24,4)]] },
+  walk:   { name:'walk the dog', day:false, rules:[['dry', h=>atMost(h.pop,50,20)],['no rain', h=>atMost(h.rain,0.3,0.8)],['wind', h=>atMost(h.wind,40,15)],['temp', h=>between(h.temp,-5,30,5)]] },
+  paint:  { name:'paint or stain outside', day:true, rules:[['dry', h=>atMost(h.pop,15,15)],['no rain', h=>atMost(h.rain,0,0.1)],['wind', h=>atMost(h.wind,20,8)],['temp', h=>between(h.temp,10,30,3)],['humidity', h=>atMost(h.hum,80,8)]] },
+  bbq:    { name:'have people over outside', day:false, hours:[11,22], rules:[['dry', h=>atMost(h.pop,25,20)],['no rain', h=>atMost(h.rain,0,0.2)],['wind', h=>atMost(h.wind,25,10)],['temp', h=>between(h.temp,16,32,4)]] },
+  garden: { name:'do some gardening', day:true, rules:[['dry', h=>atMost(h.pop,40,20)],['no rain', h=>atMost(h.rain,0.3,0.7)],['wind', h=>atMost(h.wind,35,15)],['temp', h=>between(h.temp,6,30,4)]] },
+  laundry:{ name:'hang the washing out', day:true, rules:[['dry', h=>atMost(h.pop,15,15)],['no rain', h=>atMost(h.rain,0,0.1)],['breeze helps', h=>between(h.wind,5,35,8)],['humidity', h=>atMost(h.hum,70,10)],['temp', h=>between(h.temp,10,38,4)]] },
+  hike:   { name:'go for a hike', day:true, rules:[['dry', h=>atMost(h.pop,30,20)],['no rain', h=>atMost(h.rain,0.1,0.5)],['wind', h=>atMost(h.wind,35,15)],['temp', h=>between(h.temp,4,28,4)],['UV', h=>atMost(h.uv,8,2)]] },
+  photo:  { name:'take photos at golden hour', day:true, golden:true, rules:[['no rain', h=>atMost(h.rain,0.1,0.4)],['some cloud is fine', h=>atMost(h.cloud,70,20)],['wind', h=>atMost(h.wind,40,15)]] },
+  stars:  { name:'look at the stars', day:false, nightOnly:true, rules:[['clear sky', h=>atMost(h.cloud,20,20)],['no rain', h=>atMost(h.rain,0,0.1)],['wind', h=>atMost(h.wind,30,15)]] },
+  beach:  { name:'go to the beach', day:true, rules:[['dry', h=>atMost(h.pop,20,15)],['no rain', h=>atMost(h.rain,0,0.1)],['warm', h=>between(h.temp,22,36,3)],['wind', h=>atMost(h.wind,25,10)],['some sun', h=>atMost(h.cloud,60,25)]] },
+  wash:   { name:'wash the car', day:true, rules:[['dry', h=>atMost(h.pop,20,15)],['no rain', h=>atMost(h.rain,0,0.1)],['not baking', h=>between(h.temp,5,28,4)],['wind', h=>atMost(h.wind,30,10)]] },
+};
+const RULE_TEXT = { ride:'under 30% chance of rain, wind under 25 km/h (15 mph), 8–30 °C (46–86 °F), daylight', run:'under 40% chance of rain, wind under 35 km/h, 2–24 °C (36–75 °F)', walk:'under 50% chance of rain, not a gale, -5–30 °C', paint:'under 15% chance of rain, wind under 20 km/h, 10–30 °C, humidity under 80%, daylight', bbq:'under 25% chance of rain, light wind, 16–32 °C (61–90 °F)', garden:'under 40% chance of rain, 6–30 °C, daylight', laundry:'under 15% chance of rain, a breeze of 5–35 km/h, humidity under 70%, daylight', hike:'under 30% chance of rain, wind under 35 km/h, 4–28 °C, UV not extreme, daylight', photo:'the hour around sunrise or sunset, no rain, under 70% cloud', stars:'after dark, under 20% cloud, no rain', beach:'under 20% chance of rain, 22–36 °C (72–97 °F), mostly sunny, daylight', wash:'under 20% chance of rain, 5–28 °C, daylight' };
+
+const fmtHour = h => h===0?'12am':h<12?h+'am':h===12?'12pm':(h-12)+'pm';
+const fmtH = t => fmtHour(new Date(t).getHours());
+const localKey = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}T${String(d.getHours()).padStart(2,'0')}`;
+/* ---- units ---- */
+let imperial = (navigator.language || 'en-US').endsWith('US');
+const fT = c => imperial ? Math.round(c*9/5+32) + '°F' : Math.round(c) + '°C';
+const fW = k => imperial ? Math.round(k*0.621) + ' mph' : Math.round(k) + ' km/h';
+
+/* ---- state ---- */
+let data = null, placeName = '';
+
+/* ---- geocoding + forecast ---- */
+async function geocode(q){
+  const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=1&language=en&format=json`);
+  const j = await r.json(); const g = j.results?.[0]; if (!g) throw new Error(`Couldn't find "${q}".`);
+  return { lat:g.latitude, lon:g.longitude, name:[g.name, g.admin1, g.country_code].filter(Boolean).join(', '), tz:g.timezone };
+}
+async function forecast(lat, lon, tz){
+  const u = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=temperature_2m,precipitation_probability,precipitation,wind_speed_10m,cloud_cover,relative_humidity_2m,uv_index,is_day&daily=sunrise,sunset&timezone=${encodeURIComponent(tz||'auto')}&forecast_days=7`;
+  const r = await fetch(u); if (!r.ok) throw new Error('Forecast service is unavailable right now.'); return r.json();
+}
+
+/* ---- scoring ---- */
+function hourObj(j, i){
+  const h = j.hourly;
+  return { t:h.time[i], temp:h.temperature_2m[i], pop:h.precipitation_probability[i] ?? 0, rain:h.precipitation[i] ?? 0, wind:h.wind_speed_10m[i], cloud:h.cloud_cover[i], hum:h.relative_humidity_2m[i], uv:h.uv_index[i] ?? 0, day: h.is_day[i] === 1 };
+}
+function grade(act, h, golden){
+  if (act.nightOnly && h.day) return { g:'bad', why:'daylight' };
+  if (act.day && !h.day) return { g:'bad', why:'dark' };
+  if (act.golden && !golden) return { g:'bad', why:'not golden hour' };
+  if (act.hours){ const hr = new Date(h.t).getHours(); if (hr < act.hours[0] || hr > act.hours[1]) return { g:'bad', why:'odd hour' }; }
+  let meh = 0, bad = null, mehWhy = null;
+  for (const [lab, test] of act.rules){ const r = test(h); if (r==='bad'){ bad = lab; break; } if (r==='meh'){ meh++; mehWhy = lab; } }
+  if (bad) return { g:'bad', why:bad };
+  if (meh > 1) return { g:'bad', why:'several things marginal' };
+  if (meh === 1) return { g:'meh', why:mehWhy };
+  return { g:'ok' };
+}
+function scoreHour(act, h){ // 0..1 "how nice", for ranking among ok hours
+  let s = 1; s -= h.pop/200; s -= Math.min(h.wind,50)/100; if (act.rules.some(r=>r[0]==='temp'||r[0]==='warm')) { const ideal = act.name.includes('beach') ? 27 : 20; s -= Math.abs(h.temp-ideal)/40; } if (act.nightOnly) s -= h.cloud/100; return Math.max(0, Math.min(1, s));
+}
+function goldenSet(j){ // hours within ±1h of sunrise/sunset
+  const set = new Set();
+  (j.daily.sunrise||[]).concat(j.daily.sunset||[]).forEach(t => { const d = new Date(t); for (const dh of [-1,0,1]){ const x = new Date(d.getTime()+dh*3600e3); set.add(localKey(x)); } });
+  return set;
+}
+function analyse(actKey, minHours){
+  minHours = Math.max(1, minHours|0);
+  const act = ACTS[actKey]; const gs = goldenSet(data); const n = data.hourly.time.length;
+  const hours = []; const now = Date.now() - 3600e3;
+  for (let i = 0; i < n; i++){ const h = hourObj(data, i); const local = new Date(h.t); const g = grade(act, h, gs.has(h.t.slice(0,13))); hours.push({...h, ...g, past: local.getTime() < now, score: g.g==='bad' ? 0 : scoreHour(act,h) * (g.g==='meh'?0.6:1) }); }
+  // windows: runs of consecutive non-bad, non-past hours of length >= minHours; score = mean, prefer ok-only
+  const wins = [];
+  let i = 0;
+  while (i < n){
+    if (hours[i].g === 'bad' || hours[i].past){ i++; continue; }
+    let j = i; while (j < n && hours[j].g !== 'bad' && !hours[j].past && hours[j].t.slice(0,10) === hours[i].t.slice(0,10)) j++;
+    if (j - i >= minHours){
+      // slide a window of minHours..len to find the best sub-run
+      let best = null;
+      for (let a = i; a + minHours <= j; a++){
+        for (let b = a + minHours; b <= j; b++){
+          const seg = hours.slice(a,b); const mean = seg.reduce((s,h)=>s+h.score,0)/seg.length; const allOk = seg.every(h=>h.g==='ok');
+          const sc = mean + (allOk?0.15:0) + Math.min(b-a-minHours, 3)*0.03;
+          if (!best || sc > best.sc) best = {a,b,sc,seg,allOk};
+        }
+      }
+      wins.push(best);
+    }
+    i = j;
+  }
+  wins.sort((x,y)=>y.sc-x.sc);
+  // one window per day max, top 3
+  const seen = new Set(); const top = [];
+  for (const w of wins){ const d = hours[w.a].t.slice(0,10); if (seen.has(d)) continue; seen.add(d); top.push(w); if (top.length===3) break; }
+  return { hours, top, act };
+}
+
+/* ---- render ---- */
+const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const fmtDay = t => { const d = new Date(t); const today = new Date(); const diff = Math.round((new Date(d.toDateString()) - new Date(today.toDateString()))/864e5); return diff===0?'Today':diff===1?'Tomorrow':DAYS[d.getDay()]; };
+function render(){
+  const actKey = $('#act').value, minH = Number($('#dur').value);
+  $('#rules').innerHTML = `<b>good means:</b> ${esc(RULE_TEXT[actKey])}. Marginal means one of those is slightly over.`;
+  if (!data) return;
+  const { hours, top, act } = analyse(actKey, minH);
+  $('#s-wins').style.display = ''; $('#s-grid').style.display = '';
+  // windows
+  const w = $('#wins');
+  if (!top.length) w.innerHTML = `<div class="nowin">No ${minH}-hour window this week where it's good to <b>${esc(act.name)}</b> in ${esc(placeName)}. Try a shorter window, or hover the grid for the least-bad hours.</div>`;
+  else w.innerHTML = top.map((win, k) => {
+    const a = hours[win.a], b = hours[win.b-1]; const seg = win.seg;
+    const avg = f => seg.reduce((s,h)=>s+f(h),0)/seg.length;
+    const why = [`<b>${fT(avg(h=>h.temp))}</b>`, `${Math.round(avg(h=>h.pop))}% chance of rain`, `wind ${fW(avg(h=>h.wind))}`, `${Math.round(avg(h=>h.cloud))}% cloud`].join(' · ');
+    const mehs = [...new Set(seg.filter(h=>h.g==='meh').map(h=>h.why))];
+    return `<div class="win ${k===0?'top':''}"><div class="rank">${k===0?'best':'#'+(k+1)}</div><div class="day">${fmtDay(a.t)}</div><div class="time">${fmtH(a.t)} – ${fmtHour((new Date(b.t).getHours()+1)%24)} · ${win.b-win.a}h</div><div class="why">${why}${mehs.length?`<br><span style="color:var(--gold)">slightly off: ${esc(mehs.join(', '))}</span>`:''}</div><div class="score"><i style="width:${Math.round(Math.min(1,win.sc)*100)}%"></i></div></div>`;
+  }).join('');
+  // grid
+  const g = $('#hours'); let html = '<div></div>' + Array.from({length:24},(_,h)=>`<div class="hl">${h%3===0?fmtHour(h):''}</div>`).join('');
+  const byDay = {}; hours.forEach(h => (byDay[h.t.slice(0,10)] ||= []).push(h));
+  for (const [d, hs] of Object.entries(byDay)){
+    const dd = new Date(hs[0].t);
+    html += `<div class="dl"><b>${fmtDay(hs[0].t)}</b>${dd.getDate()} ${dd.toLocaleString('en',{month:'short'})}</div>`;
+    const cells = Array(24).fill('<div class="cell bad past"></div>');
+    hs.forEach(h => { const hr = new Date(h.t).getHours(); const tip = `${fmtDay(h.t)} ${fmtH(h.t)}\n${fT(h.temp)} · rain ${h.pop}% (${h.rain}mm)\nwind ${fW(h.wind)} · cloud ${h.cloud}%\n${h.g==='ok'?'good':h.g==='meh'?'marginal: '+h.why:'no: '+h.why}`; cells[hr] = `<div class="cell ${h.g}${h.day?'':' night'}${h.past?' past':''}" data-t="${esc(tip)}"></div>`; });
+    html += cells.join('');
+  }
+  g.innerHTML = html;
+}
+
+/* ---- wiring ---- */
+Object.entries(ACTS).forEach(([k,a]) => { const o = document.createElement('option'); o.value = k; o.textContent = a.name; $('#act').appendChild(o); });
+$('#act').onchange = render; $('#dur').onchange = render;
+$('#btn-units').onclick = e => { imperial = !imperial; e.target.textContent = imperial ? '°F / mph' : '°C / km/h'; render(); };
+$('#btn-units').textContent = imperial ? '°F / mph' : '°C / km/h';
+function setStatus(m, c=''){ const s = $('#status'); s.className='status '+c; s.innerHTML = m; }
+async function load(lat, lon, name, tz){
+  setStatus('<span class="spin"></span>Reading the week ahead…');
+  try { data = await forecast(lat, lon, tz); placeName = name; try { localStorage.setItem('ww_place', JSON.stringify({lat,lon,name,tz})); } catch(e){} setStatus(`Forecast for <b style="color:var(--text)">${esc(name)}</b> · ${new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}`, 'ok'); render(); }
+  catch(e){ setStatus(esc(e.message), 'err'); }
+}
+$('#btn-go').onclick = async () => { const q = $('#place').value.trim(); if (!q) return setStatus('Type a town, or use 📍 Me.', 'err'); setStatus('<span class="spin"></span>Finding it…'); try { const g = await geocode(q); $('#place').value = g.name; await load(g.lat, g.lon, g.name, g.tz); } catch(e){ setStatus(esc(e.message), 'err'); } };
+$('#place').addEventListener('keydown', e => { if (e.key === 'Enter') $('#btn-go').click(); });
+$('#btn-geo').onclick = () => { if (!navigator.geolocation) return setStatus('Your browser won\'t share location — type a town instead.', 'err'); setStatus('<span class="spin"></span>Asking for your location…'); navigator.geolocation.getCurrentPosition(async p => { const {latitude:lat, longitude:lon} = p.coords; const name = `your location (${lat.toFixed(2)}, ${lon.toFixed(2)})`; $('#place').value = name; await load(lat, lon, name, 'auto'); }, () => setStatus('Location not shared — type a town instead.', 'err'), {timeout:8000}); };
+// restore last place
+try { const p = JSON.parse(localStorage.getItem('ww_place')||'null'); if (p){ $('#place').value = p.name; load(p.lat, p.lon, p.name, p.tz); } } catch(e){}
+render();
+})();
+</script>
+</body>
+</html>

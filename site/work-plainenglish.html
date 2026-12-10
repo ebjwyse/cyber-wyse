@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Plain English — What Does This Letter Actually Say? — cyber-wyse</title>
+<meta name="description" content="Paste a confusing letter, bill, lease clause or insurance decision and get what it says, what it means for you, the questions to ask and any red flags — a translator, not an adviser.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Syne:wght@400;700;800&family=DM+Sans:wght@300;400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0c; --bg2: #101014; --bg3: #16161c;
+    --border: #2a2a38; --accent: #00e5b4; --accent2: #7b61ff; --accent3: #ff4d6d; --gold: #d4af37;
+    --text: #e8e8f0; --muted: #7070a0;
+    --mono: 'Share Tech Mono', monospace;
+    --display: 'Syne', sans-serif;
+    --body: 'DM Sans', sans-serif;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body { background: var(--bg); color: var(--text); font-family: var(--body); font-weight: 300; line-height: 1.7; overflow-x: hidden; }
+  body::before { content: ''; position: fixed; inset: 0; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E"); pointer-events: none; z-index: 9999; opacity: 0.4; }
+
+  nav { position: fixed; top: 0; left: 0; right: 0; z-index: 100; display: flex; align-items: center; justify-content: space-between; padding: 1.25rem 3rem; background: rgba(10,10,12,0.85); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); }
+  .nav-logo { font-family: var(--mono); font-size: 1.05rem; color: var(--accent); text-decoration: none; letter-spacing: 0.05em; }
+  .nav-logo span { color: var(--muted); }
+  .nav-links { display: flex; gap: 2.5rem; list-style: none; }
+  .nav-links a { font-family: var(--mono); font-size: 0.78rem; color: var(--muted); text-decoration: none; letter-spacing: 0.12em; text-transform: uppercase; transition: color 0.2s; }
+  .nav-links a:hover, .nav-links a.active { color: var(--accent); }
+
+  .page-hero { padding: 10rem 3rem 5rem; border-bottom: 1px solid var(--border); position: relative; }
+  .page-hero-bg { position: absolute; inset: 0; pointer-events: none; background-image: linear-gradient(rgba(0,229,180,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(0,229,180,0.03) 1px, transparent 1px); background-size: 60px 60px; mask-image: radial-gradient(ellipse 80% 100% at 20% 50%, black, transparent); }
+  .back-link { font-family: var(--mono); font-size: 0.7rem; color: var(--muted); text-decoration: none; letter-spacing: 0.12em; text-transform: uppercase; display: inline-flex; align-items: center; gap: 0.5rem; margin-bottom: 2rem; transition: color 0.2s; }
+  .back-link:hover { color: var(--accent); }
+  .page-label { font-family: var(--mono); font-size: 0.7rem; color: var(--accent); letter-spacing: 0.25em; text-transform: uppercase; margin-bottom: 1rem; }
+  .page-title { font-family: var(--display); font-size: clamp(2.5rem, 6vw, 5rem); font-weight: 800; letter-spacing: -0.02em; line-height: 1.0; }
+  .page-meta { display: flex; gap: 2rem; margin-top: 2rem; flex-wrap: wrap; }
+  .meta-item { font-family: var(--mono); font-size: 0.7rem; }
+  .meta-label { color: var(--muted); display: block; letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.25rem; }
+  .meta-value { color: var(--accent); }
+
+  .article { max-width: 800px; margin: 0 auto; padding: 5rem 3rem; }
+  .article + .article { border-top: 1px solid var(--border); }
+
+  h2 { font-family: var(--display); font-size: 1.7rem; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 1.25rem; }
+  h3 { font-family: var(--display); font-size: 1.15rem; font-weight: 700; margin-bottom: 0.75rem; margin-top: 2rem; }
+  p { color: var(--muted); margin-bottom: 1.25rem; font-size: 1rem; }
+  p strong { color: var(--text); font-weight: 400; }
+  a.inline { color: var(--accent); text-decoration: none; border-bottom: 1px solid rgba(0,229,180,0.3); }
+  a.inline:hover { border-bottom-color: var(--accent); }
+  .section-label { font-family: var(--mono); font-size: 0.7rem; color: var(--accent); letter-spacing: 0.2em; text-transform: uppercase; margin-bottom: 0.75rem; }
+  .ic { font-family: var(--mono); font-size: 0.8rem; color: var(--accent); }
+
+  .step { display: grid; grid-template-columns: auto 1fr; gap: 2rem; margin-bottom: 3rem; }
+  .step-num { font-family: var(--mono); font-size: 0.7rem; color: var(--accent); padding-top: 0.3rem; letter-spacing: 0.1em; white-space: nowrap; }
+  .step-body h3 { margin-top: 0; }
+  .step-body p { margin-bottom: 1rem; }
+
+  .code-block { background: #0d0d0d; border: 1px solid #222; border-radius: 4px; overflow: hidden; margin: 1.25rem 0; }
+  .code-block-header { background: #1a1a1a; padding: 0.5rem 1rem; font-family: var(--mono); font-size: 0.6rem; color: #555; border-bottom: 1px solid #222; display: flex; justify-content: space-between; align-items: center; }
+  .code-block-header .lang { color: var(--accent); }
+  pre { padding: 1.25rem; overflow-x: auto; }
+  code { font-family: var(--mono); font-size: 0.78rem; line-height: 2; color: #ccc; display: block; }
+  .c-g { color: #28c840; } .c-y { color: #febc2e; } .c-t { color: var(--accent); }
+  .c-b { color: #5b9cf6; } .c-m { color: var(--muted); } .c-r { color: var(--accent3); } .c-gold { color: var(--gold); }
+
+  .note-box { background: var(--bg2); border-left: 3px solid var(--accent); padding: 1.25rem 1.5rem; margin: 1.5rem 0; }
+  .note-box .note-label { font-family: var(--mono); font-size: 0.65rem; color: var(--accent); letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.5rem; }
+  .note-box p { margin: 0; font-size: 0.9rem; }
+  .warn-box { background: var(--bg2); border-left: 3px solid #febc2e; padding: 1.25rem 1.5rem; margin: 1.5rem 0; }
+  .warn-box .note-label { font-family: var(--mono); font-size: 0.65rem; color: #febc2e; letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.5rem; }
+  .warn-box p { margin: 0; font-size: 0.9rem; }
+
+  /* diff demo */
+  .diff-demo { background: #0d0d0d; border: 1px solid #222; border-radius: 4px; padding: 1.25rem 1.5rem; font-family: var(--mono); font-size: 0.8rem; line-height: 1.9; white-space: pre-wrap; color: #ccc; margin: 1.25rem 0; }
+  .diff-demo ins { background: rgba(0,229,180,0.14); color: var(--accent); text-decoration: none; border-bottom: 1px solid var(--accent); }
+  .diff-demo del { background: rgba(255,77,109,0.14); color: var(--accent3); }
+
+  /* try it */
+  .try-box { background: var(--bg2); border: 1px solid var(--accent); padding: 2rem; margin: 2rem 0; display: grid; grid-template-columns: 1fr auto; gap: 2rem; align-items: center; }
+  .try-box p { margin: 0; }
+  .try-box .big { font-family: var(--display); font-size: 1.3rem; font-weight: 800; color: var(--text); margin-bottom: 0.4rem; }
+  .btn { font-family: var(--mono); font-size: 0.78rem; letter-spacing: 0.12em; text-transform: uppercase; padding: 0.85rem 2rem; text-decoration: none; border: 1px solid; transition: all 0.2s; white-space: nowrap; display: inline-block; }
+  .btn-primary { background: var(--accent); color: #000; border-color: var(--accent); }
+  .btn-primary:hover { background: transparent; color: var(--accent); }
+  .btn-ghost { background: transparent; border-color: var(--border); color: var(--muted); }
+  .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+
+  .feature-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1px; background: var(--border); border: 1px solid var(--border); margin: 1.5rem 0; }
+  .feature { background: var(--bg2); padding: 1.5rem; }
+  .feature-name { font-family: var(--mono); font-size: 0.85rem; color: var(--accent); margin-bottom: 0.5rem; }
+  .feature p { font-size: 0.88rem; margin: 0; }
+
+  .hw-spec { background: var(--bg2); border: 1px solid var(--border); padding: 1.5rem; margin: 1.5rem 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; }
+  .hw-item .hw-label { font-family: var(--mono); font-size: 0.65rem; color: var(--muted); letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.25rem; }
+  .hw-item .hw-value { font-family: var(--mono); font-size: 0.85rem; color: var(--text); }
+
+  .nav-between { display: flex; justify-content: space-between; padding: 3rem; border-top: 1px solid var(--border); gap: 1rem; flex-wrap: wrap; }
+  footer { border-top: 1px solid var(--border); padding: 2.5rem 3rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; }
+  .footer-logo { font-family: var(--mono); font-size: 0.85rem; color: var(--accent); }
+  .footer-note { font-family: var(--mono); font-size: 0.65rem; color: var(--muted); letter-spacing: 0.1em; }
+
+  @media (max-width: 900px) {
+    nav { padding: 1rem 1.5rem; }
+    .page-hero { padding: 8rem 1.5rem 3rem; }
+    .article { padding: 3rem 1.5rem; }
+    .hw-spec, .feature-grid { grid-template-columns: 1fr; }
+    .try-box { grid-template-columns: 1fr; }
+    footer { padding: 2rem 1.5rem; }
+  }
+  @media (max-width: 600px) { .nav-links { display: none; } .step { grid-template-columns: 1fr; gap: 0.75rem; } }
+</style>
+</head>
+<body>
+
+<nav>
+  <a href="index.html" class="nav-logo">cyber<span>-</span>wyse</a>
+  <ul class="nav-links">
+    <li><a href="index.html">Home</a></li>
+    <li><a href="about.html">About</a></li>
+    <li><a href="work.html" class="active">Work</a></li>
+    <li><a href="tools.html">Tools</a></li>
+    <li><a href="credentials.html">Credentials</a></li>
+  </ul>
+</nav>
+
+<div class="page-hero">
+  <div class="page-hero-bg"></div>
+  <a href="work.html" class="back-link">← Back to Work</a>
+  <p class="page-label">// 23 / FOR EVERYONE &nbsp;·&nbsp; 30 Oct 2026</p>
+  <h1 class="page-title">Plain English — What Does<br>This Letter Actually Say?</h1>
+  <div class="page-meta">
+    <div class="meta-item"><span class="meta-label">Type</span><span class="meta-value">Browser tool · live</span></div>
+    <div class="meta-item"><span class="meta-label">Stack</span><span class="meta-value">HTML/JS + a 90-line PHP proxy</span></div>
+    <div class="meta-item"><span class="meta-label">Model</span><span class="meta-value">Claude, via the Anthropic API</span></div>
+    <div class="meta-item"><span class="meta-label">Stored</span><span class="meta-value">Nothing</span></div>
+  </div>
+</div>
+
+<div class="article">
+  <p class="section-label">// the idea</p>
+  <h2>Everyone gets letters they can't quite read</h2>
+  <p>
+    A note from the hospital with a code in it. A clause in a lease. An insurance decision that uses the word "adjudicated." A "we've updated our terms" email that is eleven paragraphs long and says one thing that matters. These are written by people who do this all day, for people who don't, and the gap is not an accident — it's just that nobody on the sending side is paid to close it.
+  </p>
+  <p>
+    This is the most obviously useful thing a language model can do for an ordinary person, and it's underserved because it's not glamorous. <strong>Plain English is a translator.</strong> Paste the confusing text, say roughly what it is, and get back what it actually says, what it means for you, the questions worth asking whoever sent it, anything that deserves a second look, and the right kind of person to talk to next. It does not tell you what to do. It makes sure you understand what you were told, so that the deciding is yours.
+  </p>
+
+  <h3>A concrete example</h3>
+  <p>The built-in example is a real-shaped insurance letter — the kind that arrives after a scan:</p>
+  <div class="code-block">
+    <div class="code-block-header"><span>pasted</span><span class="lang">insurance letter · excerpt</span></div>
+    <pre><code>…a determination has been made that the services billed under CPT 73721
+are not eligible for reimbursement under your plan's Schedule of Benefits,
+as prior authorization was not obtained in accordance with Section 4.2 of
+your Evidence of Coverage. As such, the allowed amount has been applied as
+a member responsibility. You may be entitled to request a redetermination…
+Requests for a first-level internal appeal must be received in writing
+within 180 calendar days of the date of this notice…</code></pre>
+  </div>
+  <p>And what comes back:</p>
+  <div class="code-block">
+    <div class="code-block-header"><span>plain english</span><span class="lang">the explanation</span></div>
+    <pre><code><span class="c-t">Summary</span>  Your insurer has refused to pay for the knee MRI because nobody
+         got their approval in advance, which your plan requires. They're
+         saying the cost is now yours — but you can appeal, and you have
+         180 days to do it.
+
+<span class="c-gold">Ask</span>      Who was responsible for getting prior authorisation — me or the
+         clinic?  ·  Can the clinic submit a retroactive request?  ·  What
+         is the "allowed amount" in dollars?
+
+<span class="c-r">Flags</span>    The 180-day clock started on the date on the letter, not when you
+         read it.  ·  "Not a bill" means a separate bill is coming.  ·
+         Appeals must be in writing — a phone call won't count.
+
+<span class="c-m">Jargon</span>   adjudicated — they've processed and decided on it
+         CPT 73721 — the billing code for a knee MRI
+         member responsibility — the part you're being told to pay</code></pre>
+  </div>
+  <p>
+    Nothing in that is advice. Every line is either a plain restatement of something in the letter, a question the letter leaves open, or a pointer to who can answer it. That's the discipline the whole tool is built around.
+  </p>
+
+  <div class="try-box">
+    <div>
+      <p class="big">Try it</p>
+      <p>Hit <span class="ic">Try an example</span> for the insurance letter above, or paste your own. Use <span class="ic">Remove personal details</span> first — the explanation never needs your account number.</p>
+    </div>
+    <a href="plainenglish.html" class="btn btn-primary">Open Plain English →</a>
+  </div>
+</div>
+
+<div class="article">
+  <p class="section-label">// what it does</p>
+  <h2>Two panels</h2>
+  <div class="step"><div class="step-num">01</div><div class="step-body">
+    <h3>The letter</h3>
+    <p>A box for the text, a dropdown for what kind of thing it is (medical, insurance, lease, bill, contract, government, work, school, terms, debt), and an optional line for your situation — "I'm the tenant", "this is for my mum" — which changes the explanation more than you'd expect. The <strong>Remove personal details</strong> button blanks emails, phone numbers, account and claim numbers, card numbers, addresses, dates and names before anything is sent, and tells you how many it found.</p>
+  </div></div>
+  <div class="step"><div class="step-num">02</div><div class="step-body">
+    <h3>In plain English</h3>
+    <p>A one-paragraph summary at the top in larger type, then four panels: what this means for you, questions worth asking, things worth a second look (deadlines, costs, unusual conditions, signs of a scam), and the jargon translated term by term. Under those, <strong>who to talk to next</strong> and the first practical step. A copy button puts the whole thing on the clipboard as plain text for a message to a family member. The disclaimer at the bottom is honest rather than defensive: it's a translation by an AI, it can be wrong, and it can't see what you didn't paste.</p>
+  </div></div>
+</div>
+
+<div class="article">
+  <p class="section-label">// how it was built</p>
+  <h2>Build notes</h2>
+  <h3>The server piece is deliberately tiny</h3>
+  <p>Unlike the other tools on this site, this one can't be key-free: nobody pasting a hospital letter should have to own an API key. So there is a PHP proxy, the same shape as On This Day's — about ninety lines. It reads the text, kind and situation, sends one request to Claude, and returns the result. The key lives in an environment variable or a file outside the web root. There is a per-IP throttle of six requests a minute using a temp file keyed on a hashed address, so one visitor can't run up the bill. Nothing is logged.</p>
+  <h3>The prompt is a job description, not a persona</h3>
+  <p>The system prompt tells the model it is a translator, not an adviser, and gives it rules rather than a character: use only what's in the text, say when something's missing instead of guessing, quote the actual number or date, never invent a law or policy, never claim to be a lawyer or doctor, and flag anything that looks like a scam. It asks for a fixed JSON shape so the page can lay the answer out properly; if the model wanders and returns prose, the proxy passes it through and the page shows it raw rather than failing.</p>
+  <div class="code-block">
+    <div class="code-block-header"><span>plainenglish.php</span><span class="lang">system prompt · excerpt</span></div>
+    <pre><code>You translate confusing official text into plain English for an ordinary
+person who has to deal with it. You are a translator, not an advisor.
+
+- Use only what is in the text. If something important is missing, say so.
+- Be concrete about deadlines, amounts and rights the text states.
+- Do not tell the person what to decide. Do tell them what it means for
+  them, what to ask, what looks unusual, and who to talk to next.
+- Never invent a law, policy or fact not in the text.
+- If the text looks like a scam or a fake demand, say so clearly.</code></pre>
+  </div>
+  <h3>The scrubber runs before the send, in the browser</h3>
+  <p>The personal-details button is a dozen regular expressions — emails, phone numbers, SSN shapes, long digit runs, "account/claim/policy number" followed by an identifier, street addresses, salutation-plus-name, dates. It is not perfect and doesn't claim to be, but it runs entirely in the page and it removes the things that would make a pasted letter identifiable. The privacy note says exactly where the text goes and why the button matters.</p>
+  <div class="hw-spec">
+    <div class="hw-item"><div class="hw-label">Page</div><div class="hw-value">~270 lines incl. CSS</div></div>
+    <div class="hw-item"><div class="hw-label">Proxy</div><div class="hw-value">~90 lines PHP, curl</div></div>
+    <div class="hw-item"><div class="hw-label">Throttle</div><div class="hw-value">6 / minute / IP</div></div>
+    <div class="hw-item"><div class="hw-label">Logging</div><div class="hw-value">None</div></div>
+  </div>
+</div>
+
+<div class="article">
+  <p class="section-label">// what this demonstrates</p>
+  <h2>Why this matters</h2>
+  <p>
+    Most of what's written about AI is for people who build with it. The case that actually persuades everyone else is a tool that does one ordinary thing well, says clearly what it won't do, and treats the person's information with care. A parent who gets a confusing letter and finally understands it is a better argument for the technology than any benchmark.
+  </p>
+  <p>
+    It's also the counterpart to <a href="work-promptwatch.html" class="inline">Promptwatch</a>: that one is about keeping a prompt honest as it changes, this one is a prompt that has to be honest from the first version, because the person reading the answer can't check it. The rules in the system prompt above are the regression tests, written in English.
+  </p>
+  <h3>Where it could go next</h3>
+  <div class="feature-grid">
+    <div class="feature"><div class="feature-name">Photo of the letter</div><p>Take a picture instead of typing it — the model can read the image, which is how most people would actually want to use it.</p></div>
+    <div class="feature"><div class="feature-name">Reply drafter</div><p>Turn the "questions to ask" into a polite email or letter back to the sender, in the reader's own name.</p></div>
+    <div class="feature"><div class="feature-name">Other languages</div><p>Explain in the reader's language, not the letter's — for anyone dealing with official post in their second language.</p></div>
+    <div class="feature"><div class="feature-name">Reading level</div><p>A slider from "plain" to "simpler still", for readers who want shorter sentences and fewer words per idea.</p></div>
+  </div>
+  <div class="note-box"><div class="note-label">Source</div><p>The page is the source; the proxy is <span class="ic">plainenglish.php</span>, with setup notes at the top of the file. MIT.</p></div>
+</div>
+
+<div class="nav-between">
+  <a href="work-weatherwindow.html" class="btn btn-ghost">← Newer: Weather Window</a>
+  <a href="work-loglab.html" class="btn btn-ghost">Older: Log Lab →</a>
+</div>
+
+<footer>
+  <div class="footer-logo">cyber-wyse.com</div>
+  <div class="footer-note">// building in the open — AI-assisted, human-driven</div>
+</footer>
+
+</body>
+</html>

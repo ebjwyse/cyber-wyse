@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Tools &#8212; cyber-wyse</title>
+<meta name="description" content="Small browser tools for people who run AI in production: prompt regression testing, context-window costing, agent policy replay and live enforcement, cross-model validation with Meta's Muse and Claude, log triage and secret strength. No accounts, no backend, nothing leaves your browser.">
+<link rel="preconnect" href="https://fonts.googleapis.com"/><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400&family=Share+Tech+Mono&family=Syne:wght@700;800&display=swap" rel="stylesheet"/>
+<style>  :root {
+    --bg: #0a0a0c; --bg2: #101014; --bg3: #16161c;
+    --border: #2a2a38; --accent: #00e5b4; --accent2: #7b61ff; --accent3: #ff4d6d; --gold: #d4af37;
+    --text: #e8e8f0; --muted: #7070a0;
+    --mono: 'Share Tech Mono', monospace;
+    --display: 'Syne', sans-serif;
+    --body: 'DM Sans', sans-serif;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body { background: var(--bg); color: var(--text); font-family: var(--body); font-weight: 300; line-height: 1.7; overflow-x: hidden; }
+  body::before { content: ''; position: fixed; inset: 0; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E"); pointer-events: none; z-index: 9999; opacity: 0.4; }
+  nav { position: fixed; top: 0; left: 0; right: 0; z-index: 100; display: flex; align-items: center; justify-content: space-between; padding: 1.25rem 3rem; background: rgba(10,10,12,0.85); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); }
+  .nav-logo { font-family: var(--mono); font-size: 1.05rem; color: var(--accent); text-decoration: none; letter-spacing: 0.05em; }
+  .nav-logo span { color: var(--muted); }
+  .nav-links { display: flex; gap: 2.5rem; list-style: none; }
+  .nav-links a { font-family: var(--mono); font-size: 0.78rem; color: var(--muted); text-decoration: none; letter-spacing: 0.12em; text-transform: uppercase; transition: color 0.2s; }
+  .nav-links a:hover, .nav-links a.active { color: var(--accent); }
+  .page-hero { padding: 10rem 3rem 5rem; border-bottom: 1px solid var(--border); position: relative; }
+  .page-hero-bg { position: absolute; inset: 0; pointer-events: none; background-image: linear-gradient(rgba(0,229,180,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(0,229,180,0.03) 1px, transparent 1px); background-size: 60px 60px; mask-image: radial-gradient(ellipse 80% 100% at 20% 50%, black, transparent); }
+  .page-label { font-family: var(--mono); font-size: 0.7rem; color: var(--accent); letter-spacing: 0.25em; text-transform: uppercase; margin-bottom: 1rem; }
+  .page-title { font-family: var(--display); font-size: clamp(2.5rem, 6vw, 5rem); font-weight: 800; letter-spacing: -0.02em; line-height: 1.0; }
+  .page-sub { max-width: 620px; color: var(--muted); margin-top: 1.5rem; font-size: 1rem; }
+  .page-sub strong { color: var(--text); font-weight: 400; }
+  .rules { display: flex; gap: 2rem; flex-wrap: wrap; margin-top: 2rem; }
+  .rule { font-family: var(--mono); font-size: 0.7rem; color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase; }
+  .rule::before { content: '✓ '; color: var(--accent); }
+
+  .section { padding: 4rem 3rem; max-width: 1200px; margin: 0 auto; }
+  .section + .section { border-top: 1px solid var(--border); }
+  .sec-label { font-family: var(--mono); font-size: 0.7rem; color: var(--accent); letter-spacing: 0.25em; text-transform: uppercase; margin-bottom: 0.5rem; }
+  .sec-title { font-family: var(--display); font-size: 2rem; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 0.5rem; }
+  .sec-sub { color: var(--muted); max-width: 640px; margin-bottom: 2.5rem; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 2px; }
+  .tool { background: var(--bg2); border: 1px solid var(--border); padding: 2rem; display: flex; flex-direction: column; transition: border-color 0.3s; position: relative; }
+  .tool:hover { border-color: var(--accent); }
+  .tool-num { font-family: var(--mono); font-size: 0.65rem; color: var(--border); letter-spacing: 0.15em; }
+  .tool-name { font-family: var(--display); font-size: 1.5rem; font-weight: 800; letter-spacing: -0.02em; margin: 0.5rem 0 0.25rem; line-height: 1.1; }
+  .tool-q { font-family: var(--mono); font-size: 0.78rem; color: var(--gold); margin-bottom: 1rem; }
+  .tool-desc { color: var(--muted); font-size: 0.92rem; flex: 1; margin-bottom: 1.5rem; }
+  .tool-actions { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+  .btn { font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase; padding: 0.7rem 1.3rem; text-decoration: none; border: 1px solid; transition: all 0.2s; white-space: nowrap; }
+  .btn-primary { background: var(--accent); color: #000; border-color: var(--accent); }
+  .btn-primary:hover { background: transparent; color: var(--accent); }
+  .btn-ghost { background: transparent; border-color: var(--border); color: var(--muted); }
+  .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+  .tool-tags { display: flex; gap: 0.4rem; flex-wrap: wrap; margin-top: 1.25rem; }
+  .tag { font-family: var(--mono); font-size: 0.6rem; padding: 0.25rem 0.6rem; border: 1px solid var(--border); color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase; }
+  .pair-note { font-family: var(--mono); font-size: 0.7rem; color: var(--muted); border-left: 2px solid var(--gold); padding: 0.5rem 1rem; margin-top: 2rem; max-width: 760px; }
+  .pair-note b { color: var(--gold); font-weight: 400; }
+
+  .ethos { padding: 4rem 3rem; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+  .ethos-inner { max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 4rem; align-items: start; }
+  .ethos h2 { font-family: var(--display); font-size: 2rem; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 1rem; line-height: 1.1; }
+  .ethos p { color: var(--muted); margin-bottom: 1rem; }
+  .ethos p strong { color: var(--text); font-weight: 400; }
+  .principles { list-style: none; display: grid; gap: 1rem; }
+  .principles li { display: grid; grid-template-columns: auto 1fr; gap: 1rem; color: var(--muted); font-size: 0.95rem; }
+  .principles li span { font-family: var(--mono); color: var(--accent); font-size: 0.75rem; padding-top: 0.3rem; }
+  .principles li b { color: var(--text); font-weight: 400; display: block; }
+
+  footer { border-top: 1px solid var(--border); padding: 2.5rem 3rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; }
+  .footer-logo { font-family: var(--mono); font-size: 0.85rem; color: var(--accent); }
+  .footer-note { font-family: var(--mono); font-size: 0.65rem; color: var(--muted); letter-spacing: 0.1em; }
+  @media (max-width: 900px) {
+    nav { padding: 1rem 1.5rem; }
+    .page-hero { padding: 8rem 1.5rem 3rem; }
+    .section, .ethos { padding: 3rem 1.5rem; }
+    .ethos-inner { grid-template-columns: 1fr; gap: 2rem; }
+    footer { padding: 2rem 1.5rem; }
+  }
+  @media (max-width: 600px) { .nav-links { display: none; } }</style>
+</head>
+<body>
+<nav>
+  <a href="index.html" class="nav-logo">cyber<span>-wyse</span></a>
+  <ul class="nav-links">
+    <li><a href="index.html">Home</a></li>
+    <li><a href="about.html">About</a></li>
+    <li><a href="work.html">Work</a></li>
+    <li><a href="tools.html" class="active">Tools</a></li>
+    <li><a href="credentials.html">Credentials</a></li>
+  </ul>
+</nav>
+
+<section class="page-hero">
+  <div class="page-hero-bg"></div>
+  <p class="page-label">// the toolkit</p>
+  <h1 class="page-title">Tools</h1>
+  <p class="page-sub"><strong>Small browser tools for people who run AI in production.</strong> Each one takes something that is usually invisible &#8212; what a prompt change did, what a request costs, what an agent would have done with a policy, whether a model's confident answer holds up, what's in a wall of logs, how strong a secret really is &#8212; and puts it on one screen. They open in a tab and work immediately.</p>
+  <div class="rules">
+    <span class="rule">single file</span>
+    <span class="rule">no account</span>
+    <span class="rule">no backend</span>
+    <span class="rule">demo or samples built in</span>
+    <span class="rule">source is the page</span>
+  </div>
+</section>
+
+<!-- PROMPT OPS -->
+<div class="section">
+  <p class="sec-label">// prompt operations</p>
+  <h2 class="sec-title">Running prompts and agents, not just writing them</h2>
+  <p class="sec-sub">Writing a good prompt once is engineering. Keeping it good as it changes, knowing what it costs, and keeping the agent it drives inside the lines, is operations. These four are for the second part.</p>
+  <div class="grid">
+    <div class="tool">
+      <div class="tool-num">01</div>
+      <h3 class="tool-name">Promptwatch</h3>
+      <div class="tool-q">Did my prompt change break anything?</div>
+      <p class="tool-desc">Paste the prompt you run today and the edit you want to ship. A word-level diff shows what moved and a summary says what kind of change it is. Add a few test inputs and pass/fail rules, run both prompts against a real model, and anything that passed before and fails now is flagged as a regression before it reaches production.</p>
+      <div class="tool-actions"><a href="promptwatch.html" class="btn btn-primary">Open</a><a href="work-promptwatch.html" class="btn btn-ghost">Read the write-up</a></div>
+      <div class="tool-tags"><span class="tag">Diff</span><span class="tag">Evals</span><span class="tag">Anthropic &#183; OpenAI &#183; demo</span></div>
+    </div>
+    <div class="tool">
+      <div class="tool-num">02</div>
+      <h3 class="tool-name">Token Window</h3>
+      <div class="tool-q">What does this request cost, and what gets cut?</div>
+      <p class="tool-desc">A real request is four or five pieces &#8212; system prompt, retrieved documents, chat history, the new message &#8212; sent and billed together. Paste each piece, pick a model, and watch them fill the context window with the cost per call and at a busy day's volume. Drag the window smaller and see which piece is sacrificed first.</p>
+      <div class="tool-actions"><a href="tokenwindow.html" class="btn btn-primary">Open</a><a href="work-tokenwindow.html" class="btn btn-ghost">Read the write-up</a></div>
+      <div class="tool-tags"><span class="tag">Context</span><span class="tag">Cost</span><span class="tag">No key</span></div>
+    </div>
+    <div class="tool">
+      <div class="tool-num">03</div>
+      <h3 class="tool-name">Agent Replay</h3>
+      <div class="tool-q">Which of my agent's actions would the rules have stopped?</div>
+      <p class="tool-desc">Paste an agent's trace &#8212; the tool calls it made, in the JSON your SDK already logs &#8212; and a policy in plain rules: what it may call, what needs a human, how often it may retry, how much it may spend, what must never leave in an argument. Replay it and every call gets a verdict and a reason; loops are caught; the bill is real. Compare two runs to diff the behaviour.</p>
+      <div class="tool-actions"><a href="agentreplay.html" class="btn btn-primary">Open</a><a href="work-agentreplay.html" class="btn btn-ghost">Read the write-up</a></div>
+      <div class="tool-tags"><span class="tag">Agents</span><span class="tag">Policy</span><span class="tag">OpenAI &#183; Anthropic &#183; no key</span></div>
+    </div>
+    <div class="tool">
+      <div class="tool-num">04</div>
+      <h3 class="tool-name">Agent Replay Live</h3>
+      <div class="tool-q">What does a real agent do when the rules are on?</div>
+      <p class="tool-desc">A real model &#8212; Meta's open-weight Muse Spark Open, or Claude &#8212; works a support ticket in a toy order system while your rules are enforced on every action: allowed actions run, banned ones are refused and the model is told why, anything that needs a person pauses for you. Three scenarios, three models, the log and the bill. Nothing real can be refunded.</p>
+      <div class="tool-actions"><a href="agentlive.html" class="btn btn-primary">Open</a><a href="work-agentlive.html" class="btn btn-ghost">Read the write-up</a></div>
+      <div class="tool-tags"><span class="tag">Agents</span><span class="tag">Live model</span><span class="tag">Muse &#183; Claude &#183; GPT</span></div>
+    </div>
+    <div class="tool">
+      <div class="tool-num">05</div>
+      <h3 class="tool-name">Eval Sheet</h3>
+      <div class="tool-q">What tests should this prompt have had?</div>
+      <p class="tool-desc">Paste a system prompt and the model reads the rules out of it and proposes a test sheet: happy paths, edge cases, refusals, format checks and two injection attempts, plus the assertions that must hold for every output. Edit the sheet, then send it to Promptwatch and the prompt has a regression suite. One free call.</p>
+      <div class="tool-actions"><a href="evalsheet.html" class="btn btn-primary">Open</a><a href="work-evalsheet.html" class="btn btn-ghost">Read the write-up</a></div>
+      <div class="tool-tags"><span class="tag">Prompt ops</span><span class="tag">Promptwatch</span><span class="tag">Free model</span></div>
+    </div>
+    <div class="tool">
+      <div class="tool-num">06</div>
+      <h3 class="tool-name">Agent Bill</h3>
+      <div class="tool-q">What did that agent run cost, and which turns were worth it?</div>
+      <p class="tool-desc">Paste a trace and see the bill as a shape: every model turn priced, retries and dead ends marked, the context growth that makes the twelfth turn cost five times the first, and the same run re-priced on nine other models. No key, nothing leaves the browser.</p>
+      <div class="tool-actions"><a href="agentbill.html" class="btn btn-primary">Open</a><a href="work-agentbill.html" class="btn btn-ghost">Read the write-up</a></div>
+      <div class="tool-tags"><span class="tag">Agents</span><span class="tag">Cost</span><span class="tag">No key</span></div>
+    </div>
+    <div class="tool">
+      <div class="tool-num">07</div>
+      <h3 class="tool-name">Handoff</h3>
+      <div class="tool-q">When one agent hands work to another, what may cross?</div>
+      <p class="tool-desc">A planner splits a ticket into steps and hands each to a worker. Every handoff is checked &#8212; what the planner may delegate, what the worker may accept, what needs a person &#8212; and the worker only ever sees the tools that step granted. Least privilege, one step at a time, on two free models.</p>
+      <div class="tool-actions"><a href="handoff.html" class="btn btn-primary">Open</a><a href="work-handoff.html" class="btn btn-ghost">Read the write-up</a></div>
+      <div class="tool-tags"><span class="tag">Agents</span><span class="tag">Multi-agent</span><span class="tag">Free model</span></div>
+    </div>
+  </div>
+  <p class="pair-note"><b>Together:</b> run the candidate through Promptwatch to see if it still passes, through Token Window to see if it quietly doubled the bill, then replay the agent it drives through Agent Replay &#8212; or let a real one loose behind the same rules in Agent Replay Live, price the run in Agent Bill, and split it across two agents in Handoff. Eval Sheet writes the tests Promptwatch runs.</p>
+</div>
+
+<!-- TRUST -->
+<div class="section">
+  <p class="sec-label">// trusting the answer</p>
+  <h2 class="sec-title">When one confident voice isn't enough</h2>
+  <p class="sec-sub">A single model answers everything in the same tone, right or wrong. The signal you actually want is whether independent checks agree &#8212; and v2 makes the checks genuinely independent: two model families, a blind judge, a graded result.</p>
+  <div class="grid">
+    <div class="tool">
+      <div class="tool-num">08</div>
+      <h3 class="tool-name">Nexus v2</h3>
+      <div class="tool-q">Do two different model families agree, and where exactly don't they?</div>
+      <p class="tool-desc">The second pilot. Meta's Muse Spark Open and Claude answer the same question independently, each with a verdict, the facts it rests on, a confidence and a caveat. A blind judge compares them and grades the result consistent, shaky or conflict, with the specific points of difference. Three calls, about a cent.</p>
+      <div class="tool-actions"><a href="nexus2.html" class="btn btn-primary">Open</a><a href="work-nexus2.html" class="btn btn-ghost">Read the write-up</a></div>
+      <div class="tool-tags"><span class="tag">Governance</span><span class="tag">Muse &#183; Claude</span><span class="tag">Blind judge</span></div>
+    </div>
+    <div class="tool">
+      <div class="tool-num">09</div>
+      <h3 class="tool-name">Nexus Cross-Validation</h3>
+      <div class="tool-q">Does this answer hold up when two models check it blind?</div>
+      <p class="tool-desc">A live pilot of one idea from the Nexus proposal: route a claim to two independent models that never see each other's reasoning, then have a third adjudicate. When they disagree, you get the one thing a lone model can't give you &#8212; a flag that the answer is shaky, before you rely on it.</p>
+      <div class="tool-actions"><a href="nexus-pilot.html" class="btn btn-primary">Open</a><a href="work-nexus-pilot.html" class="btn btn-ghost">Read the write-up</a></div>
+      <div class="tool-tags"><span class="tag">Governance</span><span class="tag">Cross-validation</span><span class="tag">Live pilot</span></div>
+    </div>
+    <div class="tool">
+      <div class="tool-num">10</div>
+      <h3 class="tool-name">Memory Audit</h3>
+      <div class="tool-q">What does the assistant remember about me, and did I say it?</div>
+      <p class="tool-desc">An assistant with memory, and the file shown after every message: each entry marked stated or inferred, the quote it rests on, a flag on anything sensitive, and a forget button that really deletes. The five questions a privacy review asks, answered on one screen.</p>
+      <div class="tool-actions"><a href="memoryaudit.html" class="btn btn-primary">Open</a><a href="work-memoryaudit.html" class="btn btn-ghost">Read the write-up</a></div>
+      <div class="tool-tags"><span class="tag">Governance</span><span class="tag">Privacy</span><span class="tag">Free model</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- SECURITY -->
+<div class="section">
+  <p class="sec-label">// security &amp; detection</p>
+  <h2 class="sec-title">Assume the attacker is competent</h2>
+  <p class="sec-sub">The same instinct as the hardening and red-team write-ups, pointed at the three places people still get hurt: the text an agent reads, the secrets they type, and the logs they don't read until something's on fire.</p>
+  <div class="grid">
+    <div class="tool">
+      <div class="tool-num">11</div>
+      <h3 class="tool-name">Tool Guard</h3>
+      <div class="tool-q">Is this tool result trying to give my agent orders?</div>
+      <p class="tool-desc">Paste a page, an email or a file an agent would read through a tool. Fourteen injection patterns are checked with no key; then a bait test hands the content to a real model raw and fenced and reports whether it did its job or did what the text told it to. If fencing is enough, you have your fix.</p>
+      <div class="tool-actions"><a href="toolguard.html" class="btn btn-primary">Open</a><a href="work-toolguard.html" class="btn btn-ghost">Read the write-up</a></div>
+      <div class="tool-tags"><span class="tag">Prompt injection</span><span class="tag">Agents</span><span class="tag">Free model</span></div>
+    </div>
+    <div class="tool">
+      <div class="tool-num">12</div>
+      <h3 class="tool-name">Log Lab</h3>
+      <div class="tool-q">What's actually going on in these logs?</div>
+      <p class="tool-desc">Paste raw log lines &#8212; nginx, JSON, syslog, logfmt &#8212; and it detects the format, splits every line into fields and shows the top values with counts. Click a value to filter; the other fields re-count. The filter you build is written out as grep, jq, LogQL and awk, ready for a terminal or Grafana.</p>
+      <div class="tool-actions"><a href="loglab.html" class="btn btn-primary">Open</a><a href="work-loglab.html" class="btn btn-ghost">Read the write-up</a></div>
+      <div class="tool-tags"><span class="tag">Triage</span><span class="tag">LogQL</span><span class="tag">No network</span></div>
+    </div>
+    <div class="tool">
+      <div class="tool-num">13</div>
+      <h3 class="tool-name">Entropy Meter</h3>
+      <div class="tool-q">How strong is this secret, really?</div>
+      <p class="tool-desc">Most meters check whether you used a capital letter. This one measures what an attacker measures: guesses to crack, once dictionary words, names, years, keyboard walks and leet-speak are charged at what they really cost. Naive bits and real bits side by side, with time-to-crack across four attacker tiers. Recognises real API-key formats and tells you to rotate them.</p>
+      <div class="tool-actions"><a href="entropy.html" class="btn btn-primary">Open</a><a href="work-entropy.html" class="btn btn-ghost">Read the write-up</a></div>
+      <div class="tool-tags"><span class="tag">Passwords</span><span class="tag">Secrets</span><span class="tag">No network</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- FOR EVERYONE -->
+<div class="section">
+  <p class="sec-label">// for everyone</p>
+  <h2 class="sec-title">Not just for people who build things</h2>
+  <p class="sec-sub">Three that need no background at all. One uses AI for the thing only AI can do &#8212; language. The other two deliberately use none.</p>
+  <div class="grid">
+    <div class="tool">
+      <div class="tool-num">14</div>
+      <h3 class="tool-name">Plain English</h3>
+      <div class="tool-q">What does this letter actually say?</div>
+      <p class="tool-desc">Paste a confusing letter, bill, lease clause, insurance decision or terms email. Get back what it says, what it means for you, the questions to ask whoever sent it, anything worth a second look, and who to talk to next. A translator, not an adviser. A button strips your personal details before anything is sent.</p>
+      <div class="tool-actions"><a href="plainenglish.html" class="btn btn-primary">Open</a><a href="work-plainenglish.html" class="btn btn-ghost">Read the write-up</a></div>
+      <div class="tool-tags"><span class="tag">Claude</span><span class="tag">Nothing stored</span><span class="tag">No sign-up</span></div>
+    </div>
+    <div class="tool">
+      <div class="tool-num">15</div>
+      <h3 class="tool-name">Weather Window</h3>
+      <div class="tool-q">When this week should I do the thing?</div>
+      <p class="tool-desc">Pick what you want to do outdoors and your town. It reads the week ahead hour by hour and marks the best windows for that activity, with the reason, plus the whole week as a colour grid you can overrule. Free public forecast data, no key, no account.</p>
+      <div class="tool-actions"><a href="weatherwindow.html" class="btn btn-primary">Open</a><a href="work-weatherwindow.html" class="btn btn-ghost">Read the write-up</a></div>
+      <div class="tool-tags"><span class="tag">Open-Meteo</span><span class="tag">No AI</span><span class="tag">No key</span></div>
+    </div>
+    <div class="tool">
+      <div class="tool-num">16</div>
+      <h3 class="tool-name">First Pressing</h3>
+      <div class="tool-q">What does this artist's career look like?</div>
+      <p class="tool-desc">Type an artist and see every album on a timeline &#8212; the gaps between records drawn and labelled, the eras they fall into, each album's tracks as bars by length, and two artists stacked on the same years. Apple's free public catalogue, nothing to sign in to.</p>
+      <div class="tool-actions"><a href="firstpressing.html" class="btn btn-primary">Open</a><a href="work-firstpressing.html" class="btn btn-ghost">Read the write-up</a></div>
+      <div class="tool-tags"><span class="tag">iTunes API</span><span class="tag">No AI</span><span class="tag">No key</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ETHOS -->
+<div class="ethos">
+  <div class="ethos-inner">
+    <div>
+      <h2>Why they're<br>built this way</h2>
+      <p>Each of these could have been a service with a sign-up form, a database and a monthly plan. They aren't, on purpose. <strong>A tool you'd use at 3 a.m. during an incident, or with a client's prompt on your screen, has to be something you can trust by reading it</strong> &#8212; and a single HTML file with no backend is the most readable thing there is.</p>
+      <p>They are also deliberately deterministic. It would be easy to put an "ask the model what's wrong" box on every one. The point is the opposite: these are the parts of AI work where you want exact counts, legible rules and a diff you can argue about in a code review. The model's turn comes afterwards.</p>
+    </div>
+    <ul class="principles">
+      <li><span>01</span><div><b>One file, no build.</b> Drop it on any static host. View source and it's all there, MIT.</div></li>
+      <li><span>02</span><div><b>Nothing leaves your browser.</b> The only network calls are the ones you make to your own model provider, and the page tells you exactly where your key goes.</div></li>
+      <li><span>03</span><div><b>Works before you trust it.</b> Every tool has a demo mode or built-in samples, so you see the whole loop before pasting anything real.</div></li>
+      <li><span>04</span><div><b>Explains itself.</b> A three-step strip at the top, a worked example you can expand, and plain-English verdicts rather than scores.</div></li>
+    </ul>
+  </div>
+</div>
+
+<footer>
+  <span class="footer-logo">cyber-wyse</span>
+  <span class="footer-note">// building in the open — AI-assisted, human-driven</span>
+</footer>
+</body>
+</html>

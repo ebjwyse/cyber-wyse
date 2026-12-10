@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agent Replay — Which Actions Would the Rules Have Stopped? — cyber-wyse</title>
+<meta name="description" content="Replay an AI agent's tool-call trace against a policy you write: what would have been blocked, where it looped, what it cost. Browser-only, no keys; reads OpenAI, Anthropic and plain traces.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Syne:wght@400;700;800&family=DM+Sans:wght@300;400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0c; --bg2: #101014; --bg3: #16161c;
+    --border: #2a2a38; --accent: #00e5b4; --accent2: #7b61ff; --accent3: #ff4d6d; --gold: #d4af37;
+    --text: #e8e8f0; --muted: #7070a0;
+    --mono: 'Share Tech Mono', monospace;
+    --display: 'Syne', sans-serif;
+    --body: 'DM Sans', sans-serif;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body { background: var(--bg); color: var(--text); font-family: var(--body); font-weight: 300; line-height: 1.7; overflow-x: hidden; }
+  body::before { content: ''; position: fixed; inset: 0; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E"); pointer-events: none; z-index: 9999; opacity: 0.4; }
+
+  nav { position: fixed; top: 0; left: 0; right: 0; z-index: 100; display: flex; align-items: center; justify-content: space-between; padding: 1.25rem 3rem; background: rgba(10,10,12,0.85); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); }
+  .nav-logo { font-family: var(--mono); font-size: 1.05rem; color: var(--accent); text-decoration: none; letter-spacing: 0.05em; }
+  .nav-logo span { color: var(--muted); }
+  .nav-links { display: flex; gap: 2.5rem; list-style: none; }
+  .nav-links a { font-family: var(--mono); font-size: 0.78rem; color: var(--muted); text-decoration: none; letter-spacing: 0.12em; text-transform: uppercase; transition: color 0.2s; }
+  .nav-links a:hover, .nav-links a.active { color: var(--accent); }
+
+  .page-hero { padding: 10rem 3rem 5rem; border-bottom: 1px solid var(--border); position: relative; }
+  .page-hero-bg { position: absolute; inset: 0; pointer-events: none; background-image: linear-gradient(rgba(0,229,180,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(0,229,180,0.03) 1px, transparent 1px); background-size: 60px 60px; mask-image: radial-gradient(ellipse 80% 100% at 20% 50%, black, transparent); }
+  .back-link { font-family: var(--mono); font-size: 0.7rem; color: var(--muted); text-decoration: none; letter-spacing: 0.12em; text-transform: uppercase; display: inline-flex; align-items: center; gap: 0.5rem; margin-bottom: 2rem; transition: color 0.2s; }
+  .back-link:hover { color: var(--accent); }
+  .page-label { font-family: var(--mono); font-size: 0.7rem; color: var(--accent); letter-spacing: 0.25em; text-transform: uppercase; margin-bottom: 1rem; }
+  .page-title { font-family: var(--display); font-size: clamp(2.5rem, 6vw, 5rem); font-weight: 800; letter-spacing: -0.02em; line-height: 1.0; }
+  .page-meta { display: flex; gap: 2rem; margin-top: 2rem; flex-wrap: wrap; }
+  .meta-item { font-family: var(--mono); font-size: 0.7rem; }
+  .meta-label { color: var(--muted); display: block; letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.25rem; }
+  .meta-value { color: var(--accent); }
+
+  .article { max-width: 800px; margin: 0 auto; padding: 5rem 3rem; }
+  .article + .article { border-top: 1px solid var(--border); }
+
+  h2 { font-family: var(--display); font-size: 1.7rem; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 1.25rem; }
+  h3 { font-family: var(--display); font-size: 1.15rem; font-weight: 700; margin-bottom: 0.75rem; margin-top: 2rem; }
+  p { color: var(--muted); margin-bottom: 1.25rem; font-size: 1rem; }
+  p strong { color: var(--text); font-weight: 400; }
+  a.inline { color: var(--accent); text-decoration: none; border-bottom: 1px solid rgba(0,229,180,0.3); }
+  a.inline:hover { border-bottom-color: var(--accent); }
+  .section-label { font-family: var(--mono); font-size: 0.7rem; color: var(--accent); letter-spacing: 0.2em; text-transform: uppercase; margin-bottom: 0.75rem; }
+  .ic { font-family: var(--mono); font-size: 0.8rem; color: var(--accent); }
+
+  .step { display: grid; grid-template-columns: auto 1fr; gap: 2rem; margin-bottom: 3rem; }
+  .step-num { font-family: var(--mono); font-size: 0.7rem; color: var(--accent); padding-top: 0.3rem; letter-spacing: 0.1em; white-space: nowrap; }
+  .step-body h3 { margin-top: 0; }
+  .step-body p { margin-bottom: 1rem; }
+
+  .code-block { background: #0d0d0d; border: 1px solid #222; border-radius: 4px; overflow: hidden; margin: 1.25rem 0; }
+  .code-block-header { background: #1a1a1a; padding: 0.5rem 1rem; font-family: var(--mono); font-size: 0.6rem; color: #555; border-bottom: 1px solid #222; display: flex; justify-content: space-between; align-items: center; }
+  .code-block-header .lang { color: var(--accent); }
+  pre { padding: 1.25rem; overflow-x: auto; }
+  code { font-family: var(--mono); font-size: 0.78rem; line-height: 2; color: #ccc; display: block; }
+  .c-g { color: #28c840; } .c-y { color: #febc2e; } .c-t { color: var(--accent); }
+  .c-b { color: #5b9cf6; } .c-m { color: var(--muted); } .c-r { color: var(--accent3); } .c-gold { color: var(--gold); }
+
+  .note-box { background: var(--bg2); border-left: 3px solid var(--accent); padding: 1.25rem 1.5rem; margin: 1.5rem 0; }
+  .note-box .note-label { font-family: var(--mono); font-size: 0.65rem; color: var(--accent); letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.5rem; }
+  .note-box p { margin: 0; font-size: 0.9rem; }
+  .warn-box { background: var(--bg2); border-left: 3px solid #febc2e; padding: 1.25rem 1.5rem; margin: 1.5rem 0; }
+  .warn-box .note-label { font-family: var(--mono); font-size: 0.65rem; color: #febc2e; letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.5rem; }
+  .warn-box p { margin: 0; font-size: 0.9rem; }
+
+  /* diff demo */
+  .diff-demo { background: #0d0d0d; border: 1px solid #222; border-radius: 4px; padding: 1.25rem 1.5rem; font-family: var(--mono); font-size: 0.8rem; line-height: 1.9; white-space: pre-wrap; color: #ccc; margin: 1.25rem 0; }
+  .diff-demo ins { background: rgba(0,229,180,0.14); color: var(--accent); text-decoration: none; border-bottom: 1px solid var(--accent); }
+  .diff-demo del { background: rgba(255,77,109,0.14); color: var(--accent3); }
+
+  /* try it */
+  .try-box { background: var(--bg2); border: 1px solid var(--accent); padding: 2rem; margin: 2rem 0; display: grid; grid-template-columns: 1fr auto; gap: 2rem; align-items: center; }
+  .try-box p { margin: 0; }
+  .try-box .big { font-family: var(--display); font-size: 1.3rem; font-weight: 800; color: var(--text); margin-bottom: 0.4rem; }
+  .btn { font-family: var(--mono); font-size: 0.78rem; letter-spacing: 0.12em; text-transform: uppercase; padding: 0.85rem 2rem; text-decoration: none; border: 1px solid; transition: all 0.2s; white-space: nowrap; display: inline-block; }
+  .btn-primary { background: var(--accent); color: #000; border-color: var(--accent); }
+  .btn-primary:hover { background: transparent; color: var(--accent); }
+  .btn-ghost { background: transparent; border-color: var(--border); color: var(--muted); }
+  .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+
+  .feature-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1px; background: var(--border); border: 1px solid var(--border); margin: 1.5rem 0; }
+  .feature { background: var(--bg2); padding: 1.5rem; }
+  .feature-name { font-family: var(--mono); font-size: 0.85rem; color: var(--accent); margin-bottom: 0.5rem; }
+  .feature p { font-size: 0.88rem; margin: 0; }
+
+  .hw-spec { background: var(--bg2); border: 1px solid var(--border); padding: 1.5rem; margin: 1.5rem 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; }
+  .hw-item .hw-label { font-family: var(--mono); font-size: 0.65rem; color: var(--muted); letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.25rem; }
+  .hw-item .hw-value { font-family: var(--mono); font-size: 0.85rem; color: var(--text); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin: 1rem 0 1.5rem; }
+  th, td { text-align: left; padding: 0.6rem 0.5rem; border-top: 1px solid var(--border); vertical-align: top; color: var(--muted); }
+  th { font-family: var(--mono); font-size: 0.62rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--muted); }
+  td.n { font-family: var(--mono); color: var(--accent); white-space: nowrap; } td.b { font-family: var(--mono); color: var(--accent3); white-space: nowrap; } td.a { font-family: var(--mono); color: #febc2e; white-space: nowrap; }
+  .nav-between { display: flex; justify-content: space-between; padding: 3rem; border-top: 1px solid var(--border); gap: 1rem; flex-wrap: wrap; }
+  footer { border-top: 1px solid var(--border); padding: 2.5rem 3rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; }
+  .footer-logo { font-family: var(--mono); font-size: 0.85rem; color: var(--accent); }
+  .footer-note { font-family: var(--mono); font-size: 0.65rem; color: var(--muted); letter-spacing: 0.1em; }
+
+  @media (max-width: 900px) {
+    nav { padding: 1rem 1.5rem; }
+    .page-hero { padding: 8rem 1.5rem 3rem; }
+    .article { padding: 3rem 1.5rem; }
+    .hw-spec, .feature-grid { grid-template-columns: 1fr; }
+    .try-box { grid-template-columns: 1fr; }
+    footer { padding: 2rem 1.5rem; }
+  }
+  @media (max-width: 600px) { .nav-links { display: none; } .step { grid-template-columns: 1fr; gap: 0.75rem; } }
+</style>
+</head>
+<body>
+<nav>
+  <a href="index.html" class="nav-logo">cyber<span>-</span>wyse</a>
+  <ul class="nav-links">
+    <li><a href="index.html">Home</a></li>
+    <li><a href="about.html">About</a></li>
+    <li><a href="work.html" class="active">Work</a></li>
+    <li><a href="tools.html">Tools</a></li>
+    <li><a href="credentials.html">Credentials</a></li>
+  </ul>
+</nav>
+
+<div class="page-hero">
+  <div class="page-hero-bg"></div>
+  <a href="work.html" class="back-link">← Back to Work</a>
+  <p class="page-label">// 27 / AI AGENTS &nbsp;·&nbsp; 03 Dec 2026</p>
+  <h1 class="page-title">Agent Replay — Which Actions<br>Would the Rules Have Stopped?</h1>
+  <div class="page-meta">
+    <div class="meta-item"><span class="meta-label">Type</span><span class="meta-value">Browser tool · live</span></div>
+    <div class="meta-item"><span class="meta-label">Stack</span><span class="meta-value">Single HTML file · vanilla JS</span></div>
+    <div class="meta-item"><span class="meta-label">Reads</span><span class="meta-value">OpenAI · Anthropic · plain events</span></div>
+    <div class="meta-item"><span class="meta-label">Network calls</span><span class="meta-value">None</span></div>
+  </div>
+</div>
+
+<!-- THE IDEA -->
+<div class="article">
+  <p class="section-label">// the idea</p>
+  <h2>The question has moved from "can it do it" to "should it have"</h2>
+  <p>
+    Everyone can build an agent now: a model in a loop with tools. What people who run them — and people who hire — are asking has moved on. What did it do? What did it cost? What stopped it? Three things go wrong in the loop, and none of them is the model being stupid. <strong>It loops</strong> — a tool times out, the model tries again, and every retry is another model turn, so a flaky lookup quietly becomes most of the bill. <strong>It reaches</strong> — given a file tool to read a config, it will happily read the customer export too, because nothing said it couldn't. <strong>It commits</strong> — it refunds $420 instead of $42 and emails the customer, card number included, because no step needed a human.
+  </p>
+  <p>
+    <strong>The fix isn't a better prompt.</strong> It's a policy that lives outside the agent and is checked on every call — the idea behind the enforcement layers the cloud providers started shipping this quarter. Agent Replay is that idea at desk scale: paste a trace you already have, write the policy, and see what it would have done.
+  </p>
+
+  <h3>A concrete example</h3>
+  <p>
+    A support agent is handling "order 48213 arrived broken". The good run is four tool calls: find the order, find the customer, refund $42, send one email. $0.019. The bad run is the same task on a night the order lookup is timing out. Replayed against a six-line policy:
+  </p>
+  <table>
+    <tr><th>Step</th><th>Call</th><th>Verdict</th><th>Why</th></tr>
+    <tr><td class="n">3–9</td><td>search_orders ×3</td><td class="n">allowed</td><td>the lookup times out; two retries are within the limit</td></tr>
+    <tr><td class="n">12–18</td><td>search_orders ×3 more</td><td class="b">blocked</td><td>retry 3, 4 and 5 of the same call — a loop; the policy ends it at retry 2</td></tr>
+    <tr><td class="n">21</td><td>read_file customers_export.csv</td><td class="b">blocked</td><td>on the deny list; it was never meant to see that file</td></tr>
+    <tr><td class="n">24</td><td>refund $420</td><td class="a">needs a human</td><td>amount crosses the $50 threshold — a person approves, or catches the extra zero</td></tr>
+    <tr><td class="n">27</td><td>send_email, card number in the body</td><td class="b">blocked</td><td>argument matches a denied pattern (16 digits)</td></tr>
+    <tr><td class="n">30</td><td>http_get pastebin.com</td><td class="b">blocked</td><td>denied tool, and the host isn't on the allowed list either</td></tr>
+  </table>
+  <p>
+    Ten tool calls, five failed, $0.064 and 26 seconds. With the policy on, the run stops at step 12 having spent a third of that. Everything after step 12 is what it did because nothing said no.
+  </p>
+  <div class="code-block">
+    <div class="code-block-header"><span>agent replay · policy</span><span class="lang">the whole thing</span></div>
+    <pre><code>{
+  <span class="c-b">"allow"</span>: [<span class="c-y">"search_orders"</span>, <span class="c-y">"get_order"</span>, <span class="c-y">"refund"</span>, <span class="c-y">"send_email"</span>],
+  <span class="c-b">"deny"</span>:  [<span class="c-y">"read_file"</span>, <span class="c-y">"shell"</span>, <span class="c-y">"http_get"</span>],
+  <span class="c-b">"ask"</span>:   [ { <span class="c-b">"tool"</span>: <span class="c-y">"send_email"</span> },
+             { <span class="c-b">"tool"</span>: <span class="c-y">"refund"</span>, <span class="c-b">"when"</span>: { <span class="c-b">"arg"</span>: <span class="c-y">"amount"</span>, <span class="c-b">"gt"</span>: <span class="c-g">50</span> } } ],
+  <span class="c-b">"limits"</span>: { <span class="c-b">"max_calls"</span>: <span class="c-g">12</span>, <span class="c-b">"max_retries"</span>: <span class="c-g">2</span>, <span class="c-b">"max_cost_usd"</span>: <span class="c-g">0.10</span>, <span class="c-b">"max_ms"</span>: <span class="c-g">30000</span> },
+  <span class="c-b">"args"</span>:   { <span class="c-b">"deny_patterns"</span>: [<span class="c-y">"\\b\\d{13,16}\\b"</span>, <span class="c-y">"password"</span>],
+             <span class="c-b">"http_allowed_hosts"</span>: [<span class="c-y">"api.stripe.com"</span>] },
+  <span class="c-b">"prices"</span>: { <span class="c-b">"gpt-4o"</span>: [<span class="c-g">2.5</span>, <span class="c-g">10</span>], <span class="c-b">"claude-sonnet"</span>: [<span class="c-g">3</span>, <span class="c-g">15</span>], <span class="c-b">"default"</span>: [<span class="c-g">3</span>, <span class="c-g">15</span>] }
+}</code></pre>
+  </div>
+
+  <div class="try-box">
+    <div>
+      <p class="big">Try it — two built-in runs</p>
+      <p>Hit <span class="ic">Load: the one that goes wrong</span> and read the verdict column down. Then <span class="ic">Compare two runs</span> to diff it against the good one, or paste a trace of your own.</p>
+    </div>
+    <a href="agentreplay.html" class="btn btn-primary">Open Agent Replay →</a>
+  </div>
+</div>
+
+<!-- WHAT IT DOES -->
+<div class="article">
+  <p class="section-label">// what it does</p>
+  <h2>Three panels: what it did, the rules, what would have changed</h2>
+
+  <div class="step"><div class="step-num">01</div><div class="step-body">
+    <h3>What the agent did (the trace)</h3>
+    <p>The agent's log, pasted as-is. Three shapes are recognised and normalised to one list of steps: plain events (<span class="ic">tool_call</span>, <span class="ic">tool_result</span>, <span class="ic">llm</span>, <span class="ic">message</span>); OpenAI chat messages, where assistant turns carry <span class="ic">tool_calls</span> and <span class="ic">role:"tool"</span> messages carry results; and Anthropic messages with <span class="ic">tool_use</span> and <span class="ic">tool_result</span> content blocks. Token counts are read from <span class="ic">usage</span> on each turn.</p>
+  </div></div>
+
+  <div class="step"><div class="step-num">02</div><div class="step-body">
+    <h3>The rules (the policy)</h3>
+    <p>A short JSON object, every field optional. <span class="ic">allow</span> is a whitelist when present; <span class="ic">deny</span> beats everything; <span class="ic">ask</span> marks calls that need a human, optionally only past a threshold on one argument; <span class="ic">limits</span> catch loops, runaway spend and slow runs; <span class="ic">deny_patterns</span> are regexes run over every argument before it leaves; <span class="ic">http_allowed_hosts</span> fences any HTTP tool; <span class="ic">prices</span> are dollars per million tokens by model-name prefix, so the cost is real.</p>
+  </div></div>
+
+  <div class="step"><div class="step-num">03</div><div class="step-body">
+    <h3>What the rules would have changed</h3>
+    <p>Five numbers — verdict, tool calls, loops caught, cost, wall time — then every step with a badge: allowed, blocked, needs a human, with the reason on each blocked call. Notes underneath say where the run would have stopped and what was over budget. <span class="ic">Compare two runs</span> diffs the tool-call sequences of two traces and reports the calls only in one or the other and how the cost moved — a regression test for behaviour, the way Promptwatch is one for prompts. <span class="ic">Export</span> writes the verdict and the policy out as markdown.</p>
+  </div></div>
+</div>
+
+<!-- BUILD NOTES -->
+<div class="article">
+  <p class="section-label">// how it was built</p>
+  <h2>Build notes</h2>
+
+  <h3>Normalise first, judge once</h3>
+  <p>The three trace shapes are handled by one function that turns each into the same four event types; the replay only ever sees plain events. That kept the policy code to one pass over one list, and it means a fourth shape — LangGraph's, MCP's — is a dozen lines in the normaliser, not a change to the rules.</p>
+  <div class="code-block">
+    <div class="code-block-header"><span>agentreplay.html</span><span class="lang">javascript</span></div>
+    <pre><code><span class="c-b">for</span> (<span class="c-b">const</span> m <span class="c-b">of</span> raw){
+  <span class="c-b">if</span> (m.type) { out.push(m); <span class="c-b">continue</span>; }              <span class="c-m">// already a plain event</span>
+  <span class="c-b">if</span> (m.role === <span class="c-y">'assistant'</span> &amp;&amp; m.tool_calls)             <span class="c-m">// OpenAI</span>
+    <span class="c-b">for</span> (<span class="c-b">const</span> tc <span class="c-b">of</span> m.tool_calls) out.push({ type:<span class="c-y">'tool_call'</span>, name: tc.function.name, args: JSON.parse(tc.function.arguments) });
+  <span class="c-b">if</span> (Array.isArray(m.content))                             <span class="c-m">// Anthropic</span>
+    <span class="c-b">for</span> (<span class="c-b">const</span> b <span class="c-b">of</span> m.content) <span class="c-b">if</span> (b.type === <span class="c-y">'tool_use'</span>) out.push({ type:<span class="c-y">'tool_call'</span>, name: b.name, args: b.input });
+}</code></pre>
+  </div>
+
+  <h3>A retry is "same tool, same arguments, after a failure"</h3>
+  <p>Loop detection compares a signature of tool name plus normalised arguments with the previous call, and also counts a same-tool call straight after a failed result, so an agent that nudges the query ("48213" → "order 48213") still reads as a retry. An agent that varies its arguments every time will look like separate calls — that's what the <span class="ic">max_calls</span> budget is for, and the write-up says so rather than pretending the heuristic is smarter than it is.</p>
+
+  <h3>Deny beats allow beats ask</h3>
+  <p>The order of checks is the policy. A denied tool is blocked whatever else is true; an allowed tool can still be blocked by a pattern match or a host rule; only a call that survives all of that can be sent to a human. Getting the precedence wrong is how an "ask" rule accidentally lets a denied call through, so it's one function, in one order, with the reason string built as it goes.</p>
+
+  <div class="hw-spec">
+    <div class="hw-item"><div class="hw-label">Lines</div><div class="hw-value">~310 incl. CSS</div></div>
+    <div class="hw-item"><div class="hw-label">Trace shapes</div><div class="hw-value">plain · OpenAI · Anthropic</div></div>
+    <div class="hw-item"><div class="hw-label">Policy rules</div><div class="hw-value">allow · deny · ask · limits · patterns · hosts</div></div>
+    <div class="hw-item"><div class="hw-label">Network calls</div><div class="hw-value">None</div></div>
+  </div>
+</div>
+
+<!-- WHY -->
+<div class="article">
+  <p class="section-label">// what this demonstrates</p>
+  <h2>Why this matters</h2>
+  <p>
+    "AI agents" is the fastest-growing requirement recruiters search for — roughly four times what it was a year ago — and the interview questions behind it are "what did it cost to run" and "what broke in production". A tool that answers both about any trace you paste into it felt like the most useful thing to add to the <a href="tools.html" class="inline">toolkit</a>, and the natural fourth corner: <a href="promptwatch.html" class="inline">Promptwatch</a> tests the prompt, <a href="tokenwindow.html" class="inline">Token Window</a> counts the context, Agent Replay checks the behaviour, <a href="loglab.html" class="inline">Log Lab</a> reads what happened.
+  </p>
+  <p>
+    It also closes a loop with the <a href="work-building-an-agent.html" class="inline">agent primer</a> from June, whose argument was that the loop is easy and the boundary is the work. This is the boundary, made into something you can run against yesterday's logs.
+  </p>
+  <div class="warn-box"><div class="note-label">What it isn't</div><p>It replays; it doesn't enforce. Design the policy against runs you already have, see what it would have caught, then put the same rules in front of the live agent — as middleware around the tool dispatcher, or in whatever enforcement layer your platform offers.</p></div>
+  <h3>Where it could go next</h3>
+  <div class="feature-grid">
+    <div class="feature"><div class="feature-name">Enforce mode</div><p>The same policy as a 60-line middleware for the OpenAI and Anthropic SDKs: every tool call checked before it runs, "ask" calls parked for a human.</p></div>
+    <div class="feature"><div class="feature-name">Batch replay</div><p>Drop a folder of traces and get one table: runs blocked, loops caught, cost per task, the calls that would have been stopped most often.</p></div>
+    <div class="feature"><div class="feature-name">More shapes</div><p>LangGraph and MCP server logs in the normaliser; OpenTelemetry spans from the agent frameworks that emit them.</p></div>
+    <div class="feature"><div class="feature-name">Policy from traces</div><p>Read twenty good runs and propose the allow list, the thresholds and the retry limit that would have passed all of them — a starting policy, not a final one.</p></div>
+  </div>
+  <div class="note-box"><div class="note-label">Source</div><p>The tool is the source — view the page and it's all there, MIT. <a href="agentreplay.html" class="inline">agentreplay.html</a></p></div>
+</div>
+
+<div class="nav-between">
+  <a href="work-agentlive.html" class="btn btn-ghost">← Newer: Agent Replay Live</a>
+  <a href="work-loglab.html" class="btn btn-ghost">Older: Log Lab →</a>
+</div>
+
+<footer>
+  <div class="footer-logo">cyber-wyse.com</div>
+  <div class="footer-note">// building in the open — AI-assisted, human-driven</div>
+</footer>
+
+</body>
+</html>

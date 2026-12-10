@@ -1,0 +1,68 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>term</title>
+<style>
+@font-face{font-family:STM;src:url(/fonts/ShareTechMono-Regular.ttf)}
+@font-face{font-family:Syne;src:url(/fonts/Syne.ttf)}
+:root{--bg:#0a0a0c;--teal:#00e5b4;--gold:#d4af37;--ink:#e8e8ea;--dim:#8a8f98;--win:#101115;--line:#22252c}
+html,body{margin:0;height:100%;background:radial-gradient(ellipse at 30% 0%,#14181b 0%,var(--bg) 60%);color:var(--ink);overflow:hidden}
+.wrap{position:absolute;inset:26px 34px 22px}
+.win{position:absolute;inset:0;background:var(--win);border:1px solid var(--line);border-radius:10px;box-shadow:0 20px 60px rgba(0,0,0,.55);overflow:hidden;display:flex;flex-direction:column}
+.bar{height:32px;flex:none;display:flex;align-items:center;gap:8px;padding:0 14px;border-bottom:1px solid var(--line);background:#0d0e12}
+.dot{width:11px;height:11px;border-radius:50%;background:#2b2e35}.dot:nth-child(1){background:#ff5f57}.dot:nth-child(2){background:#febc2e}.dot:nth-child(3){background:#28c840}
+.title{flex:1;text-align:center;font:13px STM,monospace;color:var(--dim);margin-right:52px}
+.badge{position:absolute;top:44px;right:18px;font:11px STM,monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--gold);border:1px solid rgba(212,175,55,.4);padding:4px 9px;border-radius:3px;background:rgba(10,10,12,.85);z-index:3}
+.scr{flex:1;overflow:hidden;position:relative}
+.log{position:absolute;left:0;right:0;top:0;padding:16px 22px 40px;font:15.5px/1.5 STM,monospace;white-space:pre-wrap;word-break:break-word;will-change:transform}
+.l{min-height:1.5em}
+.p{color:var(--teal)}.c{color:#6b717c}.o{color:#cfd2d8}.k{color:var(--gold)}.s{color:#9be7d2}.err{color:#ff6b6b}.ok{color:#7ee787}
+.fh{color:var(--gold);margin-top:6px;border-bottom:1px solid var(--line);padding-bottom:2px;margin-bottom:4px}
+.f{color:#c9ccd3;padding-left:10px;border-left:2px solid #2a2d34}
+.cur{display:inline-block;width:.6em;height:1.1em;background:var(--teal);vertical-align:-2px;animation:b 1s steps(1) infinite}
+@keyframes b{50%{opacity:0}}
+.shot{position:absolute;inset:32px 0 0;background:#0a0a0c;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .6s;z-index:2}
+.shot.on{opacity:1}
+.shot img{max-width:96%;max-height:90%;border:1px solid var(--line);border-radius:6px;transform-origin:50% 40%}
+.cap{position:absolute;bottom:14px;left:0;right:0;text-align:center;font:12px STM,monospace;color:var(--dim);letter-spacing:.06em}
+</style></head><body>
+<div class="wrap"><div class="win"><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><div class="title" id="title"></div></div>
+<div class="scr" id="scr"><div class="log" id="log"></div></div>
+<div class="shot" id="shot"><img id="img"><div class="cap" id="cap"></div></div></div>
+<div class="badge" id="badge"></div></div>
+<script>
+const $=s=>document.querySelector(s), tsleep=ms=>new Promise(r=>setTimeout(r,ms)), SP=1.7, sleep=ms=>tsleep(ms*SP);
+const log=$('#log'), scr=$('#scr');
+let y=0;
+function follow(){ const over=log.scrollHeight-scr.clientHeight; const target=Math.max(0,over); if(target>y){ y=target; log.style.transition='transform .35s ease-out'; log.style.transform=`translateY(${-y}px)`; } }
+function esc(t){return t.replace(/&/g,'&amp;').replace(/</g,'&lt;')}
+function hl(t,kind){ t=esc(t);
+  if(/^\s*(#|\/\/)/.test(t)) return `<span class="c">${t}</span>`;
+  t=t.replace(/("[^"]*"|'[^']*')/g,'<span class="s">$1</span>');
+  t=t.replace(/(\s#\s.*|\s\/\/\s.*)$/,'<span class="c">$1</span>');
+  if(kind==='yaml') t=t.replace(/^(\s*-?\s*)([\w.-]+):/,'$1<span class="k">$2</span>:');
+  if(kind==='py'||kind==='js') t=t.replace(/\b(def|import|from|return|async|await|for|in|if|else|const|let|function|with|as|try|except|raise|while)\b/g,'<span class="k">$1</span>');
+  return t; }
+function line(html,cls){ const d=document.createElement('div'); d.className='l '+(cls||''); d.innerHTML=html; log.appendChild(d); follow(); return d; }
+async function type(d,pre,text,cps){ const cur='<span class="cur"></span>'; let s=''; for(const ch of text){ s+=ch; d.innerHTML=pre+esc(s)+cur; await tsleep(1000/cps); } d.innerHTML=pre+esc(s); }
+async function run(cfg){
+  $('#title').textContent=cfg.title||'eamon@ai-rig: ~'; $('#badge').textContent=cfg.badge||'';
+  await sleep(500);
+  for(const st of cfg.steps){
+    if(st.cmd!==undefined){ const parts=st.cmd.split('\n'); const pr=`<span class="p">${esc(st.prompt||cfg.prompt||'$')}</span> `;
+      for(let i=0;i<parts.length;i++){ const d=line('', ''); await type(d, i?'  ':pr, parts[i].replace(/^\s+/, i? '' : ''), st.cps||(parts[i].length>70?70:38)); await sleep(60); }
+      await sleep(st.after??320); }
+    else if(st.say!==undefined){ const d=line('', 'o'); await type(d, `<span class="p">${esc(st.who||'>')}</span> `, st.say, st.cps||34); await sleep(st.after??300); }
+    else if(st.out){ for(const t of st.out){ let cls='o'; if(/^\s*#/.test(t)) cls='c'; if(st.cls) cls=st.cls; line(esc(t)||'&nbsp;', cls); await sleep(st.ms??45); } await sleep(st.after??500); }
+    else if(st.file){ line(`── ${esc(st.file)} ${'─'.repeat(Math.max(4,60-st.file.length))}`,'fh'); for(const t of st.lines){ line(hl(t,st.kind)||'&nbsp;','f'); await sleep(st.ms??55); } await sleep(st.after??700); }
+    else if(st.comment){ const d=line('', 'c'); await type(d,'',st.comment,60); await sleep(st.after??250); }
+    else if(st.img){ $('#img').src=st.img; $('#cap').textContent=st.cap||''; await new Promise(r=>{ if($('#img').complete) r(); else $('#img').onload=r; });
+      const im=$('#img'); im.style.transition='none'; im.style.transform='scale(1)'; $('#shot').classList.add('on'); await sleep(80);
+      im.style.transition=`transform ${(st.ms||5000)*SP}ms ease-in-out`; im.style.transform=`scale(${st.zoom||1.07}) translate(${st.dx||0}%,${st.dy||0}%)`;
+      await sleep(st.ms||5000); if(!st.keep){ $('#shot').classList.remove('on'); await sleep(650); } }
+    else if(st.wait){ await sleep(st.wait); }
+    else if(st.clear){ log.innerHTML=''; y=0; log.style.transition='none'; log.style.transform='none'; }
+  }
+  await sleep(1200); window.__done=true;
+}
+const d=new URLSearchParams(location.search).get('d');
+fetch('term/'+d+'.json').then(r=>r.json()).then(run);
+</script></body></html>
